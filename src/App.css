@@ -203,6 +203,30 @@
   box-sizing: border-box;
 }
 
+.time-select-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.time-select {
+  text-align: center;
+  text-align-last: center;
+  cursor: pointer;
+}
+
+.time-select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.time-select-separator {
+  color: var(--text-color);
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
 .text-input--joined {
   min-width: 0;
   border-radius: 0;
