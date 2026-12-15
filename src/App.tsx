@@ -8,7 +8,6 @@ import ChargingDetails from "./components/ChargingDetails";
 import PlanningResults from "./components/PlanningResults";
 import ResultsDisplay from "./components/ResultsDisplay";
 import { ThemeProvider } from "./context/ThemeContext";
-import ThemeToggle from "./components/ThemeToggle";
 import { useChargePlan } from "./hooks/useChargePlan";
 import { useChargingResults } from "./hooks/useChargingResults";
 import PwaBanner from "./components/PwaBanner";
@@ -118,7 +117,6 @@ function AppContent() {
         <h1 style={{ marginBottom: 0 }}>
           <span className="ev-badge">⚡</span>EV Charging Calculator
         </h1>
-        <ThemeToggle />
       </div>
       <CarInfo
         usableCapacity={usableCapacity}

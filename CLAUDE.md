@@ -30,8 +30,8 @@ EV Charging Calculator — a React SPA that models electric vehicle charging ses
 
 ```
 src/
-├── components/       # React functional components (CarInfo, ChargingDetails, ResultsDisplay, ThemeToggle)
-├── context/          # ThemeContext (light/dark with localStorage + OS preference)
+├── components/       # React functional components (CarInfo, ChargingDetails, ResultsDisplay, ChargePlanning, ...)
+├── context/          # ThemeContext (light/dark following the device setting)
 ├── utils/            # Business logic (calculations.ts + calculations.test.ts)
 ├── App.tsx           # Root component — all app state lives here
 ├── App.css           # All application styles (CSS variables for theming)
@@ -53,5 +53,5 @@ src/
 
 - All input state lives in `App.tsx` with derived values computed via `useMemo`
 - Values persist to localStorage on change and restore on mount
-- Theme uses React Context with `data-theme` attribute on `<html>` for CSS variable switching
+- Theme follows the device (`prefers-color-scheme`, live) via React Context, setting `data-theme` on `<html>` for CSS variable switching; there is no manual toggle
 - Charging calculation models two phases: normal charging and trickle charging (>99% SoC at 5A)

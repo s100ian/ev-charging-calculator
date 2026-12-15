@@ -193,28 +193,16 @@ test.describe("EV Charging Calculator", () => {
     await expect(chargingPower).toHaveText("4.60 kW");
   });
 
-  test("theme toggle", async ({ page }) => {
+  test("theme follows the device color scheme", async ({ page }) => {
     const html = page.locator("html");
 
-    // Get initial theme
-    const initialTheme = await html.getAttribute("data-theme");
+    await page.emulateMedia({ colorScheme: "dark" });
+    await expect(html).toHaveAttribute("data-theme", "dark");
 
-    // Click theme toggle
-    await page.locator(".theme-toggle").click();
+    await page.emulateMedia({ colorScheme: "light" });
+    await expect(html).toHaveAttribute("data-theme", "light");
 
-    // Theme should have changed
-    const newTheme = await html.getAttribute("data-theme");
-    expect(newTheme).not.toBe(initialTheme);
-  });
-
-  test("theme toggle persists after reload", async ({ page }) => {
-    await page.locator(".theme-toggle").click();
-    const themeAfterToggle = await page.locator("html").getAttribute("data-theme");
-
-    await page.reload();
-
-    const themeAfterReload = await page.locator("html").getAttribute("data-theme");
-    expect(themeAfterReload).toBe(themeAfterToggle);
+    await expect(page.locator(".theme-toggle")).toHaveCount(0);
   });
 
   test("current SoC slider change causes SoC to reach 100%", async ({ page }) => {

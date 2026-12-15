@@ -2,7 +2,12 @@ import { render, screen, act } from "@testing-library/react";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { ThemeProvider, useTheme } from "./ThemeContext";
 
+type ChangeListener = (e: { matches: boolean }) => void;
+
+let changeListeners: ChangeListener[] = [];
+
 const mockMatchMedia = (prefersDark: boolean) => {
+  changeListeners = [];
   Object.defineProperty(window, "matchMedia", {
     writable: true,
     value: vi.fn().mockImplementation((query: string) => ({
@@ -11,23 +16,34 @@ const mockMatchMedia = (prefersDark: boolean) => {
       onchange: null,
       addListener: vi.fn(),
       removeListener: vi.fn(),
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
+      addEventListener: vi.fn((_: string, listener: ChangeListener) => {
+        changeListeners.push(listener);
+      }),
+      removeEventListener: vi.fn((_: string, listener: ChangeListener) => {
+        changeListeners = changeListeners.filter((l) => l !== listener);
+      }),
       dispatchEvent: vi.fn(),
     })),
   });
 };
 
-const ThemeConsumer = () => {
-  const { theme, setTheme } = useTheme();
-  return (
-    <div>
-      <span data-testid="theme-value">{theme}</span>
-      <button onClick={() => setTheme("dark")}>Set Dark</button>
-      <button onClick={() => setTheme("light")}>Set Light</button>
-    </div>
-  );
+const emitSystemThemeChange = (prefersDark: boolean) => {
+  act(() => {
+    changeListeners.forEach((listener) => listener({ matches: prefersDark }));
+  });
 };
+
+const ThemeConsumer = () => {
+  const { theme } = useTheme();
+  return <span data-testid="theme-value">{theme}</span>;
+};
+
+const renderWithProvider = () =>
+  render(
+    <ThemeProvider>
+      <ThemeConsumer />
+    </ThemeProvider>
+  );
 
 describe("ThemeContext", () => {
   beforeEach(() => {
@@ -43,89 +59,45 @@ describe("ThemeContext", () => {
     consoleSpy.mockRestore();
   });
 
-  it("defaults to light theme when OS prefers light and no localStorage", () => {
+  it("uses the light theme when the device prefers light", () => {
     mockMatchMedia(false);
-    render(
-      <ThemeProvider>
-        <ThemeConsumer />
-      </ThemeProvider>
-    );
+    renderWithProvider();
     expect(screen.getByTestId("theme-value")).toHaveTextContent("light");
-  });
-
-  it("defaults to dark theme when OS prefers dark and no localStorage", () => {
-    mockMatchMedia(true);
-    render(
-      <ThemeProvider>
-        <ThemeConsumer />
-      </ThemeProvider>
-    );
-    expect(screen.getByTestId("theme-value")).toHaveTextContent("dark");
-  });
-
-  it("reads stored dark theme from localStorage, ignoring OS preference", () => {
-    mockMatchMedia(false); // OS prefers light
-    localStorage.setItem("theme", "dark");
-    render(
-      <ThemeProvider>
-        <ThemeConsumer />
-      </ThemeProvider>
-    );
-    expect(screen.getByTestId("theme-value")).toHaveTextContent("dark");
-  });
-
-  it("reads stored light theme from localStorage, ignoring OS preference", () => {
-    mockMatchMedia(true); // OS prefers dark
-    localStorage.setItem("theme", "light");
-    render(
-      <ThemeProvider>
-        <ThemeConsumer />
-      </ThemeProvider>
-    );
-    expect(screen.getByTestId("theme-value")).toHaveTextContent("light");
-  });
-
-  it("sets data-theme attribute on <html> on mount", () => {
-    render(
-      <ThemeProvider>
-        <ThemeConsumer />
-      </ThemeProvider>
-    );
     expect(document.documentElement.getAttribute("data-theme")).toBe("light");
   });
 
-  it("updates data-theme attribute when theme changes", () => {
-    render(
-      <ThemeProvider>
-        <ThemeConsumer />
-      </ThemeProvider>
-    );
-    act(() => {
-      screen.getByText("Set Dark").click();
-    });
+  it("uses the dark theme when the device prefers dark", () => {
+    mockMatchMedia(true);
+    renderWithProvider();
+    expect(screen.getByTestId("theme-value")).toHaveTextContent("dark");
     expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
   });
 
-  it("persists new theme to localStorage when theme changes", () => {
-    render(
-      <ThemeProvider>
-        <ThemeConsumer />
-      </ThemeProvider>
-    );
-    act(() => {
-      screen.getByText("Set Dark").click();
-    });
-    expect(localStorage.getItem("theme")).toBe("dark");
+  it("ignores a theme saved by the former manual toggle", () => {
+    mockMatchMedia(false);
+    localStorage.setItem("theme", "dark");
+    renderWithProvider();
+    expect(screen.getByTestId("theme-value")).toHaveTextContent("light");
+    expect(localStorage.getItem("theme")).toBeNull();
   });
 
-  it("ignores invalid values in localStorage and falls back to OS preference", () => {
-    mockMatchMedia(true); // OS prefers dark
-    localStorage.setItem("theme", "invalid-value");
-    render(
-      <ThemeProvider>
-        <ThemeConsumer />
-      </ThemeProvider>
-    );
+  it("follows the device when its theme changes while the app is open", () => {
+    mockMatchMedia(false);
+    renderWithProvider();
+
+    emitSystemThemeChange(true);
     expect(screen.getByTestId("theme-value")).toHaveTextContent("dark");
+    expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
+
+    emitSystemThemeChange(false);
+    expect(screen.getByTestId("theme-value")).toHaveTextContent("light");
+    expect(document.documentElement.getAttribute("data-theme")).toBe("light");
+  });
+
+  it("stops listening for device theme changes on unmount", () => {
+    const { unmount } = renderWithProvider();
+    expect(changeListeners).toHaveLength(1);
+    unmount();
+    expect(changeListeners).toHaveLength(0);
   });
 });

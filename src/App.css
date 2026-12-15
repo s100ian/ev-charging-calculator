@@ -101,22 +101,12 @@
   margin-bottom: 2rem;
   width: 100%;
   position: relative;
-  /* Keep the title clear of the absolutely positioned theme toggle on both sides */
-  padding: 0 52px;
-  box-sizing: border-box;
 }
 
 .header-container h1 {
   min-width: 0;
-  font-size: clamp(1rem, 5vw, 1.75rem);
+  font-size: clamp(1.25rem, 6.5vw, 1.75rem);
   text-align: left;
-}
-
-.header-container .theme-toggle {
-  position: absolute;
-  right: 0;
-  top: 50%;
-  transform: translateY(-50%);
 }
 
 /* Section styles */
@@ -798,25 +788,6 @@
   color: #f97316;
 }
 
-
-.theme-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--button-bg);
-  border: none;
-  font-size: 1.1rem;
-  box-shadow: var(--shadow-tile);
-  cursor: pointer;
-  transition: background-color 0.2s ease;
-}
-
-.theme-toggle:hover {
-  background-color: var(--button-hover);
-}
 
 /* Remove default Vite/React logos and styles if not needed */
 .logo,

@@ -4,28 +4,38 @@ type Theme = "light" | "dark";
 
 interface ThemeContextType {
     theme: Theme;
-    setTheme: (theme: Theme) => void;
 }
 
+const DARK_QUERY = "(prefers-color-scheme: dark)";
+
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
+
+const getSystemTheme = (): Theme =>
+    window.matchMedia(DARK_QUERY).matches ? "dark" : "light";
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({
     children,
 }) => {
-    const [theme, setTheme] = useState<Theme>(() => {
+    const [theme, setTheme] = useState<Theme>(getSystemTheme);
+
+    // Follow the device's light/dark setting, including changes while the app is open
+    useEffect(() => {
+        const mediaQuery = window.matchMedia(DARK_QUERY);
+        const handleChange = (e: MediaQueryListEvent) => {
+            setTheme(e.matches ? "dark" : "light");
+        };
+
+        mediaQuery.addEventListener("change", handleChange);
+
+        // Drop the preference saved by the former manual theme toggle
         try {
-            const storedTheme = localStorage.getItem("theme");
-            if (storedTheme === "light" || storedTheme === "dark") {
-                return storedTheme;
-            }
+            localStorage.removeItem("theme");
         } catch {
             // localStorage unavailable (incognito, quota exceeded, disabled)
         }
-        // Default to OS preference if no stored theme
-        return window.matchMedia("(prefers-color-scheme: dark)").matches
-            ? "dark"
-            : "light";
-    });
+
+        return () => mediaQuery.removeEventListener("change", handleChange);
+    }, []);
 
     useEffect(() => {
         const root = window.document.documentElement;
@@ -36,16 +46,10 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({
         if (themeColorMeta) {
             themeColorMeta.setAttribute("content", theme === "dark" ? "#18181b" : "#f9fafb");
         }
-
-        try {
-            localStorage.setItem("theme", theme);
-        } catch {
-            // localStorage unavailable (incognito, quota exceeded, disabled)
-        }
     }, [theme]);
 
     return (
-        <ThemeContext.Provider value={{ theme, setTheme }}>
+        <ThemeContext.Provider value={{ theme }}>
             {children}
         </ThemeContext.Provider>
     );
