@@ -101,6 +101,15 @@
   margin-bottom: 2rem;
   width: 100%;
   position: relative;
+  /* Keep the title clear of the absolutely positioned theme toggle on both sides */
+  padding: 0 52px;
+  box-sizing: border-box;
+}
+
+.header-container h1 {
+  min-width: 0;
+  font-size: clamp(1rem, 5vw, 1.75rem);
+  text-align: left;
 }
 
 .header-container .theme-toggle {
@@ -348,7 +357,7 @@
   color: var(--label-color);
   font-size: 0.85rem;
   font-weight: 500;
-  white-space: nowrap;
+  text-align: left;
 }
 
 .currency-button-group {
@@ -456,7 +465,7 @@
   font-size: 0.85rem;
   font-weight: 500;
   color: var(--label-color);
-  white-space: nowrap;
+  text-align: left;
 }
 
 .unit-toggle {
@@ -570,7 +579,7 @@
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1;
-  white-space: nowrap;
+  text-align: left;
   transition: background 0.18s ease, color 0.18s ease;
 }
 
