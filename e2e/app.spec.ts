@@ -8,7 +8,7 @@ test.describe("EV Charging Calculator", () => {
   });
 
   test("default state renders correctly", async ({ page }) => {
-    await expect(page.locator("h1")).toHaveText("⚡EV Charging Calculator");
+    await expect(page.locator("h1")).toHaveText("EV Charging Calculator");
 
     const resultValues = page.locator(".result-value");
     await expect(resultValues).toHaveCount(15);
@@ -112,16 +112,17 @@ test.describe("EV Charging Calculator", () => {
   });
 
   test("departure time shows readiness and planner settings persist after reload", async ({ page }) => {
-    const departureTime = await page.evaluate(() => {
+    const [departureHour, departureMinute] = await page.evaluate(() => {
       const future = new Date(Date.now() + 60 * 60 * 1000);
       const hours = String(future.getHours()).padStart(2, "0");
-      const minutes = String(future.getMinutes()).padStart(2, "0");
+      const minutes = String(Math.floor(future.getMinutes() / 5) * 5).padStart(2, "0");
 
-      return `${hours}:${minutes}`;
+      return [hours, minutes];
     });
 
     await page.locator('[data-testid="target-soc-slider"]').fill("90");
-    await page.locator("#departure-time-input").fill(departureTime);
+    await page.locator("#departure-hour-select").selectOption(departureHour);
+    await page.locator("#departure-minute-select").selectOption(departureMinute);
 
     const planningResultValues = page.locator(
       '[data-testid="planning-results"] .result-value'
@@ -136,7 +137,8 @@ test.describe("EV Charging Calculator", () => {
     await expect(page.locator('[data-testid="target-soc-slider"]')).toHaveValue(
       "90"
     );
-    await expect(page.locator("#departure-time-input")).toHaveValue(departureTime);
+    await expect(page.locator("#departure-hour-select")).toHaveValue(departureHour);
+    await expect(page.locator("#departure-minute-select")).toHaveValue(departureMinute);
     await expect(planningResultValues.nth(5)).toHaveText("No");
   });
 
@@ -191,28 +193,16 @@ test.describe("EV Charging Calculator", () => {
     await expect(chargingPower).toHaveText("4.60 kW");
   });
 
-  test("theme toggle", async ({ page }) => {
+  test("theme follows the device color scheme", async ({ page }) => {
     const html = page.locator("html");
 
-    // Get initial theme
-    const initialTheme = await html.getAttribute("data-theme");
+    await page.emulateMedia({ colorScheme: "dark" });
+    await expect(html).toHaveAttribute("data-theme", "dark");
 
-    // Click theme toggle
-    await page.locator(".theme-toggle").click();
+    await page.emulateMedia({ colorScheme: "light" });
+    await expect(html).toHaveAttribute("data-theme", "light");
 
-    // Theme should have changed
-    const newTheme = await html.getAttribute("data-theme");
-    expect(newTheme).not.toBe(initialTheme);
-  });
-
-  test("theme toggle persists after reload", async ({ page }) => {
-    await page.locator(".theme-toggle").click();
-    const themeAfterToggle = await page.locator("html").getAttribute("data-theme");
-
-    await page.reload();
-
-    const themeAfterReload = await page.locator("html").getAttribute("data-theme");
-    expect(themeAfterReload).toBe(themeAfterToggle);
+    await expect(page.locator(".theme-toggle")).toHaveCount(0);
   });
 
   test("current SoC slider change causes SoC to reach 100%", async ({ page }) => {

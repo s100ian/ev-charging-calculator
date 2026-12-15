@@ -73,25 +73,13 @@
 .calculator-container h1 {
   display: flex;
   align-items: center;
+  justify-content: center;
   font-size: 1.75rem;
   font-weight: 700;
   letter-spacing: -0.5px;
   color: var(--heading-color);
   margin-top: 0;
   margin-bottom: 2rem;
-}
-
-.ev-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 32px;
-  height: 32px;
-  background: var(--accent-color);
-  border-radius: 8px;
-  margin-right: 10px;
-  font-size: 1rem;
 }
 
 .header-container {
@@ -103,11 +91,10 @@
   position: relative;
 }
 
-.header-container .theme-toggle {
-  position: absolute;
-  right: 0;
-  top: 50%;
-  transform: translateY(-50%);
+.header-container h1 {
+  min-width: 0;
+  font-size: clamp(1.25rem, 6.5vw, 1.75rem);
+  text-align: center;
 }
 
 /* Section styles */
@@ -201,6 +188,33 @@
   color: var(--text-color);
   font-size: 1rem;
   box-sizing: border-box;
+}
+
+.time-select-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.time-select {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  text-align: center;
+  text-align-last: center;
+  cursor: pointer;
+}
+
+.time-select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.time-select-separator {
+  color: var(--text-color);
+  font-size: 1.25rem;
+  font-weight: 600;
 }
 
 .text-input--joined {
@@ -321,7 +335,7 @@
   color: var(--label-color);
   font-size: 0.85rem;
   font-weight: 500;
-  white-space: nowrap;
+  text-align: left;
 }
 
 .currency-button-group {
@@ -429,7 +443,7 @@
   font-size: 0.85rem;
   font-weight: 500;
   color: var(--label-color);
-  white-space: nowrap;
+  text-align: left;
 }
 
 .unit-toggle {
@@ -543,7 +557,7 @@
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1;
-  white-space: nowrap;
+  text-align: left;
   transition: background 0.18s ease, color 0.18s ease;
 }
 
@@ -762,25 +776,6 @@
   color: #f97316;
 }
 
-
-.theme-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--button-bg);
-  border: none;
-  font-size: 1.1rem;
-  box-shadow: var(--shadow-tile);
-  cursor: pointer;
-  transition: background-color 0.2s ease;
-}
-
-.theme-toggle:hover {
-  background-color: var(--button-hover);
-}
 
 /* Remove default Vite/React logos and styles if not needed */
 .logo,
