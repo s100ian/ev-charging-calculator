@@ -115,7 +115,7 @@ function AppContent() {
       {/* Wrap components in container */}
       <div className="header-container">
         <h1 style={{ marginBottom: 0 }}>
-          <span className="ev-badge">⚡</span>EV Charging Calculator
+          EV Charging Calculator
         </h1>
       </div>
       <CarInfo
