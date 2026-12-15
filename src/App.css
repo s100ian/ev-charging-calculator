@@ -211,6 +211,9 @@
 }
 
 .time-select {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
   text-align: center;
   text-align-last: center;
   cursor: pointer;
