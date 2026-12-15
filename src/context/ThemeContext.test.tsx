@@ -5,13 +5,15 @@ import { ThemeProvider, useTheme } from "./ThemeContext";
 type ChangeListener = (e: { matches: boolean }) => void;
 
 let changeListeners: ChangeListener[] = [];
+let systemPrefersDark = false;
 
 const mockMatchMedia = (prefersDark: boolean) => {
   changeListeners = [];
+  systemPrefersDark = prefersDark;
   Object.defineProperty(window, "matchMedia", {
     writable: true,
     value: vi.fn().mockImplementation((query: string) => ({
-      matches: prefersDark,
+      matches: systemPrefersDark,
       media: query,
       onchange: null,
       addListener: vi.fn(),
@@ -29,6 +31,7 @@ const mockMatchMedia = (prefersDark: boolean) => {
 
 const emitSystemThemeChange = (prefersDark: boolean) => {
   act(() => {
+    systemPrefersDark = prefersDark;
     changeListeners.forEach((listener) => listener({ matches: prefersDark }));
   });
 };
@@ -92,6 +95,27 @@ describe("ThemeContext", () => {
     emitSystemThemeChange(false);
     expect(screen.getByTestId("theme-value")).toHaveTextContent("light");
     expect(document.documentElement.getAttribute("data-theme")).toBe("light");
+  });
+
+  it("picks up a device theme change made before it started listening", () => {
+    let prefersDark = false;
+    Object.defineProperty(window, "matchMedia", {
+      writable: true,
+      value: vi.fn().mockImplementation((query: string) => {
+        const result = {
+          matches: prefersDark,
+          media: query,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        };
+        // The device switches to dark right after the initial render reads it
+        prefersDark = true;
+        return result;
+      }),
+    });
+
+    renderWithProvider();
+    expect(screen.getByTestId("theme-value")).toHaveTextContent("dark");
   });
 
   it("stops listening for device theme changes on unmount", () => {

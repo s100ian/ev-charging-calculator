@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useSyncExternalStore } from "react";
 
 type Theme = "light" | "dark";
 
@@ -13,28 +13,25 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 const getSystemTheme = (): Theme =>
     window.matchMedia(DARK_QUERY).matches ? "dark" : "light";
 
+const subscribeToSystemTheme = (onChange: () => void) => {
+    const mediaQuery = window.matchMedia(DARK_QUERY);
+    mediaQuery.addEventListener("change", onChange);
+    return () => mediaQuery.removeEventListener("change", onChange);
+};
+
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({
     children,
 }) => {
-    const [theme, setTheme] = useState<Theme>(getSystemTheme);
-
     // Follow the device's light/dark setting, including changes while the app is open
+    const theme = useSyncExternalStore(subscribeToSystemTheme, getSystemTheme);
+
+    // Drop the preference saved by the former manual theme toggle
     useEffect(() => {
-        const mediaQuery = window.matchMedia(DARK_QUERY);
-        const handleChange = (e: MediaQueryListEvent) => {
-            setTheme(e.matches ? "dark" : "light");
-        };
-
-        mediaQuery.addEventListener("change", handleChange);
-
-        // Drop the preference saved by the former manual theme toggle
         try {
             localStorage.removeItem("theme");
         } catch {
             // localStorage unavailable (incognito, quota exceeded, disabled)
         }
-
-        return () => mediaQuery.removeEventListener("change", handleChange);
     }, []);
 
     useEffect(() => {
