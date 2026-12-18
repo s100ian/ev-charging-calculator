@@ -40,4 +40,4 @@ This application was developed using an iterative, AI-assisted approach ("Vibe c
 
 ## Deployment
 
-The application is deployed using GitHub Pages. The `deploy` script in `package.json` handles the build and deployment process.
+The application is deployed to GitHub Pages by GitHub Actions on every push to `main`. Each deploy is tagged `vX.Y.Z`: `MAJOR.MINOR` come from `package.json`, and the patch number counts the commits merged since the last `package.json` version change (see `scripts/app-version.ts`).
