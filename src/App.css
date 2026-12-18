@@ -978,10 +978,9 @@ body {
 }
 
 .app-version {
-  position: fixed;
-  bottom: 10px;
-  left: 50%;
-  transform: translateX(-50%);
+  grid-column: 1 / -1;
+  margin-top: 1.5rem;
+  text-align: center;
   font-size: 0.75rem;
   color: var(--result-label);
  }
