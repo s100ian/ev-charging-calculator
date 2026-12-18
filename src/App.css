@@ -683,20 +683,20 @@
 
 .results-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
   margin-top: 1rem;
 }
 
 @media (min-width: 700px) {
   .results-grid {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
 @media (min-width: 1100px) {
   .results-grid {
-    grid-template-columns: repeat(6, 1fr);
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
 
@@ -712,6 +712,7 @@
   justify-content: center;
   align-items: center;
   min-height: 80px;
+  min-width: 0;
 }
 
 .battery-container {
@@ -744,6 +745,8 @@
 .result-value {
   font-size: 1.6rem;
   font-weight: 700;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .result-value--placeholder {
@@ -977,7 +980,8 @@ body {
 .app-version {
   position: fixed;
   bottom: 10px;
-  right: 10px;
+  left: 50%;
+  transform: translateX(-50%);
   font-size: 0.75rem;
   color: var(--result-label);
  }
