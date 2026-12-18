@@ -142,6 +142,41 @@ test.describe("EV Charging Calculator", () => {
     await expect(planningResultValues.nth(5)).toHaveText("No");
   });
 
+  test("departure time with enough time schedules charging and shows the SoC timeline", async ({ page }) => {
+    const [departureHour, departureMinute] = await page.evaluate(() => {
+      const future = new Date(Date.now() + 20 * 60 * 60 * 1000);
+      const hours = String(future.getHours()).padStart(2, "0");
+      const minutes = String(Math.floor(future.getMinutes() / 5) * 5).padStart(2, "0");
+
+      return [hours, minutes];
+    });
+
+    const timeline = page.locator('[data-testid="soc-timeline"]');
+    await expect(timeline).toHaveCount(0);
+
+    await page.locator("#departure-hour-select").selectOption(departureHour);
+    await page.locator("#departure-minute-select").selectOption(departureMinute);
+
+    await expect(timeline).toBeVisible();
+    await expect(page.locator(".planning-summary")).toHaveText(
+      new RegExp(`^Charging starts at \\d{2}:\\d{2} and reaches 80% right at departure, ${departureHour}:${departureMinute}\\.$`)
+    );
+    await expect(
+      page.locator('[data-testid="planning-results"] .result-tile', { hasText: "Start charging" })
+    ).toBeVisible();
+    await expect(timeline.getByText(`Depart ${departureHour}:${departureMinute} · 80%`)).toBeVisible();
+
+    const chart = timeline.locator("svg");
+    await chart.scrollIntoViewIfNeeded();
+    const box = await chart.boundingBox();
+    if (!box) throw new Error("timeline chart has no bounding box");
+
+    // Hover at the right edge of the plot: departure, when the target is reached.
+    await chart.hover({ position: { x: box.width - 22, y: box.height / 2 } });
+    await expect(page.locator('[data-testid="soc-timeline-readout"]')).toContainText("80%");
+    await expect(page.locator('[data-testid="soc-timeline-readout"]')).toContainText("320 km range");
+  });
+
   test("raw planner target persists when current SoC rises above it", async ({ page }) => {
     const currentSoCSlider = page.locator('[data-testid="current-soc-slider"]');
     const targetSoCSlider = page.locator('[data-testid="target-soc-slider"]');

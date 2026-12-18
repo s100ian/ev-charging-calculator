@@ -768,6 +768,154 @@
   color: #fb923c;
 }
 
+.soc-timeline {
+  margin: 0 0 1rem;
+  padding: 1rem;
+  border-radius: 14px;
+  background: var(--result-tile-bg);
+  text-align: left;
+}
+
+.soc-timeline-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.soc-timeline-header h3 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-color);
+}
+
+.soc-timeline-header span,
+.soc-timeline-hint {
+  font-size: 0.8rem;
+  color: var(--label-color);
+}
+
+.soc-timeline-hint {
+  margin: 0.5rem 0 0;
+}
+
+.soc-timeline-chart {
+  border-radius: 10px;
+}
+
+.soc-timeline-chart:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.soc-timeline-chart svg {
+  display: block;
+  touch-action: pan-y;
+  cursor: crosshair;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.soc-timeline-grid line {
+  stroke: var(--input-bg);
+  stroke-width: 1;
+}
+
+.soc-timeline-label {
+  font-size: 11px;
+  fill: var(--label-color);
+}
+
+.soc-timeline-label--strong {
+  fill: var(--text-color);
+  font-weight: 600;
+}
+
+.soc-timeline-label--accent {
+  fill: var(--accent-color);
+  font-weight: 600;
+}
+
+.soc-timeline-target {
+  stroke: var(--label-color);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
+.soc-timeline-fill-start {
+  stop-color: var(--accent-color);
+  stop-opacity: 0.35;
+}
+
+.soc-timeline-fill-end {
+  stop-color: var(--accent-color);
+  stop-opacity: 0;
+}
+
+.soc-timeline-line {
+  fill: none;
+  stroke: var(--accent-color);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.soc-timeline-waiting {
+  fill: none;
+  stroke: var(--label-color);
+  stroke-width: 2.5;
+  stroke-dasharray: 2 5;
+  stroke-linecap: round;
+}
+
+.soc-timeline-now {
+  fill: var(--result-tile-bg);
+  stroke: var(--label-color);
+  stroke-width: 2;
+}
+
+.soc-timeline-dot {
+  fill: var(--accent-color);
+}
+
+.soc-timeline-dot--warning {
+  fill: #fb923c;
+}
+
+.soc-timeline-departure {
+  stroke: var(--text-color);
+  stroke-width: 1.5;
+}
+
+.soc-timeline-cursor {
+  stroke: var(--text-color);
+  stroke-opacity: 0.55;
+  stroke-width: 1;
+}
+
+.soc-timeline-cursor-dot {
+  fill: var(--text-color);
+  stroke: var(--result-tile-bg);
+  stroke-width: 2;
+}
+
+.soc-timeline-tooltip {
+  fill: var(--input-bg);
+}
+
+.soc-timeline-tooltip-text {
+  font-size: 11px;
+  font-weight: 600;
+  fill: var(--text-color);
+}
+
+.soc-timeline-tooltip-subtext {
+  font-size: 10px;
+  fill: var(--text-color);
+  opacity: 0.85;
+}
+
 .planning-status--success {
   color: var(--accent-color);
 }

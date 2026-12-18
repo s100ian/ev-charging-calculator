@@ -52,7 +52,16 @@ function AppContent() {
   const [currencySymbol, setCurrencySymbol] = useState(() =>
     getInitialCurrencySymbol()
   );
-  const { chargePlan, planningSummary, readyAtLabel, targetCost, rangeAtTargetKm } =
+  const {
+    chargePlan,
+    nowMs,
+    planningSummary,
+    rangeAtTargetKm,
+    readyAtLabel,
+    socTimeline,
+    startChargingLabel,
+    targetCost,
+  } =
     useChargePlan({
       chargingPowerKw,
       consumption,
@@ -163,6 +172,11 @@ function AppContent() {
         isReachableByDeparture={chargePlan.isReachableByDeparture}
         socAtDeparturePercent={chargePlan.socAtDeparturePercent}
         socShortfallPercent={chargePlan.socShortfallPercent}
+        socTimeline={socTimeline}
+        startChargingLabel={startChargingLabel}
+        nowMs={nowMs}
+        usableCapacity={usableCapacity}
+        consumption={consumption}
       />
       <CostResults
         currencySymbol={displayCurrencySymbol}

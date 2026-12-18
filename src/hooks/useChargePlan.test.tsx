@@ -1,4 +1,4 @@
-import { renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi, afterEach } from "vitest";
 import { useChargePlan } from "./useChargePlan";
 
@@ -49,9 +49,59 @@ describe("useChargePlan", () => {
 
     expect(result.current.availableDurationHours).toBeCloseTo(23.5, 3);
     expect(result.current.chargePlan.isReachableByDeparture).toBe(true);
+    // 21.6 kWh at 2.3 kW takes 9h 23.5m, so charging starts 9h 23.5m before 22:00.
+    expect(result.current.startChargingLabel).toBe("12:36");
+    expect(result.current.socTimeline?.isScheduled).toBe(true);
     expect(result.current.planningSummary).toBe(
-      "Target should be ready before departure."
+      "Charging starts at 12:36 and reaches 80% right at departure, 22:00."
     );
+  });
+
+  it("has no timeline or start time without a departure time", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-03-08T12:00:00"));
+
+    const { result } = renderHook(() =>
+      useChargePlan({
+        chargingPowerKw: 2.3,
+        consumption: 18,
+        currentSoC: 50,
+        departureTime: "",
+        pricePerKwh: "",
+        targetSoC: 80,
+        usableCapacity: 72,
+      })
+    );
+
+    expect(result.current.socTimeline).toBeNull();
+    expect(result.current.startChargingLabel).toBeNull();
+  });
+
+  it("refreshes time-based results every minute", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-03-08T12:00:00"));
+
+    const { result } = renderHook(() =>
+      useChargePlan({
+        chargingPowerKw: 2.3,
+        consumption: 18,
+        currentSoC: 50,
+        departureTime: "13:00",
+        pricePerKwh: "",
+        targetSoC: 50,
+        usableCapacity: 72,
+      })
+    );
+
+    expect(result.current.availableDurationHours).toBeCloseTo(1, 6);
+    expect(result.current.readyAtLabel).toBe("12:00");
+
+    act(() => {
+      vi.advanceTimersByTime(60 * 1000);
+    });
+
+    expect(result.current.availableDurationHours).toBeCloseTo(59 / 60, 6);
+    expect(result.current.readyAtLabel).toBe("12:01");
   });
 
   it("returns an unreachable departure summary when time is insufficient", () => {
@@ -71,6 +121,8 @@ describe("useChargePlan", () => {
     );
 
     expect(result.current.chargePlan.isReachableByDeparture).toBe(false);
+    expect(result.current.startChargingLabel).toBeNull();
+    expect(result.current.socTimeline?.startDelayHours).toBe(0);
     expect(result.current.planningSummary).toContain("remain");
     expect(result.current.targetCost).toBeCloseTo(7.2, 3);
   });

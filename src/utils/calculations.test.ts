@@ -9,6 +9,8 @@ import {
     parseFixedTariffPricing,
     calculateReachableSoCForDuration,
     calculateSessionWallEnergy,
+    calculateSocTimeline,
+    getSocAtElapsedHours,
     calculateTimeAndEnergyToTarget,
     calculateWallEnergyFromBatteryEnergy,
 } from './calculations';
@@ -320,5 +322,103 @@ describe('calculateChargePlan', () => {
         expect(result.batteryEnergyByDepartureKwh).toBe(0);
         expect(result.wallEnergyByDepartureKwh).toBe(0);
         expect(result.socShortfallPercent).toBe(30);
+    });
+});
+
+describe('calculateSocTimeline', () => {
+    it('delays the start so charging finishes exactly at departure', () => {
+        const timeline = calculateSocTimeline({
+            usableCapacity: 72,
+            currentSoC: 50,
+            targetSoC: 70,
+            chargingPowerKw: 2.3,
+            availableDurationHours: 10,
+        });
+        const chargingHours = 14.4 / 2.3;
+
+        expect(timeline.isTargetReachedByDeparture).toBe(true);
+        expect(timeline.isScheduled).toBe(true);
+        expect(timeline.startDelayHours).toBeCloseTo(10 - chargingHours, 6);
+        expect(timeline.socAtDeparture).toBeCloseTo(70, 6);
+        expect(timeline.points.map((point) => point.soc)).toEqual([50, 50, 70]);
+        expect(timeline.points[1].elapsedHours).toBeCloseTo(10 - chargingHours, 6);
+        expect(timeline.points[2].elapsedHours).toBe(10);
+    });
+
+    it('starts immediately and falls short when there is not enough time', () => {
+        const timeline = calculateSocTimeline({
+            usableCapacity: 72,
+            currentSoC: 50,
+            targetSoC: 80,
+            chargingPowerKw: 2.3,
+            availableDurationHours: 8,
+        });
+        const expected = calculateReachableSoCForDuration(72, 50, 2.3, 8).achievedSoC;
+
+        expect(timeline.isTargetReachedByDeparture).toBe(false);
+        expect(timeline.isScheduled).toBe(false);
+        expect(timeline.startDelayHours).toBe(0);
+        expect(timeline.socAtDeparture).toBeCloseTo(expected, 6);
+        expect(timeline.points).toHaveLength(2);
+    });
+
+    it('includes the slower trickle phase above 99% when scheduling', () => {
+        const timeline = calculateSocTimeline({
+            usableCapacity: 72,
+            currentSoC: 98,
+            targetSoC: 100,
+            chargingPowerKw: 2.3,
+            availableDurationHours: 2,
+        });
+        const normalHours = 0.72 / 2.3;
+        const trickleHours = 0.72 / 1.15;
+
+        expect(timeline.startDelayHours).toBeCloseTo(2 - normalHours - trickleHours, 6);
+        expect(timeline.points.map((point) => point.soc)).toEqual([98, 98, 99, 100]);
+    });
+
+    it('does not delay when the window exactly fits', () => {
+        const timeline = calculateSocTimeline({
+            usableCapacity: 72,
+            currentSoC: 50,
+            targetSoC: 70,
+            chargingPowerKw: 2.3,
+            availableDurationHours: 14.4 / 2.3,
+        });
+
+        expect(timeline.isTargetReachedByDeparture).toBe(true);
+        expect(timeline.isScheduled).toBe(false);
+        expect(timeline.socAtDeparture).toBeCloseTo(70, 6);
+    });
+
+    it('stays flat when charging power is zero', () => {
+        const timeline = calculateSocTimeline({
+            usableCapacity: 72,
+            currentSoC: 40,
+            targetSoC: 80,
+            chargingPowerKw: 0,
+            availableDurationHours: 5,
+        });
+
+        expect(timeline.isTargetReachedByDeparture).toBe(false);
+        expect(timeline.socAtDeparture).toBe(40);
+        expect(timeline.points.every((point) => Number.isFinite(point.elapsedHours))).toBe(true);
+    });
+
+    it('interpolates SoC at any elapsed time', () => {
+        const timeline = calculateSocTimeline({
+            usableCapacity: 72,
+            currentSoC: 50,
+            targetSoC: 70,
+            chargingPowerKw: 2.3,
+            availableDurationHours: 10,
+        });
+        const start = timeline.startDelayHours;
+
+        expect(getSocAtElapsedHours(timeline, 0)).toBe(50);
+        expect(getSocAtElapsedHours(timeline, start / 2)).toBe(50);
+        expect(getSocAtElapsedHours(timeline, start + 1)).toBeCloseTo(50 + (2.3 / 72) * 100, 6);
+        expect(getSocAtElapsedHours(timeline, 10)).toBeCloseTo(70, 6);
+        expect(getSocAtElapsedHours(timeline, 12)).toBeCloseTo(70, 6);
     });
 });
