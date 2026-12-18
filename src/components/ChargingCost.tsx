@@ -20,7 +20,13 @@ const ChargingCost: React.FC<ChargingCostProps> = ({
   embedded = false,
 }) => {
   const handlePriceChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setPricePerKwh(e.target.value);
+    // Accept a comma as the decimal separator (e.g. iOS keypads in
+    // comma-decimal locales) and store it as a dot.
+    const value = e.target.value.replace(",", ".");
+
+    if (/^\d*\.?\d*$/.test(value)) {
+      setPricePerKwh(value);
+    }
   };
 
   const priceLabel = `Fixed tariff (${currencySymbol}/kWh)`;
@@ -35,10 +41,9 @@ const ChargingCost: React.FC<ChargingCostProps> = ({
           <input
             id="price-per-kwh-input"
             className="text-input text-input--joined"
-            type="number"
+            type="text"
             inputMode="decimal"
-            min="0"
-            step="0.01"
+            autoComplete="off"
             placeholder="0.25"
             value={pricePerKwh}
             onChange={handlePriceChange}

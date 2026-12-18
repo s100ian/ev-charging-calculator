@@ -36,7 +36,7 @@ describe("ChargingDetails", () => {
 
   it("renders charging cost inputs inside Charging Details", () => {
     render(<ChargingDetails {...defaultProps} />);
-    expect(screen.getByLabelText("Fixed tariff (€/kWh)")).toHaveValue(0.25);
+    expect(screen.getByLabelText("Fixed tariff (€/kWh)")).toHaveValue("0.25");
     expect(screen.getByRole("button", { name: "€" })).toHaveAttribute(
       "aria-pressed",
       "true"
