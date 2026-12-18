@@ -980,7 +980,8 @@ body {
 .app-version {
   position: fixed;
   bottom: 10px;
-  right: 10px;
+  left: 50%;
+  transform: translateX(-50%);
   font-size: 0.75rem;
   color: var(--result-label);
  }
