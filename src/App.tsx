@@ -186,8 +186,7 @@ function AppContent() {
         costPer100Km={costPer100Km}
       />
       <PwaBanner />
-      <div className="app-version">v{packageJson.version}</div>{" "}
-      {/* Add version display */}
+      <footer className="app-version">v{packageJson.version}</footer>
     </div>
   );
 }
