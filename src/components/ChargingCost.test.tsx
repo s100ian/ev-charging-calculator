@@ -60,6 +60,44 @@ describe("ChargingCost", () => {
     expect(setPricePerKwh).toHaveBeenCalledWith("0.31");
   });
 
+  it("converts a comma decimal separator to a dot", () => {
+    const setPricePerKwh = vi.fn();
+
+    render(
+      <ChargingCost
+        pricePerKwh="0"
+        setPricePerKwh={setPricePerKwh}
+        currencySymbol="€"
+        setCurrencySymbol={vi.fn()}
+      />
+    );
+
+    fireEvent.change(screen.getByLabelText("Fixed tariff (€/kWh)"), {
+      target: { value: "0,31" },
+    });
+
+    expect(setPricePerKwh).toHaveBeenCalledWith("0.31");
+  });
+
+  it("ignores input that is not a number", () => {
+    const setPricePerKwh = vi.fn();
+
+    render(
+      <ChargingCost
+        pricePerKwh="0.3"
+        setPricePerKwh={setPricePerKwh}
+        currencySymbol="€"
+        setCurrencySymbol={vi.fn()}
+      />
+    );
+
+    const input = screen.getByLabelText("Fixed tariff (€/kWh)");
+    fireEvent.change(input, { target: { value: "0.3a" } });
+    fireEvent.change(input, { target: { value: "0.3.1" } });
+
+    expect(setPricePerKwh).not.toHaveBeenCalled();
+  });
+
   it("calls setCurrencySymbol when a currency button is clicked", () => {
     const setCurrencySymbol = vi.fn();
 
