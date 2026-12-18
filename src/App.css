@@ -979,7 +979,8 @@ body {
 
 .app-version {
   grid-column: 1 / -1;
-  margin-top: 1.5rem;
+  /* Offset most of the container's 2rem gap so the label sits close to the last section */
+  margin-top: -1.25rem;
   text-align: center;
   font-size: 0.75rem;
   color: var(--result-label);

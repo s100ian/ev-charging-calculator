@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import packageJson from "../package.json"; // Import package.json
 import ChargePlanning from "./components/ChargePlanning";
 import CostResults from "./components/CostResults";
 import "./App.css";
@@ -186,7 +185,7 @@ function AppContent() {
         costPer100Km={costPer100Km}
       />
       <PwaBanner />
-      <footer className="app-version">v{packageJson.version}</footer>
+      <footer className="app-version">v{__APP_VERSION__}</footer>
     </div>
   );
 }

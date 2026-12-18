@@ -2,7 +2,7 @@
   "name": "ev-charging-calculator",
   "homepage": "https://s100ian.github.io/ev-charging-calculator",
   "private": true,
-  "version": "1.4.3",
+  "version": "1.5.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -13,7 +13,6 @@
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "preview": "vite preview",
-    "release": "npm version patch -m \"chore: release v%s\" && git push --follow-tags",
     "prepare": "husky"
   },
   "dependencies": {
@@ -22,7 +21,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.3",
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "1.63.0",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
     "@types/node": "^25.3.5",

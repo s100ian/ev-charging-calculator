@@ -10,7 +10,7 @@ EV Charging Calculator — a React SPA that models electric vehicle charging ses
 - **Vite 7** — build tool & dev server
 - **Vitest 4** — unit testing
 - **ESLint 9** — flat config, no Prettier
-- **gh-pages** — deployment
+- **GitHub Actions** — CI and deployment to GitHub Pages
 
 ## Commands
 
@@ -24,7 +24,6 @@ EV Charging Calculator — a React SPA that models electric vehicle charging ses
 | `npm run test:coverage` | Run tests with coverage report |
 | `npm run test:e2e` | Run Playwright E2E tests (Chromium) |
 | `npm run preview` | Preview production build |
-| `npm run deploy` | Bump patch version, push tags, deploy to GitHub Pages |
 
 ## Project Structure
 
@@ -48,6 +47,15 @@ src/
 - **State:** `useState` + `useMemo` in App.tsx, props drilled to children, localStorage for persistence
 - **Styling:** Plain CSS with CSS custom properties for theming — no CSS-in-JS, no Tailwind, no SCSS
 - **Functions:** Arrow functions preferred for callbacks
+
+## Versioning & Deployment
+
+- Every push to `main` runs CI (`.github/workflows/ci.yml`), deploys to GitHub Pages, and tags the commit `vX.Y.Z`
+- The version is computed at build time by `scripts/app-version.ts` and exposed as `__APP_VERSION__` (shown in the footer):
+  - `MAJOR.MINOR` come from `package.json`
+  - `PATCH` = number of first-parent commits since the commit that last changed `"version"` in `package.json`
+- To bump major/minor, edit `package.json` (e.g. `1.6.0`); never bump the patch by hand
+- Needs full git history; in a shallow clone it falls back to the plain `package.json` version
 
 ## Key Architecture Decisions
 

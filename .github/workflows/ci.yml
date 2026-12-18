@@ -11,9 +11,14 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Full history: the patch number is derived from commit count (scripts/app-version.ts)
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
@@ -21,6 +26,13 @@ jobs:
           cache: npm
 
       - run: npm ci
+
+      - name: Resolve app version
+        id: version
+        run: |
+          version="$(node scripts/app-version.ts)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "App version: v$version" >> "$GITHUB_STEP_SUMMARY"
 
       - run: npm run build
 
@@ -61,3 +73,23 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
+
+  tag:
+    name: Tag release
+    needs: [ci, deploy]
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    permissions:
+      contents: write
+    steps:
+      - name: Create tag v${{ needs.ci.outputs.version }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ needs.ci.outputs.version }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --silent 2>/dev/null; then
+            echo "Tag $TAG already exists, skipping."
+          else
+            gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" --silent
+            echo "Created tag $TAG at $GITHUB_SHA"
+          fi
