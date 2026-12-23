@@ -3,6 +3,7 @@ import SliderField from "./SliderField";
 
 interface ChargePlanningProps {
   currentSoC: number;
+  setCurrentSoC: (value: number) => void;
   targetSoC: number;
   setTargetSoC: (value: number) => void;
   departureTime: string;
@@ -36,6 +37,7 @@ const parseDepartureTime = (value: string) => {
 
 const ChargePlanning: React.FC<ChargePlanningProps> = ({
   currentSoC,
+  setCurrentSoC,
   targetSoC,
   setTargetSoC,
   departureTime,
@@ -45,6 +47,14 @@ const ChargePlanning: React.FC<ChargePlanningProps> = ({
 
   const clampTargetSoC = (value: number) => {
     return Math.min(100, Math.max(minTargetSoC, value));
+  };
+
+  const handleCurrentSoCDecrement = () => {
+    setCurrentSoC(Math.max(0, currentSoC - 1));
+  };
+
+  const handleCurrentSoCIncrement = () => {
+    setCurrentSoC(Math.min(100, currentSoC + 1));
   };
 
   const handleTargetSoCChange = (value: number) => {
@@ -79,6 +89,18 @@ const ChargePlanning: React.FC<ChargePlanningProps> = ({
   return (
     <div className="input-section charge-planning-container">
       <h2>Charge Planning</h2>
+      <SliderField
+        groupTestId="current-soc-group"
+        label="Current SoC (%)"
+        value={currentSoC}
+        sliderId="current-soc-slider"
+        sliderTestId="current-soc-slider"
+        min={0}
+        max={100}
+        onSliderChange={setCurrentSoC}
+        onDecrement={handleCurrentSoCDecrement}
+        onIncrement={handleCurrentSoCIncrement}
+      />
       <SliderField
         groupTestId="target-soc-group"
         label="Target SoC (%)"

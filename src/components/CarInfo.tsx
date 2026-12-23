@@ -6,8 +6,6 @@ interface CarInfoProps {
   setUsableCapacity: (value: number) => void;
   consumption: number;
   setConsumption: (value: number) => void;
-  currentSoC: number;
-  setCurrentSoC: (value: number) => void;
 }
 
 const CarInfo: React.FC<CarInfoProps> = ({
@@ -15,8 +13,6 @@ const CarInfo: React.FC<CarInfoProps> = ({
   setUsableCapacity,
   consumption,
   setConsumption,
-  currentSoC,
-  setCurrentSoC,
 }) => {
   const handleDecrement = (
     setter: (value: number) => void,
@@ -60,18 +56,6 @@ const CarInfo: React.FC<CarInfoProps> = ({
         onSliderChange={setConsumption}
         onDecrement={() => handleDecrement(setConsumption, consumption, 5)}
         onIncrement={() => handleIncrement(setConsumption, consumption, 50)}
-      />
-      <SliderField
-        groupTestId="current-soc-group"
-        label="Current SoC (%)"
-        value={currentSoC}
-        sliderId="current-soc-slider"
-        sliderTestId="current-soc-slider"
-        min={0}
-        max={100}
-        onSliderChange={setCurrentSoC}
-        onDecrement={() => handleDecrement(setCurrentSoC, currentSoC, 0)}
-        onIncrement={() => handleIncrement(setCurrentSoC, currentSoC, 100)}
       />
     </div>
   );
