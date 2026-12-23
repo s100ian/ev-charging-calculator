@@ -8,6 +8,7 @@ interface PlanningResultsProps {
   batteryEnergyToTargetKwh: number;
   wallEnergyToTargetKwh: number;
   timeToTargetHours: number;
+  slowPhaseHours?: number;
   readyAtLabel: string | null;
   rangeAtTargetKm: number | null;
   rangeAddedKm: number | null;
@@ -68,6 +69,7 @@ const PlanningResults: React.FC<PlanningResultsProps> = ({
   batteryEnergyToTargetKwh,
   wallEnergyToTargetKwh,
   timeToTargetHours,
+  slowPhaseHours = 0,
   readyAtLabel,
   rangeAtTargetKm,
   rangeAddedKm,
@@ -105,10 +107,17 @@ const PlanningResults: React.FC<PlanningResultsProps> = ({
     />
   ) : null;
 
-  const summaryHeader = summary !== null || chart !== null ? (
+  const slowPhaseNote = slowPhaseHours > 0 ? (
+    <p className="planning-note" data-testid="slow-phase-note">
+      The last 1% charges slowly and takes about {formatDuration(slowPhaseHours, true)}.
+    </p>
+  ) : null;
+
+  const summaryHeader = summary !== null || chart !== null || slowPhaseNote !== null ? (
     <>
       {summary}
       {chart}
+      {slowPhaseNote}
     </>
   ) : undefined;
 

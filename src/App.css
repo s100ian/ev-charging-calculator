@@ -763,6 +763,14 @@
   background: var(--result-tile-bg);
 }
 
+.planning-note {
+  margin: 0 0 1rem;
+  text-align: left;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--result-label);
+}
+
 .planning-summary--success {
   color: var(--accent-color);
 }

@@ -276,6 +276,21 @@ test.describe("EV Charging Calculator", () => {
     await expect(resultValues.nth(3)).toHaveText("0.0 km/h");
   });
 
+  test("explains the slow last 1% only when charging past 99%", async ({ page }) => {
+    const note = page.getByTestId("slow-phase-note");
+    const targetSlider = page.getByTestId("target-soc-slider");
+
+    await expect(page.getByText("Current charging speed")).toHaveCount(2);
+    await expect(note).toHaveCount(0);
+
+    await targetSlider.fill("99");
+    await expect(note).toHaveCount(0);
+
+    // 1% of 72 kWh at 1.15 kW
+    await targetSlider.fill("100");
+    await expect(note).toHaveText("The last 1% charges slowly and takes about 38m.");
+  });
+
   test("consumption slider change updates total range", async ({ page }) => {
     // totalRange = (72 / 20) * 100 = 360 km
     const consumptionSlider = page.locator('[data-testid="consumption-slider"]');

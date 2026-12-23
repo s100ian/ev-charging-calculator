@@ -236,6 +236,26 @@ export function calculateChargingPowerAtSoC(
         : normalPowerKw;
 }
 
+// Time spent in the trickle phase on the way to the target. Zero when the charge
+// never enters that phase, or when the configured power is no faster than trickle.
+export function calculateSlowPhaseHours(
+    usableCapacity: number,
+    currentSoC: number,
+    targetSoC: number,
+    chargingPowerKw: number
+): number {
+    if (chargingPowerKw <= TRICKLE_POWER_KW || targetSoC <= TRICKLE_SOC_THRESHOLD) {
+        return 0;
+    }
+
+    return calculateTimeAndEnergyToTarget(
+        usableCapacity,
+        Math.max(currentSoC, TRICKLE_SOC_THRESHOLD),
+        targetSoC,
+        chargingPowerKw
+    ).timeHours;
+}
+
 function clampPercentage(value: number): number {
     return Math.min(100, Math.max(0, value));
 }

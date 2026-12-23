@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   calculateChargePlan,
+  calculateSlowPhaseHours,
   calculateSocTimeline,
   calculateEnergyCost,
   parseFixedTariffPricing,
@@ -155,6 +156,14 @@ export const useChargePlan = ({
     normalizedTargetSoC,
     usableCapacity,
   ]);
+  const slowPhaseHours = useMemo(() => {
+    return calculateSlowPhaseHours(
+      usableCapacity,
+      currentSoC,
+      chargePlan.targetSoC,
+      chargingPowerKw
+    );
+  }, [chargePlan.targetSoC, chargingPowerKw, currentSoC, usableCapacity]);
   const rangeAtTargetKm = useMemo(() => {
     return calculateRangeAtSoC(usableCapacity, consumption, chargePlan.targetSoC);
   }, [chargePlan.targetSoC, consumption, usableCapacity]);
@@ -233,6 +242,7 @@ export const useChargePlan = ({
     rangeAddedKm,
     rangeAtTargetKm,
     readyAtLabel,
+    slowPhaseHours,
     socTimeline,
     startChargingLabel,
     targetCost,
