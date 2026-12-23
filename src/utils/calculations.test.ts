@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
     calculateChargePlan,
+    calculateChargingPowerAtSoC,
     calculateCostPer100Km,
     calculateEnergyCost,
     calculateEnergyToFull,
@@ -109,6 +110,20 @@ describe('calculateReachableSoCForDuration battery energy', () => {
     it('should return 0 when charging power is 0 (no charging power)', () => {
         const result = calculateReachableSoCForDuration(capacity, 50, 0, 1).batteryEnergyKwh;
         expect(result).toBeCloseTo(0, 3);
+    });
+});
+
+describe('calculateChargingPowerAtSoC', () => {
+    it.each([
+        [7.4, 50, 7.4],
+        [7.4, 98.9, 7.4],
+        [7.4, 99, 1.15],
+        [7.4, 99.9, 1.15],
+        [7.4, 100, 0],
+        [0.55, 99, 0.55],
+        [0, 50, 0],
+    ])('at %s kW and %s%% SoC charges at %s kW', (power, soc, expected) => {
+        expect(calculateChargingPowerAtSoC(power, soc)).toBe(expected);
     });
 });
 

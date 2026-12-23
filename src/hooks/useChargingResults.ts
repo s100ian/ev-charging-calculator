@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import {
+  calculateChargingPowerAtSoC,
   calculateCostPer100Km,
   calculateEnergyCost,
   calculateFullChargeWallEnergy,
@@ -25,8 +26,9 @@ export const useChargingResults = ({
   usableCapacity,
 }: UseChargingResultsOptions) => {
   const chargingPower = chargingPowerKw;
-  const chargingSpeedPercent = (chargingPower / usableCapacity) * 100;
-  const chargingSpeedKm = (chargingPower / consumption) * 100;
+  const powerAtCurrentSoC = calculateChargingPowerAtSoC(chargingPowerKw, currentSoC);
+  const chargingSpeedPercent = (powerAtCurrentSoC / usableCapacity) * 100;
+  const chargingSpeedKm = (powerAtCurrentSoC / consumption) * 100;
   const totalRange = (usableCapacity / consumption) * 100;
   const currentRange = (totalRange * currentSoC) / 100;
   const fixedTariffPricing = useMemo(() => {

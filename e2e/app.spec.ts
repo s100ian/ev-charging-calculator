@@ -248,6 +248,25 @@ test.describe("EV Charging Calculator", () => {
     ).toHaveText("40 km");
   });
 
+  test("charging speed reflects trickle charging at the current SoC", async ({ page }) => {
+    const socSlider = page.locator('[data-testid="current-soc-slider"]');
+    const resultValues = page.locator(".result-value");
+
+    await socSlider.fill("98");
+    await expect(resultValues.nth(2)).toHaveText("3.2 %/h");
+    await expect(resultValues.nth(3)).toHaveText("12.8 km/h");
+
+    // From 99% the car charges at 1.15 kW; the configured power is unchanged.
+    await socSlider.fill("99");
+    await expect(resultValues.nth(1)).toHaveText("2.30 kW");
+    await expect(resultValues.nth(2)).toHaveText("1.6 %/h");
+    await expect(resultValues.nth(3)).toHaveText("6.4 km/h");
+
+    await socSlider.fill("100");
+    await expect(resultValues.nth(2)).toHaveText("0.0 %/h");
+    await expect(resultValues.nth(3)).toHaveText("0.0 km/h");
+  });
+
   test("consumption slider change updates total range", async ({ page }) => {
     // totalRange = (72 / 20) * 100 = 360 km
     const consumptionSlider = page.locator('[data-testid="consumption-slider"]');

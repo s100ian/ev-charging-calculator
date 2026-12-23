@@ -219,6 +219,23 @@ export function calculateChargePlan(
     };
 }
 
+// Power the battery actually accepts at a given SoC: full power below 99%,
+// trickle power from 99%, and nothing once the battery is full.
+export function calculateChargingPowerAtSoC(
+    chargingPowerKw: number,
+    soc: number
+): number {
+    const normalPowerKw = getNormalChargingPowerKw(chargingPowerKw);
+
+    if (soc >= 100) {
+        return 0;
+    }
+
+    return soc >= TRICKLE_SOC_THRESHOLD
+        ? getTrickleChargingPowerKw(normalPowerKw)
+        : normalPowerKw;
+}
+
 function clampPercentage(value: number): number {
     return Math.min(100, Math.max(0, value));
 }
