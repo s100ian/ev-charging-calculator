@@ -82,5 +82,6 @@ docs/ideas/           # Feature proposals, one file per idea
 
 - Run `npm run verify` before reporting work complete, and `npm run verify:all` when the change affects the UI
 - Dependabot opens weekly PRs for minor and patch updates; major upgrades and `@playwright/test` (pinned to match the cloud sessions' browser) are done by hand, and so are `overrides` in `package.json`
+- Feature ideas live in `docs/ideas/`; `/implement-idea <name>` builds one and opens a pull request. Keep the status list in `docs/ideas/README.md` current
 - Never lower the coverage thresholds in `vite.config.ts` to make a change pass
 - Claude Code cloud sessions install dependencies through `.claude/hooks/session-start.sh`
