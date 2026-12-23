@@ -83,7 +83,8 @@ docs/ideas/           # Feature proposals, one file per idea
 - Run `npm run verify` before reporting work complete, and `npm run verify:all` when the change affects the UI
 - Test each new behavior, not only the calculations: component tests for display, Playwright for what the user does
 - Check visual changes in a browser at phone width (390px), in light and dark mode, and show the user a screenshot
-- Open one pull request per feature, and never merge it unless the user asks
+- Open one pull request per feature and turn on GitHub auto-merge (squash) for it, so it merges once its required checks pass. Read the review comments and fix or answer each one. If auto-merge is unavailable, or `ci` and `claude-review` are not required checks on `main`, do not turn it on: tell the user, and merge once both have passed and no comments are open
+- Never auto-merge Dependabot's pull requests or ones from other people; the user decides on those. Do not auto-merge from a workflow using `GITHUB_TOKEN`, because such merges do not trigger the deploy
 - Do not bring back features that were removed on purpose; check `git log` when something seems to be missing. The specs in `docs/ideas/` date from March 2026 and may be out of date
 - Dependabot opens weekly PRs for minor and patch updates; major upgrades and `@playwright/test` (pinned to match the cloud sessions' browser) are done by hand, and so are `overrides` in `package.json`
 - Never lower the coverage thresholds in `vite.config.ts` to make a change pass
