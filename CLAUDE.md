@@ -85,8 +85,8 @@ docs/ideas/           # Feature proposals, one file per idea
 - Check visual changes in a browser at phone width (390px), in light and dark mode, and show the user a screenshot
 - Open one pull request per feature and watch it until it is merged or closed: subscribe to its activity where the session supports it, fix failing checks and merge conflicts, and answer review comments
 - Squash-merge your own pull request, without asking, once every required check has passed on its latest commit and no review comments are open. Never bypass or change the branch rules to do it. Then confirm that the deploy succeeded
-- Never merge pull requests from Dependabot or other people unless the user asks. Do not merge from a workflow using `GITHUB_TOKEN`, because such merges do not trigger the deploy
+- The weekly scheduled task reviews, tests and merges Dependabot's pull requests. Outside that task, never merge them, or pull requests from other people, unless the user asks. Do not merge from a workflow using `GITHUB_TOKEN`, because such merges do not trigger the deploy
 - Do not bring back features that were removed on purpose; check `git log` when something seems to be missing. The specs in `docs/ideas/` date from March 2026 and may be out of date
-- Dependabot opens weekly PRs for minor and patch updates; major upgrades and `@playwright/test` (pinned to match the cloud sessions' browser) are done by hand, and so are `overrides` in `package.json`
+- Dependabot opens weekly PRs for minor and patch updates; major upgrades and `@playwright/test` (pinned to match the cloud sessions' browser) are not covered by it, and neither are `overrides` in `package.json`. A monthly scheduled task checks those and opens pull requests for the updates worth doing
 - Never lower the coverage thresholds in `vite.config.ts` to make a change pass
 - Claude Code cloud sessions install dependencies through `.claude/hooks/session-start.sh`
