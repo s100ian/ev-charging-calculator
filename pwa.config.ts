@@ -1,5 +1,4 @@
-import type { OutputBundle } from "rollup";
-import type { Plugin } from "vite";
+import type { Plugin, Rolldown } from "vite";
 
 interface CreatePwaPluginOptions {
   appName: string;
@@ -126,7 +125,7 @@ self.addEventListener("fetch", (event) => {
 `;
 };
 
-const collectBundleAssets = (base: string, bundle: OutputBundle) => {
+const collectBundleAssets = (base: string, bundle: Rolldown.OutputBundle) => {
   return Object.keys(bundle)
     .filter((fileName) => !fileName.endsWith(".map") && fileName !== "sw.js")
     .map((fileName) => toAbsoluteAppUrl(base, fileName));
