@@ -290,13 +290,6 @@ export function parseFixedTariffPricing(
     };
 }
 
-export function calculateEnergyToFull(
-    usableCapacity: number,
-    currentSoC: number
-): number {
-    return Math.max(0, ((100 - currentSoC) * usableCapacity) / 100);
-}
-
 export function calculateWallEnergyFromBatteryEnergy(
     batteryEnergyKwh: number,
     chargingEfficiency: number = 1
@@ -308,17 +301,6 @@ export function calculateWallEnergyFromBatteryEnergy(
     }
 
     return safeBatteryEnergy / chargingEfficiency;
-}
-
-export function calculateFullChargeWallEnergy(
-    usableCapacity: number,
-    currentSoC: number,
-    chargingEfficiency: number = 1
-): number {
-    return calculateWallEnergyFromBatteryEnergy(
-        calculateEnergyToFull(usableCapacity, currentSoC),
-        chargingEfficiency
-    );
 }
 
 export function calculateEnergyCost(

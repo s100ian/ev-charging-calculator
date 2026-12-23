@@ -2,8 +2,6 @@ import { useMemo } from "react";
 import {
   calculateChargingPowerAtSoC,
   calculateCostPer100Km,
-  calculateEnergyCost,
-  calculateFullChargeWallEnergy,
   parseFixedTariffPricing,
 } from "../utils/calculations";
 import { normalizeCurrencySymbol } from "../utils/currency";
@@ -37,14 +35,6 @@ export const useChargingResults = ({
   const displayCurrencySymbol = useMemo(() => {
     return normalizeCurrencySymbol(currencySymbol.trim());
   }, [currencySymbol]);
-  const fullChargeWallEnergyKwh = useMemo(() => {
-    return calculateFullChargeWallEnergy(usableCapacity, currentSoC);
-  }, [currentSoC, usableCapacity]);
-  const fullChargeCost = useMemo(() => {
-    return fixedTariffPricing
-      ? calculateEnergyCost(fullChargeWallEnergyKwh, fixedTariffPricing)
-      : null;
-  }, [fixedTariffPricing, fullChargeWallEnergyKwh]);
   const costPer100Km = useMemo(() => {
     return fixedTariffPricing
       ? calculateCostPer100Km(consumption, fixedTariffPricing)
@@ -58,7 +48,6 @@ export const useChargingResults = ({
     costPer100Km,
     currentRange,
     displayCurrencySymbol,
-    fullChargeCost,
     totalRange,
   };
 };

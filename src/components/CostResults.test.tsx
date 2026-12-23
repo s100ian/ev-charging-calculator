@@ -8,13 +8,11 @@ describe("CostResults", () => {
       <CostResults
         currencySymbol="€"
         targetCost={7.2}
-        fullChargeCost={12}
         costPer100Km={5.25}
       />
     );
 
     expect(screen.getByText("€7.20")).toBeInTheDocument();
-    expect(screen.getByText("€12.00")).toBeInTheDocument();
     expect(screen.getByText("€5.25 / 100 km")).toBeInTheDocument();
   });
 
@@ -23,12 +21,11 @@ describe("CostResults", () => {
       <CostResults
         currencySymbol="€"
         targetCost={null}
-        fullChargeCost={null}
         costPer100Km={null}
       />
     );
 
-    expect(screen.getAllByText("—")).toHaveLength(3);
+    expect(screen.getAllByText("—")).toHaveLength(2);
   });
 
   it("renders multi-character currency symbols", () => {
@@ -36,7 +33,6 @@ describe("CostResults", () => {
       <CostResults
         currencySymbol="лв"
         targetCost={7.2}
-        fullChargeCost={12}
         costPer100Km={5.25}
       />
     );

@@ -4,8 +4,6 @@ import {
     calculateChargingPowerAtSoC,
     calculateCostPer100Km,
     calculateEnergyCost,
-    calculateEnergyToFull,
-    calculateFullChargeWallEnergy,
     parseFixedTariffPricing,
     calculateReachableSoCForDuration,
     calculateSocTimeline,
@@ -142,14 +140,6 @@ describe('charging cost helpers', () => {
         expect(parseFixedTariffPricing('-1')).toBeNull();
     });
 
-    it('calculates energy to full from current SoC', () => {
-        expect(calculateEnergyToFull(72, 50)).toBeCloseTo(36, 3);
-    });
-
-    it('returns 0 energy to full when already at 100%', () => {
-        expect(calculateEnergyToFull(72, 100)).toBe(0);
-    });
-
     it('treats wall energy as battery energy when efficiency is 1', () => {
         expect(calculateWallEnergyFromBatteryEnergy(12.5)).toBeCloseTo(12.5, 3);
     });
@@ -160,14 +150,6 @@ describe('charging cost helpers', () => {
 
     it('returns 0 wall energy when efficiency is invalid', () => {
         expect(calculateWallEnergyFromBatteryEnergy(18, 0)).toBe(0);
-    });
-
-    it('calculates wall energy to full from current SoC', () => {
-        expect(calculateFullChargeWallEnergy(72, 50)).toBeCloseTo(36, 3);
-    });
-
-    it('calculates wall energy to full with an efficiency factor', () => {
-        expect(calculateFullChargeWallEnergy(72, 50, 0.9)).toBeCloseTo(40, 3);
     });
 
     it('calculates cost for energy', () => {
