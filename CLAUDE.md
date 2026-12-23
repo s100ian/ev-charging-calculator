@@ -18,14 +18,14 @@ EV Charging Calculator — a React SPA that models electric vehicle charging ses
 
 | Command | Description |
 |---------|-------------|
-| `npm run verify` | **Primary gate:** lint + unit tests + build (includes typecheck) |
+| `npm run verify` | **Primary gate:** lint + unit tests with coverage thresholds + build (includes typecheck) |
 | `npm run verify:all` | `verify` plus Playwright E2E |
 | `npm run dev` | Start dev server with HMR |
 | `npm run build` | TypeScript check + Vite build |
 | `npm run lint` | ESLint on all files |
 | `npm test` | Run Vitest test suite (non-interactive) |
 | `npm run test:watch` | Run Vitest in watch mode |
-| `npm run test:coverage` | Run tests with coverage report (enforces thresholds; not run in CI) |
+| `npm run test:coverage` | Run tests with coverage report (enforces thresholds; also run in CI) |
 | `npm run test:e2e` | Run Playwright E2E tests (starts the dev server itself) |
 | `npm run preview` | Preview production build |
 
@@ -81,5 +81,6 @@ docs/ideas/           # Feature proposals, one file per idea
 ## Working Agreements
 
 - Run `npm run verify` before reporting work complete, and `npm run verify:all` when the change affects the UI
+- Dependabot opens weekly PRs for minor and patch updates; major upgrades and `@playwright/test` (pinned to match the cloud sessions' browser) are done by hand, and so are `overrides` in `package.json`
 - Never lower the coverage thresholds in `vite.config.ts` to make a change pass
 - Claude Code cloud sessions install dependencies through `.claude/hooks/session-start.sh`
