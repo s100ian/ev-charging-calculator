@@ -14,6 +14,7 @@ import {
   getInitialCurrencySymbol,
 } from "./utils/currency";
 import {
+  getInitialBooleanState,
   getInitialChargingPowerKw,
   getInitialState,
   getInitialTextState,
@@ -28,6 +29,9 @@ function AppContent() {
   const [consumption, setConsumption] = useState(() =>
     getInitialState("consumption", 18)
   ); // kWh/100km
+  const [isCarInfoExpanded, setIsCarInfoExpanded] = useState(() =>
+    getInitialBooleanState("carInfoExpanded", true)
+  );
   const [currentSoC, setCurrentSoC] = useState(() =>
     getInitialState("currentSoC", 50)
   ); // %
@@ -95,6 +99,7 @@ function AppContent() {
       currencySymbol,
       currentSoC,
       departureTime,
+      isCarInfoExpanded,
       pricePerKwh,
       targetSoC,
       usableCapacity,
@@ -108,6 +113,7 @@ function AppContent() {
     currencySymbol,
     targetSoC,
     departureTime,
+    isCarInfoExpanded,
   ]);
 
   return (
@@ -119,6 +125,14 @@ function AppContent() {
           EV Charging Calculator
         </h1>
       </div>
+      <CarInfo
+        usableCapacity={usableCapacity}
+        setUsableCapacity={setUsableCapacity}
+        consumption={consumption}
+        setConsumption={setConsumption}
+        isExpanded={isCarInfoExpanded}
+        setIsExpanded={setIsCarInfoExpanded}
+      />
       <ChargePlanning
         currentSoC={currentSoC}
         setCurrentSoC={setCurrentSoC}
@@ -134,12 +148,6 @@ function AppContent() {
         setPricePerKwh={setPricePerKwh}
         currencySymbol={currencySymbol}
         setCurrencySymbol={setCurrencySymbol}
-      />
-      <CarInfo
-        usableCapacity={usableCapacity}
-        setUsableCapacity={setUsableCapacity}
-        consumption={consumption}
-        setConsumption={setConsumption}
       />
       <ResultsDisplay
         currentSoC={currentSoC}

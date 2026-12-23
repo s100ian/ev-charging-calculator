@@ -7,6 +7,8 @@ const defaultProps = {
   setUsableCapacity: vi.fn(),
   consumption: 18,
   setConsumption: vi.fn(),
+  isExpanded: true,
+  setIsExpanded: vi.fn(),
 };
 
 describe("CarInfo", () => {
@@ -27,6 +29,38 @@ describe("CarInfo", () => {
   it("displays current consumption value", () => {
     render(<CarInfo {...defaultProps} />);
     expect(screen.getByTestId("consumption-group")).toHaveTextContent("18");
+  });
+
+  it("shows the fields and no summary when expanded", () => {
+    render(<CarInfo {...defaultProps} />);
+    expect(screen.getByRole("button", { name: "Car Information" })).toHaveAttribute(
+      "aria-expanded",
+      "true"
+    );
+    expect(screen.getByTestId("usable-capacity-slider")).toBeVisible();
+    expect(screen.queryByTestId("car-info-summary")).not.toBeInTheDocument();
+  });
+
+  it("hides the fields and shows both values when collapsed", () => {
+    render(<CarInfo {...defaultProps} isExpanded={false} />);
+    expect(screen.getByRole("button", { name: "Car Information" })).toHaveAttribute(
+      "aria-expanded",
+      "false"
+    );
+    expect(screen.getByTestId("usable-capacity-slider")).not.toBeVisible();
+    expect(screen.getByTestId("consumption-slider")).not.toBeVisible();
+    expect(screen.getByTestId("car-info-summary")).toHaveTextContent(
+      "Battery 72 kWhConsumption 18 kWh/100km"
+    );
+  });
+
+  it.each([true, false])("heading click toggles from expanded=%s", (isExpanded) => {
+    const setIsExpanded = vi.fn();
+    render(
+      <CarInfo {...defaultProps} isExpanded={isExpanded} setIsExpanded={setIsExpanded} />
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Car Information" }));
+    expect(setIsExpanded).toHaveBeenCalledWith(!isExpanded);
   });
 
   it("capacity + button calls setUsableCapacity with value + 1", () => {

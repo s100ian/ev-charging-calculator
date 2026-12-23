@@ -118,6 +118,88 @@
   letter-spacing: 1px;
 }
 
+.section-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
+
+/* Extends the tap area over the card's padding, or the whole card when collapsed. */
+.section-toggle::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 56px;
+}
+
+.section-toggle[aria-expanded="false"]::after {
+  height: 100%;
+}
+
+.section-toggle:focus {
+  outline: none;
+}
+
+.section-toggle:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 4px;
+}
+
+.section-toggle-icon {
+  position: absolute;
+  right: 24px;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.18s ease;
+}
+
+.section-toggle[aria-expanded="true"] .section-toggle-icon {
+  transform: rotate(180deg);
+}
+
+.car-info-container {
+  position: relative;
+}
+
+.section-summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-evenly;
+  gap: 0.25rem 0.5rem;
+  max-width: 360px;
+  margin: 0 auto;
+  color: var(--text-color);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.section-summary-label {
+  color: var(--label-color);
+  font-weight: 500;
+}
+
+/* Too narrow for the labels; the units still tell the two values apart. */
+@media (max-width: 385px) {
+  .section-summary-label {
+    display: none;
+  }
+}
+
 .slider-group {
   margin-bottom: 1.5rem;
   text-align: left;

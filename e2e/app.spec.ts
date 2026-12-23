@@ -32,16 +32,48 @@ test.describe("EV Charging Calculator", () => {
     await expect(costResultValues.nth(1)).toHaveText("—");
   });
 
-  test("input sections put the per-charge fields first", async ({ page }) => {
+  test("input sections appear in order, starting with the car", async ({ page }) => {
     await expect(page.locator(".input-section h2")).toHaveText([
+      "Car Information",
       "Charge Planning",
       "Charging Details",
-      "Car Information",
     ]);
 
     const planning = page.locator(".charge-planning-container");
     await expect(planning.getByLabel("Current SoC (%)")).toBeVisible();
     await expect(planning.getByLabel("Target SoC (%)")).toBeVisible();
+  });
+
+  test("car information collapses to one row and stays collapsed after reload", async ({ page }) => {
+    const toggle = page.getByRole("button", { name: "Car Information" });
+    const summary = page.getByTestId("car-info-summary");
+    const capacitySlider = page.getByTestId("usable-capacity-slider");
+
+    // Expanded by default
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(summary).toHaveCount(0);
+
+    await capacitySlider.fill("60");
+    await toggle.click();
+    await expect(capacitySlider).toBeHidden();
+    await expect(summary).toContainText("60 kWh");
+    await expect(summary).toContainText("18 kWh/100km");
+
+    const [battery, consumption] = await Promise.all([
+      summary.locator("> span").nth(0).boundingBox(),
+      summary.locator("> span").nth(1).boundingBox(),
+    ]);
+    expect(battery?.y).toBe(consumption?.y);
+
+    await page.reload();
+    await expect(summary).toBeVisible();
+    await expect(capacitySlider).toBeHidden();
+
+    // The whole collapsed card opens it again, not only the heading
+    await page.locator(".car-info-container").click({ position: { x: 40, y: 70 } });
+    await expect(capacitySlider).toHaveValue("60");
+    await page.reload();
+    await expect(capacitySlider).toBeVisible();
   });
 
   test("entering a tariff shows charging cost results", async ({ page }) => {
