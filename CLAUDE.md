@@ -81,6 +81,10 @@ docs/ideas/           # Feature proposals, one file per idea
 ## Working Agreements
 
 - Run `npm run verify` before reporting work complete, and `npm run verify:all` when the change affects the UI
+- Test each new behavior, not only the calculations: component tests for display, Playwright for what the user does
+- Check visual changes in a browser at phone width (390px), in light and dark mode, and show the user a screenshot
+- Open one pull request per feature, and never merge it unless the user asks
+- Do not bring back features that were removed on purpose; check `git log` when something seems to be missing. The specs in `docs/ideas/` date from March 2026 and may be out of date
 - Dependabot opens weekly PRs for minor and patch updates; major upgrades and `@playwright/test` (pinned to match the cloud sessions' browser) are done by hand, and so are `overrides` in `package.json`
 - Never lower the coverage thresholds in `vite.config.ts` to make a change pass
 - Claude Code cloud sessions install dependencies through `.claude/hooks/session-start.sh`
