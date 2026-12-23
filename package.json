@@ -43,20 +43,6 @@
     "vite": "^8.4.5",
     "vitest": "^4.1.12"
   },
-  "overrides": {
-    "minimatch@^3.1.2": "~3.1.5",
-    "rollup": "^4.59.0",
-    "postcss": "^8.5.18",
-    "brace-expansion@^1.1.7": "~1.1.21",
-    "brace-expansion@^2.0.2": "~2.1.7",
-    "esbuild": "^0.28.1",
-    "@babel/core": "^7.29.7",
-    "browserslist": "^4.28.7",
-    "js-yaml": "^4.3.1",
-    "undici": "^7.29.1",
-    "nanoid": "^3.3.19",
-    "@humanfs/node": "^0.16.8"
-  },
   "lint-staged": {
     "*.{ts,tsx}": [
       "eslint --fix",
