@@ -2,26 +2,24 @@ import { describe, it, expect } from 'vitest';
 import {
     calculateChargePlan,
     calculateCostPer100Km,
-    calculateEnergyAdded,
     calculateEnergyCost,
     calculateEnergyToFull,
     calculateFullChargeWallEnergy,
     parseFixedTariffPricing,
     calculateReachableSoCForDuration,
-    calculateSessionWallEnergy,
     calculateSocTimeline,
     getSocAtElapsedHours,
     calculateTimeAndEnergyToTarget,
     calculateWallEnergyFromBatteryEnergy,
 } from './calculations';
 
-describe('calculateEnergyAdded', () => {
+describe('calculateReachableSoCForDuration battery energy', () => {
     const capacity = 100; // 100 kWh
     const chargingPowerKw = 7.36;
 
     it('should calculate normal charging correctly (below 99%)', () => {
         // 1 hour at 7.36 kW = 7.36 kWh
-        const result = calculateEnergyAdded(capacity, 50, chargingPowerKw, 1);
+        const result = calculateReachableSoCForDuration(capacity, 50, chargingPowerKw, 1).batteryEnergyKwh;
         expect(result).toBeCloseTo(7.36, 3);
     });
 
@@ -41,7 +39,7 @@ describe('calculateEnergyAdded', () => {
         const timeTrickle = 0.5 / 1.15;
         const duration = timeTo99 + timeTrickle;
 
-        const result = calculateEnergyAdded(capacity, 98, chargingPowerKw, duration);
+        const result = calculateReachableSoCForDuration(capacity, 98, chargingPowerKw, duration).batteryEnergyKwh;
         expect(result).toBeCloseTo(1.5, 3);
     });
 
@@ -50,42 +48,42 @@ describe('calculateEnergyAdded', () => {
         // Should use 5A (1.15 kW)
         // Energy = 1.15 kWh
         // But capped at 100% (0.5 kWh remaining)
-        const result = calculateEnergyAdded(capacity, 99.5, chargingPowerKw, 1);
+        const result = calculateReachableSoCForDuration(capacity, 99.5, chargingPowerKw, 1).batteryEnergyKwh;
         expect(result).toBeCloseTo(0.5, 3);
     });
 
     it('should not exceed 100% capacity', () => {
         // Start at 99.5%. Long duration.
-        const result = calculateEnergyAdded(capacity, 99.5, chargingPowerKw, 10);
+        const result = calculateReachableSoCForDuration(capacity, 99.5, chargingPowerKw, 10).batteryEnergyKwh;
         expect(result).toBeCloseTo(0.5, 3);
     });
 
     it('should handle short duration above 99%', () => {
         // 0.1 hour at 1.15 kW = 0.115 kWh
-        const result = calculateEnergyAdded(capacity, 99.5, chargingPowerKw, 0.1);
+        const result = calculateReachableSoCForDuration(capacity, 99.5, chargingPowerKw, 0.1).batteryEnergyKwh;
         expect(result).toBeCloseTo(0.115, 3);
     });
 
     it('should return 0 for zero duration', () => {
-        const result = calculateEnergyAdded(capacity, 50, chargingPowerKw, 0);
+        const result = calculateReachableSoCForDuration(capacity, 50, chargingPowerKw, 0).batteryEnergyKwh;
         expect(result).toBe(0);
     });
 
     it('should charge normally from 0% SoC', () => {
         // 1 hour at 7.36 kW from empty
-        const result = calculateEnergyAdded(capacity, 0, chargingPowerKw, 1);
+        const result = calculateReachableSoCForDuration(capacity, 0, chargingPowerKw, 1).batteryEnergyKwh;
         expect(result).toBeCloseTo(7.36, 3);
     });
 
     it('should return 0 when already at 100% SoC', () => {
-        const result = calculateEnergyAdded(capacity, 100, chargingPowerKw, 1);
+        const result = calculateReachableSoCForDuration(capacity, 100, chargingPowerKw, 1).batteryEnergyKwh;
         expect(result).toBeCloseTo(0, 5);
     });
 
     it('should use trickle charging immediately when starting at exactly 99%', () => {
         // energyTo99 = 0, goes straight to trickle for the full duration
         // 0.5 hour at 1.15 kW = 0.575 kWh; cap = 1 kWh so no capping
-        const result = calculateEnergyAdded(capacity, 99, chargingPowerKw, 0.5);
+        const result = calculateReachableSoCForDuration(capacity, 99, chargingPowerKw, 0.5).batteryEnergyKwh;
         expect(result).toBeCloseTo(0.575, 3);
     });
 
@@ -94,24 +92,22 @@ describe('calculateEnergyAdded', () => {
         const energyTo99 = (99 - 50) * capacity / 100; // 49 kWh
         const powerNormal = chargingPowerKw;
         const timeTo99 = energyTo99 / powerNormal;
-        const result = calculateEnergyAdded(capacity, 50, chargingPowerKw, timeTo99);
+        const result = calculateReachableSoCForDuration(capacity, 50, chargingPowerKw, timeTo99).batteryEnergyKwh;
         expect(result).toBeCloseTo(49, 3);
     });
 
     it('should calculate correctly with a different charging power', () => {
-        const result = calculateEnergyAdded(capacity, 50, 3.52, 1);
+        const result = calculateReachableSoCForDuration(capacity, 50, 3.52, 1).batteryEnergyKwh;
         expect(result).toBeCloseTo(3.52, 3);
     });
 
     it('should use the normal power as trickle when charging power is below 1.15 kW', () => {
-        const result = calculateEnergyAdded(capacity, 99.5, 0.55, 0.1);
+        const result = calculateReachableSoCForDuration(capacity, 99.5, 0.55, 0.1).batteryEnergyKwh;
         expect(result).toBeCloseTo(0.055, 3);
     });
 
     it('should return 0 when charging power is 0 (no charging power)', () => {
-        // With 0 kW, powerNormal=0 so timeTo99=Infinity; the normal-charging
-        // branch is always taken and returns powerNormal * duration = 0.
-        const result = calculateEnergyAdded(capacity, 50, 0, 1);
+        const result = calculateReachableSoCForDuration(capacity, 50, 0, 1).batteryEnergyKwh;
         expect(result).toBeCloseTo(0, 3);
     });
 });
@@ -149,10 +145,6 @@ describe('charging cost helpers', () => {
 
     it('returns 0 wall energy when efficiency is invalid', () => {
         expect(calculateWallEnergyFromBatteryEnergy(18, 0)).toBe(0);
-    });
-
-    it('calculates wall energy for a session', () => {
-        expect(calculateSessionWallEnergy(7.36)).toBeCloseTo(7.36, 3);
     });
 
     it('calculates wall energy to full from current SoC', () => {

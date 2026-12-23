@@ -3,31 +3,31 @@ import Tile from "./Tile";
 import TileGrid from "./TileGrid";
 
 interface ResultsDisplayProps {
-  socAfterCharging: number;
+  currentSoC: number;
+  currentRange: number;
   chargingPower: number;
   chargingSpeedPercent: number;
   chargingSpeedKm: number;
-  rangePerSession: number;
   totalRange: number;
 }
 
 const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
-  socAfterCharging,
+  currentSoC,
+  currentRange,
   chargingPower,
   chargingSpeedPercent,
   chargingSpeedKm,
-  rangePerSession,
   totalRange,
 }) => {
   return (
     <TileGrid title="Results">
-      <Tile label="SoC after charging" value={`${socAfterCharging.toFixed(0)} %`}>
+      <Tile label="Current range" value={`${currentRange.toFixed(0)} km`}>
         <div className="battery-container">
           <div
             className="battery-level"
             style={{
-              width: `${socAfterCharging}%`,
-              backgroundColor: getBatteryColor(socAfterCharging),
+              width: `${currentSoC}%`,
+              backgroundColor: getBatteryColor(currentSoC),
             }}
           />
         </div>
@@ -35,7 +35,6 @@ const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
       <Tile label="Charging power" value={`${chargingPower.toFixed(2)} kW`} />
       <Tile label="Charging speed" value={`${chargingSpeedPercent.toFixed(1)} %/h`} />
       <Tile label="Charging speed" value={`${chargingSpeedKm.toFixed(1)} km/h`} />
-      <Tile label="Range per session" value={`${rangePerSession.toFixed(0)} km`} />
       <Tile label="Total range" value={`${totalRange.toFixed(0)} km`} />
     </TileGrid>
   );

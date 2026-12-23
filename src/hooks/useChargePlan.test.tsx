@@ -26,6 +26,7 @@ describe("useChargePlan", () => {
     expect(result.current.chargePlan.targetSoC).toBe(80);
     expect(result.current.chargePlan.batteryEnergyToTargetKwh).toBeCloseTo(21.6, 3);
     expect(result.current.rangeAtTargetKm).toBeCloseTo(320, 3);
+    expect(result.current.rangeAddedKm).toBeCloseTo(120, 3);
     expect(result.current.targetCost).toBeCloseTo(5.4, 3);
     expect(result.current.planningSummary).toBeNull();
     expect(result.current.readyAtLabel).toBe("21:23");

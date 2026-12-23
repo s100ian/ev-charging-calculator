@@ -54,7 +54,6 @@ interface PersistCalculatorStateOptions {
   currencySymbol: string;
   currentSoC: number;
   departureTime: string;
-  duration: number;
   pricePerKwh: string;
   targetSoC: number;
   usableCapacity: number;
@@ -66,7 +65,6 @@ export const persistCalculatorState = ({
   currencySymbol,
   currentSoC,
   departureTime,
-  duration,
   pricePerKwh,
   targetSoC,
   usableCapacity,
@@ -75,11 +73,11 @@ export const persistCalculatorState = ({
     localStorage.setItem("usableCapacity", usableCapacity.toString());
     localStorage.setItem("consumption", consumption.toString());
     localStorage.setItem("chargingPowerKw", chargingPowerKw.toString());
-    localStorage.setItem("duration", duration.toString());
     localStorage.setItem("currentSoC", currentSoC.toString());
     localStorage.setItem("targetSoC", targetSoC.toString());
     localStorage.removeItem("volts");
     localStorage.removeItem("amps");
+    localStorage.removeItem("duration");
 
     if (pricePerKwh.trim() === "") {
       localStorage.removeItem("pricePerKwh");

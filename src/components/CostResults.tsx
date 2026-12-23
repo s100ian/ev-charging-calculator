@@ -4,7 +4,6 @@ import TileGrid from "./TileGrid";
 
 interface CostResultsProps {
   currencySymbol: string;
-  sessionCost: number | null;
   targetCost: number | null;
   fullChargeCost: number | null;
   costPer100Km: number | null;
@@ -24,18 +23,12 @@ const formatCurrencyValue = (
 
 const CostResults: React.FC<CostResultsProps> = ({
   currencySymbol,
-  sessionCost,
   targetCost,
   fullChargeCost,
   costPer100Km,
 }) => {
   return (
     <TileGrid title="Cost" testId="cost-results">
-      <Tile
-        label="Session cost"
-        value={formatCurrencyValue(sessionCost, currencySymbol)}
-        placeholder={sessionCost === null}
-      />
       <Tile
         label="Cost to target"
         value={formatCurrencyValue(targetCost, currencySymbol)}

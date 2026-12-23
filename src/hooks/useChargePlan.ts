@@ -158,6 +158,13 @@ export const useChargePlan = ({
   const rangeAtTargetKm = useMemo(() => {
     return calculateRangeAtSoC(usableCapacity, consumption, chargePlan.targetSoC);
   }, [chargePlan.targetSoC, consumption, usableCapacity]);
+  const rangeAddedKm = useMemo(() => {
+    return calculateRangeAtSoC(
+      usableCapacity,
+      consumption,
+      chargePlan.targetSoC - currentSoC
+    );
+  }, [chargePlan.targetSoC, consumption, currentSoC, usableCapacity]);
   const readyAtLabel = useMemo(() => {
     return getReadyAtLabel(
       chargePlan.timeToTargetHours,
@@ -223,6 +230,7 @@ export const useChargePlan = ({
     normalizedTargetSoC,
     nowMs: now,
     planningSummary,
+    rangeAddedKm,
     rangeAtTargetKm,
     readyAtLabel,
     socTimeline,
