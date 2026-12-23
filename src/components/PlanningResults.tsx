@@ -1,4 +1,6 @@
 import React from "react";
+import type { SocTimeline } from "../utils/calculations";
+import SocTimelineChart from "./SocTimelineChart";
 import Tile from "./Tile";
 import TileGrid from "./TileGrid";
 
@@ -8,12 +10,18 @@ interface PlanningResultsProps {
   timeToTargetHours: number;
   readyAtLabel: string | null;
   rangeAtTargetKm: number | null;
+  rangeAddedKm: number | null;
   planningSummary: string | null;
   isTargetReachable: boolean;
   departureTime: string;
   isReachableByDeparture: boolean | null;
   socAtDeparturePercent: number | null;
   socShortfallPercent: number | null;
+  socTimeline?: SocTimeline | null;
+  startChargingLabel?: string | null;
+  nowMs?: number;
+  usableCapacity?: number;
+  consumption?: number;
 }
 
 const formatDuration = (value: number, isReachable: boolean): string => {
@@ -62,16 +70,23 @@ const PlanningResults: React.FC<PlanningResultsProps> = ({
   timeToTargetHours,
   readyAtLabel,
   rangeAtTargetKm,
+  rangeAddedKm,
   planningSummary,
   isTargetReachable,
   departureTime,
   isReachableByDeparture,
   socAtDeparturePercent,
   socShortfallPercent,
+  socTimeline = null,
+  startChargingLabel = null,
+  nowMs = 0,
+  usableCapacity = 0,
+  consumption = 0,
 }) => {
   const hasDepartureConstraint = departureTime.trim() !== "";
+  const showsStartCharging = hasDepartureConstraint && startChargingLabel !== null;
 
-  const summaryHeader = planningSummary !== null ? (
+  const summary = planningSummary !== null ? (
     <p
       className={`planning-summary ${
         isReachableByDeparture ? "planning-summary--success" : "planning-summary--warning"
@@ -79,6 +94,22 @@ const PlanningResults: React.FC<PlanningResultsProps> = ({
     >
       {planningSummary}
     </p>
+  ) : null;
+
+  const chart = hasDepartureConstraint && socTimeline ? (
+    <SocTimelineChart
+      timeline={socTimeline}
+      nowMs={nowMs}
+      usableCapacity={usableCapacity}
+      consumption={consumption}
+    />
+  ) : null;
+
+  const summaryHeader = summary !== null || chart !== null ? (
+    <>
+      {summary}
+      {chart}
+    </>
   ) : undefined;
 
   return (
@@ -88,17 +119,26 @@ const PlanningResults: React.FC<PlanningResultsProps> = ({
         value={formatDuration(timeToTargetHours, isTargetReachable)}
         placeholder={!isTargetReachable}
       />
-      <Tile
-        label="Ready at"
-        value={readyAtLabel ?? "—"}
-        placeholder={readyAtLabel === null}
-      />
+      {showsStartCharging ? (
+        <Tile label="Start charging" value={startChargingLabel ?? "—"} />
+      ) : (
+        <Tile
+          label="Ready at"
+          value={readyAtLabel ?? "—"}
+          placeholder={readyAtLabel === null}
+        />
+      )}
       <Tile label="Battery energy" value={formatEnergy(batteryEnergyToTargetKwh)} />
       <Tile label="Wall energy" value={formatEnergy(wallEnergyToTargetKwh)} />
       <Tile
         label="Range at target"
         value={formatRange(rangeAtTargetKm)}
         placeholder={rangeAtTargetKm === null}
+      />
+      <Tile
+        label="Range added"
+        value={formatRange(rangeAddedKm)}
+        placeholder={rangeAddedKm === null}
       />
       {hasDepartureConstraint && (
         <>

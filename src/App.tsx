@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import packageJson from "../package.json"; // Import package.json
 import ChargePlanning from "./components/ChargePlanning";
 import CostResults from "./components/CostResults";
 import "./App.css";
@@ -8,7 +7,6 @@ import ChargingDetails from "./components/ChargingDetails";
 import PlanningResults from "./components/PlanningResults";
 import ResultsDisplay from "./components/ResultsDisplay";
 import { ThemeProvider } from "./context/ThemeContext";
-import ThemeToggle from "./components/ThemeToggle";
 import { useChargePlan } from "./hooks/useChargePlan";
 import { useChargingResults } from "./hooks/useChargingResults";
 import PwaBanner from "./components/PwaBanner";
@@ -38,9 +36,6 @@ function AppContent() {
   const [chargingPowerKw, setChargingPowerKw] = useState(() =>
     getInitialChargingPowerKw(2.3)
   );
-  const [duration, setDuration] = useState(() =>
-    getInitialState("duration", 8)
-  ); // hours
   const [targetSoC, setTargetSoC] = useState(() =>
     Math.min(100, Math.max(0, getInitialState("targetSoC", 80)))
   );
@@ -53,7 +48,17 @@ function AppContent() {
   const [currencySymbol, setCurrencySymbol] = useState(() =>
     getInitialCurrencySymbol()
   );
-  const { chargePlan, planningSummary, readyAtLabel, targetCost, rangeAtTargetKm } =
+  const {
+    chargePlan,
+    nowMs,
+    planningSummary,
+    rangeAddedKm,
+    rangeAtTargetKm,
+    readyAtLabel,
+    socTimeline,
+    startChargingLabel,
+    targetCost,
+  } =
     useChargePlan({
       chargingPowerKw,
       consumption,
@@ -69,18 +74,14 @@ function AppContent() {
     chargingSpeedKm,
     chargingSpeedPercent,
     costPer100Km,
+    currentRange,
     displayCurrencySymbol,
-    fullChargeCost,
-    rangePerSession,
-    sessionCost,
-    socAfterCharging,
     totalRange,
   } = useChargingResults({
     chargingPowerKw,
     consumption,
     currencySymbol,
     currentSoC,
-    duration,
     pricePerKwh,
     usableCapacity,
   });
@@ -93,7 +94,6 @@ function AppContent() {
       currencySymbol,
       currentSoC,
       departureTime,
-      duration,
       pricePerKwh,
       targetSoC,
       usableCapacity,
@@ -102,7 +102,6 @@ function AppContent() {
     usableCapacity,
     consumption,
     chargingPowerKw,
-    duration,
     currentSoC,
     pricePerKwh,
     currencySymbol,
@@ -116,9 +115,8 @@ function AppContent() {
       {/* Wrap components in container */}
       <div className="header-container">
         <h1 style={{ marginBottom: 0 }}>
-          <span className="ev-badge">⚡</span>EV Charging Calculator
+          EV Charging Calculator
         </h1>
-        <ThemeToggle />
       </div>
       <CarInfo
         usableCapacity={usableCapacity}
@@ -131,8 +129,6 @@ function AppContent() {
       <ChargingDetails
         chargingPowerKw={chargingPowerKw}
         setChargingPowerKw={setChargingPowerKw}
-        duration={duration}
-        setDuration={setDuration}
         pricePerKwh={pricePerKwh}
         setPricePerKwh={setPricePerKwh}
         currencySymbol={currencySymbol}
@@ -146,11 +142,11 @@ function AppContent() {
         setDepartureTime={setDepartureTime}
       />
       <ResultsDisplay
-        socAfterCharging={socAfterCharging}
+        currentSoC={currentSoC}
+        currentRange={currentRange}
         chargingPower={chargingPower}
         chargingSpeedPercent={chargingSpeedPercent}
         chargingSpeedKm={chargingSpeedKm}
-        rangePerSession={rangePerSession}
         totalRange={totalRange} // Pass totalRange prop
       />
       <PlanningResults
@@ -159,23 +155,26 @@ function AppContent() {
         timeToTargetHours={chargePlan.timeToTargetHours}
         readyAtLabel={readyAtLabel}
         rangeAtTargetKm={rangeAtTargetKm}
+        rangeAddedKm={rangeAddedKm}
         planningSummary={planningSummary}
         isTargetReachable={chargePlan.isTargetReachable}
         departureTime={departureTime}
         isReachableByDeparture={chargePlan.isReachableByDeparture}
         socAtDeparturePercent={chargePlan.socAtDeparturePercent}
         socShortfallPercent={chargePlan.socShortfallPercent}
+        socTimeline={socTimeline}
+        startChargingLabel={startChargingLabel}
+        nowMs={nowMs}
+        usableCapacity={usableCapacity}
+        consumption={consumption}
       />
       <CostResults
         currencySymbol={displayCurrencySymbol}
-        sessionCost={sessionCost}
         targetCost={targetCost}
-        fullChargeCost={fullChargeCost}
         costPer100Km={costPer100Km}
       />
       <PwaBanner />
-      <div className="app-version">v{packageJson.version}</div>{" "}
-      {/* Add version display */}
+      <footer className="app-version">v{__APP_VERSION__}</footer>
     </div>
   );
 }

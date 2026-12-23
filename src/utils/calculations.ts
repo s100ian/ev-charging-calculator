@@ -2,45 +2,6 @@
 const TRICKLE_SOC_THRESHOLD = 99;
 const TRICKLE_POWER_KW = 1.15;
 
-export function calculateEnergyAdded(
-    usableCapacity: number,
-    currentSoC: number,
-    chargingPowerKw: number,
-    duration: number
-): number {
-    const capacityKwh = usableCapacity;
-    const startSoC = currentSoC;
-    const targetSoC99 = 99;
-
-    // Energy needed to reach 99%
-    const energyTo99 = Math.max(0, ((targetSoC99 - startSoC) * capacityKwh) / 100);
-
-    // Power at normal amps
-    const powerNormal = getNormalChargingPowerKw(chargingPowerKw);
-
-    // Time to reach 99% at normal power
-    const timeTo99 = powerNormal > 0 ? energyTo99 / powerNormal : Infinity;
-
-    if (duration <= timeTo99) {
-        // We don't reach 99% (or barely do), so all charging is at normal power
-        return powerNormal * duration;
-    } else {
-        // We pass 99%, so split calculation
-        // 1. Energy up to 99%
-        let totalEnergy = energyTo99;
-
-        // 2. Remaining time at trickle power (5A)
-        const remainingTime = duration - timeTo99;
-        const powerTrickle = getTrickleChargingPowerKw(powerNormal); // Fixed 5A
-
-        totalEnergy += powerTrickle * remainingTime;
-
-        // Cap at 100% capacity (energy needed to reach 100% from start)
-        const energyTo100 = ((100 - startSoC) * capacityKwh) / 100;
-        return Math.min(totalEnergy, energyTo100);
-    }
-}
-
 export interface TimeAndEnergyToTargetResult {
     targetSoC: number;
     batteryEnergyKwh: number;
@@ -258,6 +219,23 @@ export function calculateChargePlan(
     };
 }
 
+// Power the battery actually accepts at a given SoC: full power below 99%,
+// trickle power from 99%, and nothing once the battery is full.
+export function calculateChargingPowerAtSoC(
+    chargingPowerKw: number,
+    soc: number
+): number {
+    const normalPowerKw = getNormalChargingPowerKw(chargingPowerKw);
+
+    if (soc >= 100) {
+        return 0;
+    }
+
+    return soc >= TRICKLE_SOC_THRESHOLD
+        ? getTrickleChargingPowerKw(normalPowerKw)
+        : normalPowerKw;
+}
+
 function clampPercentage(value: number): number {
     return Math.min(100, Math.max(0, value));
 }
@@ -312,13 +290,6 @@ export function parseFixedTariffPricing(
     };
 }
 
-export function calculateEnergyToFull(
-    usableCapacity: number,
-    currentSoC: number
-): number {
-    return Math.max(0, ((100 - currentSoC) * usableCapacity) / 100);
-}
-
 export function calculateWallEnergyFromBatteryEnergy(
     batteryEnergyKwh: number,
     chargingEfficiency: number = 1
@@ -330,27 +301,6 @@ export function calculateWallEnergyFromBatteryEnergy(
     }
 
     return safeBatteryEnergy / chargingEfficiency;
-}
-
-export function calculateSessionWallEnergy(
-    batteryEnergyAddedKwh: number,
-    chargingEfficiency: number = 1
-): number {
-    return calculateWallEnergyFromBatteryEnergy(
-        batteryEnergyAddedKwh,
-        chargingEfficiency
-    );
-}
-
-export function calculateFullChargeWallEnergy(
-    usableCapacity: number,
-    currentSoC: number,
-    chargingEfficiency: number = 1
-): number {
-    return calculateWallEnergyFromBatteryEnergy(
-        calculateEnergyToFull(usableCapacity, currentSoC),
-        chargingEfficiency
-    );
 }
 
 export function calculateEnergyCost(
@@ -369,4 +319,145 @@ export function calculateCostPer100Km(
         calculateWallEnergyFromBatteryEnergy(consumption, chargingEfficiency),
         pricing
     );
+}
+
+export interface SocTimelinePoint {
+    elapsedHours: number;
+    soc: number;
+}
+
+export interface SocTimeline {
+    totalHours: number;
+    startDelayHours: number;
+    isScheduled: boolean;
+    isTargetReachedByDeparture: boolean;
+    startSoC: number;
+    targetSoC: number;
+    socAtDeparture: number;
+    points: SocTimelinePoint[];
+}
+
+export interface SocTimelineInput {
+    usableCapacity: number;
+    currentSoC: number;
+    targetSoC: number;
+    chargingPowerKw: number;
+    availableDurationHours: number;
+}
+
+// Builds the expected SoC over time between now and departure. When there is
+// enough time to reach the target, charging is delayed so it finishes exactly
+// at departure; otherwise charging starts immediately and runs until departure.
+export function calculateSocTimeline(input: SocTimelineInput): SocTimeline {
+    const totalHours = Math.max(0, input.availableDurationHours);
+    const startSoC = clampPercentage(input.currentSoC);
+    const targetSoC = Math.max(startSoC, clampPercentage(input.targetSoC));
+    const safeUsableCapacity = Math.max(0, input.usableCapacity);
+    const normalPowerKw = getNormalChargingPowerKw(input.chargingPowerKw);
+    const tricklePowerKw = getTrickleChargingPowerKw(normalPowerKw);
+    const normalPhaseEndSoC = Math.min(targetSoC, Math.max(startSoC, TRICKLE_SOC_THRESHOLD));
+    const normalHours = getHoursBetweenSoC(
+        safeUsableCapacity,
+        startSoC,
+        normalPhaseEndSoC,
+        normalPowerKw
+    );
+    const trickleHours = getHoursBetweenSoC(
+        safeUsableCapacity,
+        normalPhaseEndSoC,
+        targetSoC,
+        tricklePowerKw
+    );
+    const chargingHours = normalHours + trickleHours;
+    const isTargetReachedByDeparture = Number.isFinite(chargingHours) && chargingHours <= totalHours;
+    const startDelayHours = isTargetReachedByDeparture ? totalHours - chargingHours : 0;
+
+    const socAt = (elapsedHours: number): number => {
+        const chargingElapsed = elapsedHours - startDelayHours;
+
+        if (chargingElapsed <= 0 || safeUsableCapacity === 0) {
+            return startSoC;
+        }
+
+        if (chargingElapsed <= normalHours) {
+            return Math.min(
+                normalPhaseEndSoC,
+                startSoC + ((normalPowerKw * chargingElapsed) / safeUsableCapacity) * 100
+            );
+        }
+
+        return Math.min(
+            targetSoC,
+            normalPhaseEndSoC
+                + ((tricklePowerKw * (chargingElapsed - normalHours)) / safeUsableCapacity) * 100
+        );
+    };
+
+    const breakpoints = [
+        0,
+        startDelayHours,
+        startDelayHours + normalHours,
+        startDelayHours + chargingHours,
+        totalHours,
+    ]
+        .filter((value) => Number.isFinite(value))
+        .map((value) => Math.min(totalHours, Math.max(0, value)));
+    const uniqueBreakpoints = Array.from(new Set(breakpoints)).sort((a, b) => a - b);
+    const points = uniqueBreakpoints.map((elapsedHours) => ({
+        elapsedHours,
+        soc: socAt(elapsedHours),
+    }));
+
+    return {
+        totalHours,
+        startDelayHours,
+        isScheduled: isTargetReachedByDeparture && startDelayHours > 0,
+        isTargetReachedByDeparture,
+        startSoC,
+        targetSoC,
+        socAtDeparture: socAt(totalHours),
+        points,
+    };
+}
+
+// Linear interpolation over the timeline's breakpoints (the curve is piecewise linear).
+export function getSocAtElapsedHours(timeline: SocTimeline, elapsedHours: number): number {
+    const { points } = timeline;
+
+    if (points.length === 0) {
+        return timeline.startSoC;
+    }
+
+    if (elapsedHours <= points[0].elapsedHours) {
+        return points[0].soc;
+    }
+
+    for (let index = 1; index < points.length; index += 1) {
+        const previous = points[index - 1];
+        const next = points[index];
+
+        if (elapsedHours <= next.elapsedHours) {
+            const span = next.elapsedHours - previous.elapsedHours;
+            const ratio = span === 0 ? 1 : (elapsedHours - previous.elapsedHours) / span;
+
+            return previous.soc + (next.soc - previous.soc) * ratio;
+        }
+    }
+
+    return points[points.length - 1].soc;
+}
+
+function getHoursBetweenSoC(
+    usableCapacity: number,
+    startSoC: number,
+    endSoC: number,
+    powerKw: number
+): number {
+    const energyKwh = calculateBatteryEnergyBetweenSoC(usableCapacity, startSoC, endSoC);
+
+    if (energyKwh === 0) {
+        return 0;
+    }
+
+    return powerKw > 0 ? energyKwh / powerKw : Infinity;
 }

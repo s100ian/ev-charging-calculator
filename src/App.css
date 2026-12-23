@@ -73,25 +73,13 @@
 .calculator-container h1 {
   display: flex;
   align-items: center;
+  justify-content: center;
   font-size: 1.75rem;
   font-weight: 700;
   letter-spacing: -0.5px;
   color: var(--heading-color);
   margin-top: 0;
   margin-bottom: 2rem;
-}
-
-.ev-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 32px;
-  height: 32px;
-  background: var(--accent-color);
-  border-radius: 8px;
-  margin-right: 10px;
-  font-size: 1rem;
 }
 
 .header-container {
@@ -103,11 +91,10 @@
   position: relative;
 }
 
-.header-container .theme-toggle {
-  position: absolute;
-  right: 0;
-  top: 50%;
-  transform: translateY(-50%);
+.header-container h1 {
+  min-width: 0;
+  font-size: clamp(1.25rem, 6.5vw, 1.75rem);
+  text-align: center;
 }
 
 /* Section styles */
@@ -201,6 +188,33 @@
   color: var(--text-color);
   font-size: 1rem;
   box-sizing: border-box;
+}
+
+.time-select-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.time-select {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  text-align: center;
+  text-align-last: center;
+  cursor: pointer;
+}
+
+.time-select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.time-select-separator {
+  color: var(--text-color);
+  font-size: 1.25rem;
+  font-weight: 600;
 }
 
 .text-input--joined {
@@ -321,7 +335,7 @@
   color: var(--label-color);
   font-size: 0.85rem;
   font-weight: 500;
-  white-space: nowrap;
+  text-align: left;
 }
 
 .currency-button-group {
@@ -429,7 +443,7 @@
   font-size: 0.85rem;
   font-weight: 500;
   color: var(--label-color);
-  white-space: nowrap;
+  text-align: left;
 }
 
 .unit-toggle {
@@ -543,7 +557,7 @@
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1;
-  white-space: nowrap;
+  text-align: left;
   transition: background 0.18s ease, color 0.18s ease;
 }
 
@@ -669,20 +683,20 @@
 
 .results-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
   margin-top: 1rem;
 }
 
 @media (min-width: 700px) {
   .results-grid {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
 @media (min-width: 1100px) {
   .results-grid {
-    grid-template-columns: repeat(6, 1fr);
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
 
@@ -698,6 +712,7 @@
   justify-content: center;
   align-items: center;
   min-height: 80px;
+  min-width: 0;
 }
 
 .battery-container {
@@ -730,6 +745,8 @@
 .result-value {
   font-size: 1.6rem;
   font-weight: 700;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .result-value--placeholder {
@@ -754,6 +771,154 @@
   color: #fb923c;
 }
 
+.soc-timeline {
+  margin: 0 0 1rem;
+  padding: 1rem;
+  border-radius: 14px;
+  background: var(--result-tile-bg);
+  text-align: left;
+}
+
+.soc-timeline-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.soc-timeline-header h3 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-color);
+}
+
+.soc-timeline-header span,
+.soc-timeline-hint {
+  font-size: 0.8rem;
+  color: var(--label-color);
+}
+
+.soc-timeline-hint {
+  margin: 0.5rem 0 0;
+}
+
+.soc-timeline-chart {
+  border-radius: 10px;
+}
+
+.soc-timeline-chart:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.soc-timeline-chart svg {
+  display: block;
+  touch-action: pan-y;
+  cursor: crosshair;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.soc-timeline-grid line {
+  stroke: var(--input-bg);
+  stroke-width: 1;
+}
+
+.soc-timeline-label {
+  font-size: 11px;
+  fill: var(--label-color);
+}
+
+.soc-timeline-label--strong {
+  fill: var(--text-color);
+  font-weight: 600;
+}
+
+.soc-timeline-label--accent {
+  fill: var(--accent-color);
+  font-weight: 600;
+}
+
+.soc-timeline-target {
+  stroke: var(--label-color);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
+.soc-timeline-fill-start {
+  stop-color: var(--accent-color);
+  stop-opacity: 0.35;
+}
+
+.soc-timeline-fill-end {
+  stop-color: var(--accent-color);
+  stop-opacity: 0;
+}
+
+.soc-timeline-line {
+  fill: none;
+  stroke: var(--accent-color);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.soc-timeline-waiting {
+  fill: none;
+  stroke: var(--label-color);
+  stroke-width: 2.5;
+  stroke-dasharray: 2 5;
+  stroke-linecap: round;
+}
+
+.soc-timeline-now {
+  fill: var(--result-tile-bg);
+  stroke: var(--label-color);
+  stroke-width: 2;
+}
+
+.soc-timeline-dot {
+  fill: var(--accent-color);
+}
+
+.soc-timeline-dot--warning {
+  fill: #fb923c;
+}
+
+.soc-timeline-departure {
+  stroke: var(--text-color);
+  stroke-width: 1.5;
+}
+
+.soc-timeline-cursor {
+  stroke: var(--text-color);
+  stroke-opacity: 0.55;
+  stroke-width: 1;
+}
+
+.soc-timeline-cursor-dot {
+  fill: var(--text-color);
+  stroke: var(--result-tile-bg);
+  stroke-width: 2;
+}
+
+.soc-timeline-tooltip {
+  fill: var(--input-bg);
+}
+
+.soc-timeline-tooltip-text {
+  font-size: 11px;
+  font-weight: 600;
+  fill: var(--text-color);
+}
+
+.soc-timeline-tooltip-subtext {
+  font-size: 10px;
+  fill: var(--text-color);
+  opacity: 0.85;
+}
+
 .planning-status--success {
   color: var(--accent-color);
 }
@@ -762,25 +927,6 @@
   color: #f97316;
 }
 
-
-.theme-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--button-bg);
-  border: none;
-  font-size: 1.1rem;
-  box-shadow: var(--shadow-tile);
-  cursor: pointer;
-  transition: background-color 0.2s ease;
-}
-
-.theme-toggle:hover {
-  background-color: var(--button-hover);
-}
 
 /* Remove default Vite/React logos and styles if not needed */
 .logo,
@@ -832,9 +978,10 @@ body {
 }
 
 .app-version {
-  position: fixed;
-  bottom: 10px;
-  right: 10px;
+  grid-column: 1 / -1;
+  /* Offset most of the container's 2rem gap so the label sits close to the last section */
+  margin-top: -1.25rem;
+  text-align: center;
   font-size: 0.75rem;
   color: var(--result-label);
  }

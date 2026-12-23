@@ -1,10 +1,12 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 import { createPwaPlugin } from "./pwa.config";
+import { resolveAppVersion } from "./scripts/app-version.ts";
 
 // https://vite.dev/config/
 const base = "/ev-charging-calculator/";
 const buildVersion = new Date().toISOString();
+const appVersion = resolveAppVersion();
 
 export default defineConfig({
   plugins: [
@@ -24,6 +26,9 @@ export default defineConfig({
     }),
   ],
   base,
+  define: {
+    __APP_VERSION__: JSON.stringify(appVersion),
+  },
   test: {
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],

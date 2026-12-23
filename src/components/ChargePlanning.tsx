@@ -11,6 +11,29 @@ interface ChargePlanningProps {
 
 const presetTargets = [60, 80, 100];
 
+const MINUTE_STEP = 5;
+
+const pad = (value: number) => String(value).padStart(2, "0");
+
+const hourOptions = Array.from({ length: 24 }, (_, hour) => pad(hour));
+
+const minuteOptions = Array.from({ length: 60 / MINUTE_STEP }, (_, index) =>
+  pad(index * MINUTE_STEP)
+);
+
+const parseDepartureTime = (value: string) => {
+  const match = /^(\d{2}):(\d{2})/.exec(value.trim());
+
+  if (!match) {
+    return { hour: "", minute: "" };
+  }
+
+  const minutes = Number(match[2]);
+  const snappedMinutes = Math.floor(minutes / MINUTE_STEP) * MINUTE_STEP;
+
+  return { hour: match[1], minute: pad(snappedMinutes) };
+};
+
 const ChargePlanning: React.FC<ChargePlanningProps> = ({
   currentSoC,
   targetSoC,
@@ -36,8 +59,21 @@ const ChargePlanning: React.FC<ChargePlanningProps> = ({
     setTargetSoC(clampTargetSoC(targetSoC + 1));
   };
 
-  const handleDepartureTimeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setDepartureTime(e.target.value);
+  const { hour: departureHour, minute: departureMinute } =
+    parseDepartureTime(departureTime);
+
+  const handleDepartureHourChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const hour = e.target.value;
+
+    setDepartureTime(hour === "" ? "" : `${hour}:${departureMinute || "00"}`);
+  };
+
+  const handleDepartureMinuteChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    if (departureHour === "") {
+      return;
+    }
+
+    setDepartureTime(`${departureHour}:${e.target.value}`);
   };
 
   return (
@@ -63,17 +99,53 @@ const ChargePlanning: React.FC<ChargePlanningProps> = ({
           disabled: preset < minTargetSoC,
         }))}
       />
-      <div className="field-group" data-testid="departure-time-group">
-        <label className="field-label" htmlFor="departure-time-input">
+      <div
+        className="field-group"
+        data-testid="departure-time-group"
+        role="group"
+        aria-labelledby="departure-time-label"
+      >
+        <label
+          id="departure-time-label"
+          className="field-label"
+          htmlFor="departure-hour-select"
+        >
           Departure time (optional)
         </label>
-        <input
-          id="departure-time-input"
-          className="text-input"
-          type="time"
-          value={departureTime}
-          onChange={handleDepartureTimeChange}
-        />
+        <div className="time-select-row">
+          <select
+            id="departure-hour-select"
+            className="text-input time-select"
+            aria-label="Departure hour"
+            value={departureHour}
+            onChange={handleDepartureHourChange}
+          >
+            <option value="">--</option>
+            {hourOptions.map((hour) => (
+              <option key={hour} value={hour}>
+                {hour}
+              </option>
+            ))}
+          </select>
+          <span className="time-select-separator" aria-hidden="true">
+            :
+          </span>
+          <select
+            id="departure-minute-select"
+            className="text-input time-select"
+            aria-label="Departure minute"
+            value={departureMinute}
+            onChange={handleDepartureMinuteChange}
+            disabled={departureHour === ""}
+          >
+            {departureHour === "" && <option value="">--</option>}
+            {minuteOptions.map((minute) => (
+              <option key={minute} value={minute}>
+                {minute}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
       <p className="planner-helper-text">
         See how long it takes to reach your target and whether it will be ready before departure.

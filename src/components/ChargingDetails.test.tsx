@@ -5,8 +5,6 @@ import ChargingDetails from "./ChargingDetails";
 const defaultProps = {
   chargingPowerKw: 2.3,
   setChargingPowerKw: vi.fn(),
-  duration: 8.0,
-  setDuration: vi.fn(),
   pricePerKwh: "0.25",
   setPricePerKwh: vi.fn(),
   currencySymbol: "€" as const,
@@ -29,14 +27,9 @@ describe("ChargingDetails", () => {
     expect(screen.getByTestId("charging-power-group")).toHaveTextContent("2.3");
   });
 
-  it("displays current duration value with one decimal", () => {
-    render(<ChargingDetails {...defaultProps} />);
-    expect(screen.getByTestId("duration-group")).toHaveTextContent("8.0");
-  });
-
   it("renders charging cost inputs inside Charging Details", () => {
     render(<ChargingDetails {...defaultProps} />);
-    expect(screen.getByLabelText("Fixed tariff (€/kWh)")).toHaveValue(0.25);
+    expect(screen.getByLabelText("Fixed tariff (€/kWh)")).toHaveValue("0.25");
     expect(screen.getByRole("button", { name: "€" })).toHaveAttribute(
       "aria-pressed",
       "true"
@@ -88,47 +81,6 @@ describe("ChargingDetails", () => {
     fireEvent.click(plusButton);
 
     expect(setChargingPowerKw).toHaveBeenCalledWith(7.4);
-  });
-
-  // Duration (step 0.1, toFixed(1))
-  it("duration + button calls setDuration with value + 0.1", () => {
-    const setDuration = vi.fn();
-    render(<ChargingDetails {...defaultProps} setDuration={setDuration} />);
-    const plusButton = within(screen.getByTestId("duration-group")).getByText("+");
-    fireEvent.click(plusButton);
-    expect(setDuration).toHaveBeenCalledWith(8.1);
-  });
-
-  it("duration - button calls setDuration with value - 0.1", () => {
-    const setDuration = vi.fn();
-    render(<ChargingDetails {...defaultProps} setDuration={setDuration} />);
-    const minusButton = within(screen.getByTestId("duration-group")).getByText("-");
-    fireEvent.click(minusButton);
-    expect(setDuration).toHaveBeenCalledWith(7.9);
-  });
-
-  it("duration - button clamps at minimum (1.0)", () => {
-    const setDuration = vi.fn();
-    render(<ChargingDetails {...defaultProps} duration={1.0} setDuration={setDuration} />);
-    const minusButton = within(screen.getByTestId("duration-group")).getByText("-");
-    fireEvent.click(minusButton);
-    expect(setDuration).toHaveBeenCalledWith(1.0);
-  });
-
-  it("duration + button clamps at maximum (50.0)", () => {
-    const setDuration = vi.fn();
-    render(<ChargingDetails {...defaultProps} duration={50.0} setDuration={setDuration} />);
-    const plusButton = within(screen.getByTestId("duration-group")).getByText("+");
-    fireEvent.click(plusButton);
-    expect(setDuration).toHaveBeenCalledWith(50.0);
-  });
-
-  it("duration slider onChange calls setDuration with parsed float", () => {
-    const setDuration = vi.fn();
-    render(<ChargingDetails {...defaultProps} setDuration={setDuration} />);
-    const slider = screen.getByTestId("duration-slider");
-    fireEvent.change(slider, { target: { value: "12.5" } });
-    expect(setDuration).toHaveBeenCalledWith(12.5);
   });
 
   it("calls setPricePerKwh when the price changes", () => {
