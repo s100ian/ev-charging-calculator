@@ -36,9 +36,6 @@ function AppContent() {
   const [chargingPowerKw, setChargingPowerKw] = useState(() =>
     getInitialChargingPowerKw(2.3)
   );
-  const [duration, setDuration] = useState(() =>
-    getInitialState("duration", 8)
-  ); // hours
   const [targetSoC, setTargetSoC] = useState(() =>
     Math.min(100, Math.max(0, getInitialState("targetSoC", 80)))
   );
@@ -55,6 +52,7 @@ function AppContent() {
     chargePlan,
     nowMs,
     planningSummary,
+    rangeAddedKm,
     rangeAtTargetKm,
     readyAtLabel,
     socTimeline,
@@ -76,18 +74,15 @@ function AppContent() {
     chargingSpeedKm,
     chargingSpeedPercent,
     costPer100Km,
+    currentRange,
     displayCurrencySymbol,
     fullChargeCost,
-    rangePerSession,
-    sessionCost,
-    socAfterCharging,
     totalRange,
   } = useChargingResults({
     chargingPowerKw,
     consumption,
     currencySymbol,
     currentSoC,
-    duration,
     pricePerKwh,
     usableCapacity,
   });
@@ -100,7 +95,6 @@ function AppContent() {
       currencySymbol,
       currentSoC,
       departureTime,
-      duration,
       pricePerKwh,
       targetSoC,
       usableCapacity,
@@ -109,7 +103,6 @@ function AppContent() {
     usableCapacity,
     consumption,
     chargingPowerKw,
-    duration,
     currentSoC,
     pricePerKwh,
     currencySymbol,
@@ -137,8 +130,6 @@ function AppContent() {
       <ChargingDetails
         chargingPowerKw={chargingPowerKw}
         setChargingPowerKw={setChargingPowerKw}
-        duration={duration}
-        setDuration={setDuration}
         pricePerKwh={pricePerKwh}
         setPricePerKwh={setPricePerKwh}
         currencySymbol={currencySymbol}
@@ -152,11 +143,11 @@ function AppContent() {
         setDepartureTime={setDepartureTime}
       />
       <ResultsDisplay
-        socAfterCharging={socAfterCharging}
+        currentSoC={currentSoC}
+        currentRange={currentRange}
         chargingPower={chargingPower}
         chargingSpeedPercent={chargingSpeedPercent}
         chargingSpeedKm={chargingSpeedKm}
-        rangePerSession={rangePerSession}
         totalRange={totalRange} // Pass totalRange prop
       />
       <PlanningResults
@@ -165,6 +156,7 @@ function AppContent() {
         timeToTargetHours={chargePlan.timeToTargetHours}
         readyAtLabel={readyAtLabel}
         rangeAtTargetKm={rangeAtTargetKm}
+        rangeAddedKm={rangeAddedKm}
         planningSummary={planningSummary}
         isTargetReachable={chargePlan.isTargetReachable}
         departureTime={departureTime}
@@ -179,7 +171,6 @@ function AppContent() {
       />
       <CostResults
         currencySymbol={displayCurrencySymbol}
-        sessionCost={sessionCost}
         targetCost={targetCost}
         fullChargeCost={fullChargeCost}
         costPer100Km={costPer100Km}

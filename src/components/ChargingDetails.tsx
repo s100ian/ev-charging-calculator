@@ -28,8 +28,6 @@ const getInitialUnit = (): ChargingPowerUnit => {
 interface ChargingDetailsProps {
   chargingPowerKw: number;
   setChargingPowerKw: (value: number) => void;
-  duration: number;
-  setDuration: (value: number) => void;
   pricePerKwh: string;
   setPricePerKwh: (value: string) => void;
   currencySymbol: SupportedCurrencySymbol;
@@ -39,8 +37,6 @@ interface ChargingDetailsProps {
 const ChargingDetails: React.FC<ChargingDetailsProps> = ({
   chargingPowerKw,
   setChargingPowerKw,
-  duration,
-  setDuration,
   pricePerKwh,
   setPricePerKwh,
   currencySymbol,
@@ -91,18 +87,6 @@ const ChargingDetails: React.FC<ChargingDetailsProps> = ({
 
   const handleAmpsIncrement = () => {
     setChargingPowerFromAmps(amps + 1);
-  };
-
-  const handleDurationChange = (value: number) => {
-    setDuration(value);
-  };
-
-  const handleDurationDecrement = () => {
-    setDuration(Math.max(1, parseFloat((duration - 0.1).toFixed(1))));
-  };
-
-  const handleDurationIncrement = () => {
-    setDuration(Math.min(50, parseFloat((duration + 0.1).toFixed(1))));
   };
 
   const powerKwDisplay = (
@@ -187,20 +171,6 @@ const ChargingDetails: React.FC<ChargingDetailsProps> = ({
         sliderTestId="charging-power-slider"
         quickSetGroupTestId="charging-power-presets-group"
         {...chargingPowerSliderProps}
-      />
-      <SliderField
-        groupTestId="duration-group"
-        label="Charging duration (hours)"
-        value={duration}
-        displayValue={duration.toFixed(1)}
-        sliderId="duration-slider"
-        sliderTestId="duration-slider"
-        min={1}
-        max={50}
-        step={0.1}
-        onSliderChange={handleDurationChange}
-        onDecrement={handleDurationDecrement}
-        onIncrement={handleDurationIncrement}
       />
       <ChargingCost
         pricePerKwh={pricePerKwh}

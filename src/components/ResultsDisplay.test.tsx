@@ -3,18 +3,18 @@ import { describe, it, expect } from "vitest";
 import ResultsDisplay from "./ResultsDisplay";
 
 const defaultProps = {
-  socAfterCharging: 85,
+  currentSoC: 85,
+  currentRange: 272,
   chargingPower: 7.36,
   chargingSpeedPercent: 12.5,
   chargingSpeedKm: 45.3,
-  rangePerSession: 150,
   totalRange: 320,
 };
 
 describe("ResultsDisplay", () => {
-  it("renders SoC after charging", () => {
+  it("renders current range", () => {
     render(<ResultsDisplay {...defaultProps} />);
-    expect(screen.getByText("85 %")).toBeInTheDocument();
+    expect(screen.getByText("272 km")).toBeInTheDocument();
   });
 
   it("renders charging power", () => {
@@ -25,11 +25,6 @@ describe("ResultsDisplay", () => {
   it("renders total range", () => {
     render(<ResultsDisplay {...defaultProps} />);
     expect(screen.getByText("320 km")).toBeInTheDocument();
-  });
-
-  it("renders range per session", () => {
-    render(<ResultsDisplay {...defaultProps} />);
-    expect(screen.getByText("150 km")).toBeInTheDocument();
   });
 
   it("renders charging speed in %/h", () => {
@@ -56,7 +51,7 @@ describe("ResultsDisplay", () => {
 
   it("shows yellow battery color for medium SoC", () => {
     const { container } = render(
-      <ResultsDisplay {...defaultProps} socAfterCharging={50} />
+      <ResultsDisplay {...defaultProps} currentSoC={50} />
     );
     const batteryLevel = container.querySelector(".battery-level");
     expect(batteryLevel).toHaveStyle({ backgroundColor: "#ffcc00" });
@@ -64,7 +59,7 @@ describe("ResultsDisplay", () => {
 
   it("shows red battery color for low SoC", () => {
     const { container } = render(
-      <ResultsDisplay {...defaultProps} socAfterCharging={15} />
+      <ResultsDisplay {...defaultProps} currentSoC={15} />
     );
     const batteryLevel = container.querySelector(".battery-level");
     expect(batteryLevel).toHaveStyle({ backgroundColor: "#ff4d4d" });
@@ -73,7 +68,7 @@ describe("ResultsDisplay", () => {
   // Boundary: soc < 20 is red, soc >= 20 is yellow
   it("shows yellow battery color at exactly 20% SoC (boundary)", () => {
     const { container } = render(
-      <ResultsDisplay {...defaultProps} socAfterCharging={20} />
+      <ResultsDisplay {...defaultProps} currentSoC={20} />
     );
     const batteryLevel = container.querySelector(".battery-level");
     expect(batteryLevel).toHaveStyle({ backgroundColor: "#ffcc00" });
@@ -81,7 +76,7 @@ describe("ResultsDisplay", () => {
 
   it("shows red battery color at 19% SoC (just below boundary)", () => {
     const { container } = render(
-      <ResultsDisplay {...defaultProps} socAfterCharging={19} />
+      <ResultsDisplay {...defaultProps} currentSoC={19} />
     );
     const batteryLevel = container.querySelector(".battery-level");
     expect(batteryLevel).toHaveStyle({ backgroundColor: "#ff4d4d" });
@@ -90,7 +85,7 @@ describe("ResultsDisplay", () => {
   // Boundary: soc < 80 is yellow, soc >= 80 is green
   it("shows green battery color at exactly 80% SoC (boundary)", () => {
     const { container } = render(
-      <ResultsDisplay {...defaultProps} socAfterCharging={80} />
+      <ResultsDisplay {...defaultProps} currentSoC={80} />
     );
     const batteryLevel = container.querySelector(".battery-level");
     expect(batteryLevel).toHaveStyle({ backgroundColor: "#4dff4d" });
@@ -98,7 +93,7 @@ describe("ResultsDisplay", () => {
 
   it("shows yellow battery color at 79% SoC (just below boundary)", () => {
     const { container } = render(
-      <ResultsDisplay {...defaultProps} socAfterCharging={79} />
+      <ResultsDisplay {...defaultProps} currentSoC={79} />
     );
     const batteryLevel = container.querySelector(".battery-level");
     expect(batteryLevel).toHaveStyle({ backgroundColor: "#ffcc00" });
@@ -106,7 +101,7 @@ describe("ResultsDisplay", () => {
 
   it("shows 0% battery width at SoC 0", () => {
     const { container } = render(
-      <ResultsDisplay {...defaultProps} socAfterCharging={0} />
+      <ResultsDisplay {...defaultProps} currentSoC={0} />
     );
     const batteryLevel = container.querySelector(".battery-level");
     expect(batteryLevel).toHaveStyle({ width: "0%" });
@@ -115,16 +110,11 @@ describe("ResultsDisplay", () => {
 
   it("shows 100% battery width at SoC 100", () => {
     const { container } = render(
-      <ResultsDisplay {...defaultProps} socAfterCharging={100} />
+      <ResultsDisplay {...defaultProps} currentSoC={100} />
     );
     const batteryLevel = container.querySelector(".battery-level");
     expect(batteryLevel).toHaveStyle({ width: "100%" });
     expect(batteryLevel).toHaveStyle({ backgroundColor: "#4dff4d" });
-  });
-
-  it("formats SoC as integer (toFixed(0))", () => {
-    render(<ResultsDisplay {...defaultProps} socAfterCharging={85.7} />);
-    expect(screen.getByText("86 %")).toBeInTheDocument();
   });
 
   it("formats charging power with 2 decimal places", () => {

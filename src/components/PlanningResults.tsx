@@ -10,6 +10,7 @@ interface PlanningResultsProps {
   timeToTargetHours: number;
   readyAtLabel: string | null;
   rangeAtTargetKm: number | null;
+  rangeAddedKm: number | null;
   planningSummary: string | null;
   isTargetReachable: boolean;
   departureTime: string;
@@ -69,6 +70,7 @@ const PlanningResults: React.FC<PlanningResultsProps> = ({
   timeToTargetHours,
   readyAtLabel,
   rangeAtTargetKm,
+  rangeAddedKm,
   planningSummary,
   isTargetReachable,
   departureTime,
@@ -132,6 +134,11 @@ const PlanningResults: React.FC<PlanningResultsProps> = ({
         label="Range at target"
         value={formatRange(rangeAtTargetKm)}
         placeholder={rangeAtTargetKm === null}
+      />
+      <Tile
+        label="Range added"
+        value={formatRange(rangeAddedKm)}
+        placeholder={rangeAddedKm === null}
       />
       {hasDepartureConstraint && (
         <>
