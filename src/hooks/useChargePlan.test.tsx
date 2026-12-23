@@ -32,6 +32,22 @@ describe("useChargePlan", () => {
     expect(result.current.readyAtLabel).toBe("21:23");
   });
 
+  it("reports the slow phase when the target is past 99%", () => {
+    const { result } = renderHook(() =>
+      useChargePlan({
+        chargingPowerKw: 7.4,
+        consumption: 18,
+        currentSoC: 50,
+        departureTime: "",
+        pricePerKwh: "",
+        targetSoC: 100,
+        usableCapacity: 72,
+      })
+    );
+
+    expect(result.current.slowPhaseHours).toBeCloseTo(0.72 / 1.15, 5);
+  });
+
   it("produces a departure summary and rolls past times to the next day", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-03-08T22:30:00"));

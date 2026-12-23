@@ -6,6 +6,7 @@ import {
     calculateEnergyCost,
     parseFixedTariffPricing,
     calculateReachableSoCForDuration,
+    calculateSlowPhaseHours,
     calculateSocTimeline,
     getSocAtElapsedHours,
     calculateTimeAndEnergyToTarget,
@@ -409,5 +410,26 @@ describe('calculateSocTimeline', () => {
         expect(getSocAtElapsedHours(timeline, start + 1)).toBeCloseTo(50 + (2.3 / 72) * 100, 6);
         expect(getSocAtElapsedHours(timeline, 10)).toBeCloseTo(70, 6);
         expect(getSocAtElapsedHours(timeline, 12)).toBeCloseTo(70, 6);
+    });
+});
+
+describe('calculateSlowPhaseHours', () => {
+    it('returns the time for the last 1% when charging to 100%', () => {
+        // 0.72 kWh at 1.15 kW
+        expect(calculateSlowPhaseHours(72, 50, 100, 7.4)).toBeCloseTo(0.72 / 1.15, 5);
+        expect(calculateSlowPhaseHours(72, 99, 100, 7.4)).toBeCloseTo(0.72 / 1.15, 5);
+    });
+
+    it('returns 0 when the target does not go past 99%', () => {
+        expect(calculateSlowPhaseHours(72, 50, 99, 7.4)).toBe(0);
+    });
+
+    it('returns 0 when the battery is already full', () => {
+        expect(calculateSlowPhaseHours(72, 100, 100, 7.4)).toBe(0);
+    });
+
+    it('returns 0 when the configured power is no faster than trickle', () => {
+        expect(calculateSlowPhaseHours(72, 50, 100, 1.15)).toBe(0);
+        expect(calculateSlowPhaseHours(72, 50, 100, 0)).toBe(0);
     });
 });

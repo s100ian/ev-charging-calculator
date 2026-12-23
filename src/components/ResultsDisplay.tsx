@@ -33,8 +33,8 @@ const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
         </div>
       </Tile>
       <Tile label="Charging power" value={`${chargingPower.toFixed(2)} kW`} />
-      <Tile label="Charging speed" value={`${chargingSpeedPercent.toFixed(1)} %/h`} />
-      <Tile label="Charging speed" value={`${chargingSpeedKm.toFixed(1)} km/h`} />
+      <Tile label="Current charging speed" value={`${chargingSpeedPercent.toFixed(1)} %/h`} />
+      <Tile label="Current charging speed" value={`${chargingSpeedKm.toFixed(1)} km/h`} />
       <Tile label="Total range" value={`${totalRange.toFixed(0)} km`} />
     </TileGrid>
   );
