@@ -1,6 +1,6 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
-import { createPwaPlugin } from "./pwa.config";
+import { createPwaPlugin } from "./pwa.config.ts";
 import { resolveAppVersion } from "./scripts/app-version.ts";
 
 // https://vite.dev/config/
