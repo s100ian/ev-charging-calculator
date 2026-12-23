@@ -10,7 +10,7 @@ EV Charging Calculator — a React SPA that models electric vehicle charging ses
 - **Vite 8** — build tool & dev server
 - **Vitest 5** + **@testing-library/react** — unit/component testing (jsdom)
 - **Playwright** — E2E testing (Chromium only)
-- **ESLint 9** — flat config, no Prettier
+- **ESLint 10** — flat config, no Prettier
 - **husky** + **lint-staged** — pre-commit ESLint fix and typecheck when `.ts`/`.tsx` files are staged
 - **GitHub Actions** — CI and deployment to GitHub Pages
 
