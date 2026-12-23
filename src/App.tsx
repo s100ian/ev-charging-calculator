@@ -76,7 +76,6 @@ function AppContent() {
     costPer100Km,
     currentRange,
     displayCurrencySymbol,
-    fullChargeCost,
     totalRange,
   } = useChargingResults({
     chargingPowerKw,
@@ -172,7 +171,6 @@ function AppContent() {
       <CostResults
         currencySymbol={displayCurrencySymbol}
         targetCost={targetCost}
-        fullChargeCost={fullChargeCost}
         costPer100Km={costPer100Km}
       />
       <PwaBanner />

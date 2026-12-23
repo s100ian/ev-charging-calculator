@@ -11,7 +11,7 @@ test.describe("EV Charging Calculator", () => {
     await expect(page.locator("h1")).toHaveText("EV Charging Calculator");
 
     const resultValues = page.locator(".result-value");
-    await expect(resultValues).toHaveCount(14);
+    await expect(resultValues).toHaveCount(13);
     const planningResultValues = page.locator(
       '[data-testid="planning-results"] .result-value'
     );
@@ -30,7 +30,6 @@ test.describe("EV Charging Calculator", () => {
     await expect(planningResultValues.nth(1)).toHaveText(/\d{2}:\d{2}/);
     await expect(costResultValues.nth(0)).toHaveText("—");
     await expect(costResultValues.nth(1)).toHaveText("—");
-    await expect(costResultValues.nth(2)).toHaveText("—");
   });
 
   test("entering a tariff shows charging cost results", async ({ page }) => {
@@ -40,8 +39,7 @@ test.describe("EV Charging Calculator", () => {
     const costResultValues = page.locator('[data-testid="cost-results"] .result-value');
 
     await expect(costResultValues.nth(0)).toHaveText("€5.40");
-    await expect(costResultValues.nth(1)).toHaveText("€9.00");
-    await expect(costResultValues.nth(2)).toHaveText("€4.50 / 100 km");
+    await expect(costResultValues.nth(1)).toHaveText("€4.50 / 100 km");
   });
 
   test("currency buttons update displayed charging costs", async ({ page }) => {
@@ -55,18 +53,17 @@ test.describe("EV Charging Calculator", () => {
       "true"
     );
     await expect(costResultValues.nth(0)).toHaveText("$5.40");
-    await expect(costResultValues.nth(1)).toHaveText("$9.00");
-    await expect(costResultValues.nth(2)).toHaveText("$4.50 / 100 km");
+    await expect(costResultValues.nth(1)).toHaveText("$4.50 / 100 km");
   });
 
-  test("cost to full updates from the current SoC", async ({ page }) => {
+  test("cost to target updates from the current SoC", async ({ page }) => {
     await page.locator("#price-per-kwh-input").fill("0.25");
     await page.getByRole("button", { name: "€" }).click();
-    await page.locator('[data-testid="current-soc-slider"]').fill("80");
+    await page.locator('[data-testid="current-soc-slider"]').fill("60");
 
     const costResultValues = page.locator('[data-testid="cost-results"] .result-value');
 
-    await expect(costResultValues.nth(1)).toHaveText("€3.60");
+    await expect(costResultValues.nth(0)).toHaveText("€3.60");
   });
 
   test("charging cost settings persist after reload", async ({ page }) => {
