@@ -2,40 +2,52 @@
 
 ## Project Overview
 
-EV Charging Calculator — a React SPA that models electric vehicle charging sessions. Deployed to GitHub Pages at `https://s100ian.github.io/ev-charging-calculator/`.
+EV Charging Calculator — a React SPA that models electric vehicle charging sessions. Installable as a PWA. Deployed to GitHub Pages at `https://s100ian.github.io/ev-charging-calculator/`.
 
 ## Tech Stack
 
 - **React 19** + **TypeScript 5.9** (strict mode)
 - **Vite 7** — build tool & dev server
-- **Vitest 4** — unit testing
+- **Vitest 4** + **@testing-library/react** — unit/component testing (jsdom)
+- **Playwright** — E2E testing (Chromium only)
 - **ESLint 9** — flat config, no Prettier
+- **husky** + **lint-staged** — pre-commit ESLint fix and typecheck when `.ts`/`.tsx` files are staged
 - **GitHub Actions** — CI and deployment to GitHub Pages
 
 ## Commands
 
 | Command | Description |
 |---------|-------------|
+| `npm run verify` | **Primary gate:** lint + unit tests + build (includes typecheck) |
+| `npm run verify:all` | `verify` plus Playwright E2E |
 | `npm run dev` | Start dev server with HMR |
 | `npm run build` | TypeScript check + Vite build |
 | `npm run lint` | ESLint on all files |
 | `npm test` | Run Vitest test suite (non-interactive) |
 | `npm run test:watch` | Run Vitest in watch mode |
-| `npm run test:coverage` | Run tests with coverage report |
-| `npm run test:e2e` | Run Playwright E2E tests (Chromium) |
+| `npm run test:coverage` | Run tests with coverage report (enforces thresholds; not run in CI) |
+| `npm run test:e2e` | Run Playwright E2E tests (starts the dev server itself) |
 | `npm run preview` | Preview production build |
 
 ## Project Structure
 
 ```
 src/
-├── components/       # React functional components (CarInfo, ChargingDetails, ResultsDisplay, ChargePlanning, ...)
+├── components/       # React functional components
 ├── context/          # ThemeContext (light/dark following the device setting)
-├── utils/            # Business logic (calculations.ts + calculations.test.ts)
-├── App.tsx           # Root component — all app state lives here
+├── hooks/            # useChargePlan, useChargingResults — derived values
+├── utils/            # calculations.ts (charging model), storage.ts, currency.ts, time.ts
+├── test/setup.ts     # Vitest setup
+├── App.tsx           # Root component — owns all calculator input state
 ├── App.css           # All application styles (CSS variables for theming)
 ├── index.css         # Global resets
+├── pwa.ts            # Service worker registration, update and install prompts
 └── main.tsx          # Entry point
+e2e/                  # Playwright specs
+scripts/app-version.ts # Build-time version (see Versioning & Deployment)
+pwa.config.ts         # Vite plugin that generates the service worker
+public/               # Icons and the static manifest.webmanifest
+docs/ideas/           # Feature proposals, one file per idea
 ```
 
 ## Code Conventions
@@ -43,14 +55,15 @@ src/
 - **Components:** `React.FC<Props>` with PascalCase interface names suffixed with `Props`, default exports
 - **Quotes:** Double quotes
 - **Semicolons:** Yes
+- **Indentation:** 2 spaces, except `calculations.ts`, `calculations.test.ts` and `ThemeContext.tsx`, which use 4. Match the file you are editing.
 - **Imports:** Named imports from React (`import { useState } from "react"`), relative paths (no aliases)
-- **State:** `useState` + `useMemo` in App.tsx, props drilled to children, localStorage for persistence
 - **Styling:** Plain CSS with CSS custom properties for theming — no CSS-in-JS, no Tailwind, no SCSS
 - **Functions:** Arrow functions preferred for callbacks
+- **Tests:** Co-located as `<Name>.test.ts(x)`
 
 ## Versioning & Deployment
 
-- Every push to `main` runs CI (`.github/workflows/ci.yml`), deploys to GitHub Pages, and tags the commit `vX.Y.Z`
+- Every push to `main` runs CI (`.github/workflows/ci.yml`), deploys to GitHub Pages, and tags the commit `vX.Y.Z`. There is no manual deploy or release command.
 - The version is computed at build time by `scripts/app-version.ts` and exposed as `__APP_VERSION__` (shown in the footer):
   - `MAJOR.MINOR` come from `package.json`
   - `PATCH` = number of first-parent commits since the commit that last changed `"version"` in `package.json`
@@ -59,7 +72,14 @@ src/
 
 ## Key Architecture Decisions
 
-- All input state lives in `App.tsx` with derived values computed via `useMemo`
-- Values persist to localStorage on change and restore on mount
+- Calculator input state lives in `App.tsx` and is passed down as props; derived values are computed in `src/hooks/`, so add new ones there rather than in `App.tsx`
+- The charging model lives in `src/utils/calculations.ts` as pure functions; test new math there directly
+- Inputs persist to localStorage on change and restore on mount via `src/utils/storage.ts`. Guard localStorage access with try/catch, since it can throw. Legacy `volts`/`amps` values are still read as a fallback for `chargingPowerKw`.
 - Theme follows the device (`prefers-color-scheme`, live) via React Context, setting `data-theme` on `<html>` for CSS variable switching; there is no manual toggle
-- Charging calculation models two phases: normal charging and trickle charging (>99% SoC at 5A)
+- Charging calculation models two phases: normal charging up to 99% SoC, then trickle charging at `min(normal power, 1.15 kW)`
+
+## Working Agreements
+
+- Run `npm run verify` before reporting work complete, and `npm run verify:all` when the change affects the UI
+- Never lower the coverage thresholds in `vite.config.ts` to make a change pass
+- Claude Code cloud sessions install dependencies through `.claude/hooks/session-start.sh`
