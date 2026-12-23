@@ -6,6 +6,12 @@ on:
   pull_request:
     branches: [main]
 
+# Runs on main queue up, so an older commit can never deploy over a newer one.
+# While one is running, only the newest waiting run is kept. PR runs are unaffected.
+concurrency:
+  group: ci-${{ github.ref == 'refs/heads/main' && 'main' || github.run_id }}
+  cancel-in-progress: false
+
 jobs:
   ci:
     runs-on: ubuntu-latest
