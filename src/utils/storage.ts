@@ -48,12 +48,26 @@ export const getInitialTextState = (key: string, defaultValue: string): string =
   }
 };
 
+export const getInitialBooleanState = (key: string, defaultValue: boolean): boolean => {
+  try {
+    const storedValue = localStorage.getItem(key);
+
+    if (storedValue === "true") return true;
+    if (storedValue === "false") return false;
+
+    return defaultValue;
+  } catch {
+    return defaultValue;
+  }
+};
+
 interface PersistCalculatorStateOptions {
   chargingPowerKw: number;
   consumption: number;
   currencySymbol: string;
   currentSoC: number;
   departureTime: string;
+  isCarInfoExpanded: boolean;
   pricePerKwh: string;
   targetSoC: number;
   usableCapacity: number;
@@ -65,6 +79,7 @@ export const persistCalculatorState = ({
   currencySymbol,
   currentSoC,
   departureTime,
+  isCarInfoExpanded,
   pricePerKwh,
   targetSoC,
   usableCapacity,
@@ -75,6 +90,7 @@ export const persistCalculatorState = ({
     localStorage.setItem("chargingPowerKw", chargingPowerKw.toString());
     localStorage.setItem("currentSoC", currentSoC.toString());
     localStorage.setItem("targetSoC", targetSoC.toString());
+    localStorage.setItem("carInfoExpanded", isCarInfoExpanded.toString());
     localStorage.removeItem("volts");
     localStorage.removeItem("amps");
     localStorage.removeItem("duration");
