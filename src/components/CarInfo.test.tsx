@@ -7,8 +7,6 @@ const defaultProps = {
   setUsableCapacity: vi.fn(),
   consumption: 18,
   setConsumption: vi.fn(),
-  currentSoC: 50,
-  setCurrentSoC: vi.fn(),
 };
 
 describe("CarInfo", () => {
@@ -29,11 +27,6 @@ describe("CarInfo", () => {
   it("displays current consumption value", () => {
     render(<CarInfo {...defaultProps} />);
     expect(screen.getByTestId("consumption-group")).toHaveTextContent("18");
-  });
-
-  it("displays current SoC value", () => {
-    render(<CarInfo {...defaultProps} />);
-    expect(screen.getByTestId("current-soc-group")).toHaveTextContent("50");
   });
 
   it("capacity + button calls setUsableCapacity with value + 1", () => {
@@ -106,37 +99,5 @@ describe("CarInfo", () => {
     const slider = screen.getByTestId("consumption-slider");
     fireEvent.change(slider, { target: { value: "25" } });
     expect(setConsumption).toHaveBeenCalledWith(25);
-  });
-
-  it("SoC + button calls setCurrentSoC with value + 1", () => {
-    const setCurrentSoC = vi.fn();
-    render(<CarInfo {...defaultProps} setCurrentSoC={setCurrentSoC} />);
-    const plusButton = within(screen.getByTestId("current-soc-group")).getByText("+");
-    fireEvent.click(plusButton);
-    expect(setCurrentSoC).toHaveBeenCalledWith(51);
-  });
-
-  it("SoC - button clamps at minimum (0)", () => {
-    const setCurrentSoC = vi.fn();
-    render(<CarInfo {...defaultProps} currentSoC={0} setCurrentSoC={setCurrentSoC} />);
-    const minusButton = within(screen.getByTestId("current-soc-group")).getByText("-");
-    fireEvent.click(minusButton);
-    expect(setCurrentSoC).toHaveBeenCalledWith(0);
-  });
-
-  it("SoC + button clamps at maximum (100)", () => {
-    const setCurrentSoC = vi.fn();
-    render(<CarInfo {...defaultProps} currentSoC={100} setCurrentSoC={setCurrentSoC} />);
-    const plusButton = within(screen.getByTestId("current-soc-group")).getByText("+");
-    fireEvent.click(plusButton);
-    expect(setCurrentSoC).toHaveBeenCalledWith(100);
-  });
-
-  it("SoC slider onChange calls setCurrentSoC with parsed int", () => {
-    const setCurrentSoC = vi.fn();
-    render(<CarInfo {...defaultProps} setCurrentSoC={setCurrentSoC} />);
-    const slider = screen.getByTestId("current-soc-slider");
-    fireEvent.change(slider, { target: { value: "75" } });
-    expect(setCurrentSoC).toHaveBeenCalledWith(75);
   });
 });

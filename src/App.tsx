@@ -118,13 +118,13 @@ function AppContent() {
           EV Charging Calculator
         </h1>
       </div>
-      <CarInfo
-        usableCapacity={usableCapacity}
-        setUsableCapacity={setUsableCapacity}
-        consumption={consumption}
-        setConsumption={setConsumption}
-        currentSoC={currentSoC} // Pass currentSoC
-        setCurrentSoC={setCurrentSoC} // Pass setCurrentSoC
+      <ChargePlanning
+        currentSoC={currentSoC}
+        setCurrentSoC={setCurrentSoC}
+        targetSoC={chargePlan.targetSoC}
+        setTargetSoC={setTargetSoC}
+        departureTime={departureTime}
+        setDepartureTime={setDepartureTime}
       />
       <ChargingDetails
         chargingPowerKw={chargingPowerKw}
@@ -134,12 +134,11 @@ function AppContent() {
         currencySymbol={currencySymbol}
         setCurrencySymbol={setCurrencySymbol}
       />
-      <ChargePlanning
-        currentSoC={currentSoC}
-        targetSoC={chargePlan.targetSoC}
-        setTargetSoC={setTargetSoC}
-        departureTime={departureTime}
-        setDepartureTime={setDepartureTime}
+      <CarInfo
+        usableCapacity={usableCapacity}
+        setUsableCapacity={setUsableCapacity}
+        consumption={consumption}
+        setConsumption={setConsumption}
       />
       <ResultsDisplay
         currentSoC={currentSoC}

@@ -1,12 +1,22 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import ChargePlanning from "./ChargePlanning";
+
+const defaultProps = {
+  currentSoC: 50,
+  setCurrentSoC: vi.fn(),
+  targetSoC: 80,
+  setTargetSoC: vi.fn(),
+  departureTime: "",
+  setDepartureTime: vi.fn(),
+};
 
 describe("ChargePlanning", () => {
   it("renders the current target and departure time", () => {
     render(
       <ChargePlanning
         currentSoC={50}
+        setCurrentSoC={vi.fn()}
         targetSoC={80}
         setTargetSoC={vi.fn()}
         departureTime="18:30"
@@ -29,6 +39,7 @@ describe("ChargePlanning", () => {
     render(
       <ChargePlanning
         currentSoC={50}
+        setCurrentSoC={vi.fn()}
         targetSoC={80}
         setTargetSoC={setTargetSoC}
         departureTime=""
@@ -49,6 +60,7 @@ describe("ChargePlanning", () => {
     render(
       <ChargePlanning
         currentSoC={85}
+        setCurrentSoC={vi.fn()}
         targetSoC={90}
         setTargetSoC={setTargetSoC}
         departureTime=""
@@ -71,6 +83,7 @@ describe("ChargePlanning", () => {
     render(
       <ChargePlanning
         currentSoC={50}
+        setCurrentSoC={vi.fn()}
         targetSoC={80}
         setTargetSoC={vi.fn()}
         departureTime=""
@@ -93,6 +106,7 @@ describe("ChargePlanning", () => {
     render(
       <ChargePlanning
         currentSoC={50}
+        setCurrentSoC={vi.fn()}
         targetSoC={80}
         setTargetSoC={vi.fn()}
         departureTime="19:00"
@@ -119,6 +133,7 @@ describe("ChargePlanning", () => {
     render(
       <ChargePlanning
         currentSoC={50}
+        setCurrentSoC={vi.fn()}
         targetSoC={80}
         setTargetSoC={vi.fn()}
         departureTime="07:32"
@@ -136,6 +151,7 @@ describe("ChargePlanning", () => {
     render(
       <ChargePlanning
         currentSoC={50}
+        setCurrentSoC={vi.fn()}
         targetSoC={80}
         setTargetSoC={vi.fn()}
         departureTime="19:45"
@@ -148,5 +164,42 @@ describe("ChargePlanning", () => {
     });
 
     expect(setDepartureTime).toHaveBeenCalledWith("");
+  });
+
+  it("displays current SoC value", () => {
+    render(<ChargePlanning {...defaultProps} />);
+    expect(screen.getByTestId("current-soc-group")).toHaveTextContent("50");
+  });
+
+  it("SoC + button calls setCurrentSoC with value + 1", () => {
+    const setCurrentSoC = vi.fn();
+    render(<ChargePlanning {...defaultProps} setCurrentSoC={setCurrentSoC} />);
+    const plusButton = within(screen.getByTestId("current-soc-group")).getByText("+");
+    fireEvent.click(plusButton);
+    expect(setCurrentSoC).toHaveBeenCalledWith(51);
+  });
+
+  it("SoC - button clamps at minimum (0)", () => {
+    const setCurrentSoC = vi.fn();
+    render(<ChargePlanning {...defaultProps} currentSoC={0} setCurrentSoC={setCurrentSoC} />);
+    const minusButton = within(screen.getByTestId("current-soc-group")).getByText("-");
+    fireEvent.click(minusButton);
+    expect(setCurrentSoC).toHaveBeenCalledWith(0);
+  });
+
+  it("SoC + button clamps at maximum (100)", () => {
+    const setCurrentSoC = vi.fn();
+    render(<ChargePlanning {...defaultProps} currentSoC={100} setCurrentSoC={setCurrentSoC} />);
+    const plusButton = within(screen.getByTestId("current-soc-group")).getByText("+");
+    fireEvent.click(plusButton);
+    expect(setCurrentSoC).toHaveBeenCalledWith(100);
+  });
+
+  it("SoC slider onChange calls setCurrentSoC with parsed int", () => {
+    const setCurrentSoC = vi.fn();
+    render(<ChargePlanning {...defaultProps} setCurrentSoC={setCurrentSoC} />);
+    const slider = screen.getByTestId("current-soc-slider");
+    fireEvent.change(slider, { target: { value: "75" } });
+    expect(setCurrentSoC).toHaveBeenCalledWith(75);
   });
 });

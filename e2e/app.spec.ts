@@ -32,6 +32,18 @@ test.describe("EV Charging Calculator", () => {
     await expect(costResultValues.nth(1)).toHaveText("—");
   });
 
+  test("input sections put the per-charge fields first", async ({ page }) => {
+    await expect(page.locator(".input-section h2")).toHaveText([
+      "Charge Planning",
+      "Charging Details",
+      "Car Information",
+    ]);
+
+    const planning = page.locator(".charge-planning-container");
+    await expect(planning.getByLabel("Current SoC (%)")).toBeVisible();
+    await expect(planning.getByLabel("Target SoC (%)")).toBeVisible();
+  });
+
   test("entering a tariff shows charging cost results", async ({ page }) => {
     await page.locator("#price-per-kwh-input").fill("0.25");
     await page.getByRole("button", { name: "€" }).click();
