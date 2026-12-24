@@ -38,10 +38,8 @@ export const en = {
     return day === "tomorrow" ? "Tomorrow" : formatDate(day);
   },
 
-  // Page and language
+  // Page
   appTitle: "EV Charging Calculator",
-  language: "Language",
-  languageButton: "Language: English. Change",
 
   // Car information
   carInformation: "Car Information",

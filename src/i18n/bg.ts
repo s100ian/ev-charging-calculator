@@ -44,8 +44,6 @@ export const bg: Messages = {
   },
 
   appTitle: "Калкулатор за зареждане",
-  language: "Език",
-  languageButton: "Език: български. Смени езика",
 
   carInformation: "Данни за автомобила",
   battery: "Батерия",

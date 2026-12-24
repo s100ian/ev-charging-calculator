@@ -5,10 +5,10 @@ export type Language = "bg" | "en";
 
 export const messages: Record<Language, Messages> = { bg, en };
 
-/** Each language in its own words, so that everyone finds theirs. */
-export const languages: { code: Language; shortName: string; name: string }[] = [
-  { code: "bg", shortName: "БГ", name: "Български" },
-  { code: "en", shortName: "EN", name: "English" },
+/** Each language in its own words, for those who read only that one. */
+export const languages: { code: Language; shortName: string; switchLabel: string }[] = [
+  { code: "bg", shortName: "БГ", switchLabel: "БГ. Превключи на български" },
+  { code: "en", shortName: "EN", switchLabel: "EN. Switch to English" },
 ];
 
 const STORAGE_KEY = "language";
