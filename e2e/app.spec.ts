@@ -11,7 +11,8 @@ test.describe("EV Charging Calculator", () => {
     await expect(page.locator("h1")).toHaveText("EV Charging Calculator");
 
     const resultValues = page.locator(".result-value");
-    await expect(resultValues).toHaveCount(13);
+    const speedDetail = page.locator(".result-detail").nth(1);
+    await expect(resultValues).toHaveCount(12);
     const planningResultValues = page.locator(
       '[data-testid="planning-results"] .result-value'
     );
@@ -20,8 +21,8 @@ test.describe("EV Charging Calculator", () => {
     await expect(resultValues.nth(0)).toHaveText("200 km"); // Current range
     await expect(resultValues.nth(1)).toHaveText("2.30 kW"); // Charging power
     await expect(resultValues.nth(2)).toHaveText("3.2 %/h"); // Charging speed %
-    await expect(resultValues.nth(3)).toHaveText("12.8 km/h"); // Charging speed km
-    await expect(resultValues.nth(4)).toHaveText("400 km"); // Total range
+    await expect(speedDetail).toHaveText("12.8 km/h"); // Charging speed km
+    await expect(resultValues.nth(3)).toHaveText("400 km"); // Total range
     await expect(planningResultValues.nth(0)).toHaveText("9h 23m");
     await expect(planningResultValues.nth(2)).toHaveText("21.6 kWh");
     await expect(planningResultValues.nth(3)).toHaveText("21.6 kWh");
@@ -249,7 +250,7 @@ test.describe("EV Charging Calculator", () => {
     await capacityPlusButton.click();
 
     // Total range should update: (73 / 18) * 100 ≈ 406 km
-    const totalRange = page.locator(".result-value").nth(4);
+    const totalRange = page.locator(".result-value").nth(3);
     await expect(totalRange).toHaveText("406 km");
   });
 
@@ -292,27 +293,63 @@ test.describe("EV Charging Calculator", () => {
   test("charging speed reflects trickle charging at the current SoC", async ({ page }) => {
     const socSlider = page.locator('[data-testid="current-soc-slider"]');
     const resultValues = page.locator(".result-value");
+    const speedDetail = page.locator(".result-detail").nth(1);
 
     await socSlider.fill("98");
     await expect(resultValues.nth(2)).toHaveText("3.2 %/h");
-    await expect(resultValues.nth(3)).toHaveText("12.8 km/h");
+    await expect(speedDetail).toHaveText("12.8 km/h");
 
     // From 99% the car charges at 1.15 kW; the configured power is unchanged.
     await socSlider.fill("99");
     await expect(resultValues.nth(1)).toHaveText("2.30 kW");
     await expect(resultValues.nth(2)).toHaveText("1.6 %/h");
-    await expect(resultValues.nth(3)).toHaveText("6.4 km/h");
+    await expect(speedDetail).toHaveText("6.4 km/h");
 
     await socSlider.fill("100");
     await expect(resultValues.nth(2)).toHaveText("0.0 %/h");
-    await expect(resultValues.nth(3)).toHaveText("0.0 km/h");
+    await expect(speedDetail).toHaveText("0.0 km/h");
   });
+
+  for (const width of [320, 390, 768, 1200]) {
+    test(`result tiles line up in every row at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.locator("#departure-hour-select").selectOption("08");
+
+      const tiles = await page.locator(".result-tile").evaluateAll((elements) =>
+        elements.map((tile) => {
+          const label = tile.querySelector("span")!;
+          const box = tile.getBoundingClientRect();
+          return {
+            section: tile.closest(".results-section")!.querySelector("h2")!.textContent,
+            top: Math.round(box.top),
+            height: Math.round(box.height),
+            valueTop: Math.round(tile.querySelector("strong")!.getBoundingClientRect().top),
+            labelLines: Math.round(
+              label.getBoundingClientRect().height / parseFloat(getComputedStyle(label).lineHeight)
+            ),
+          };
+        })
+      );
+
+      const rowTops = new Set(tiles.map((tile) => tile.top));
+      expect(rowTops.size).toBeGreaterThan(2);
+      for (const top of rowTops) {
+        const row = tiles.filter((tile) => tile.top === top);
+        expect(new Set(row.map((tile) => tile.valueTop)).size).toBe(1);
+        expect(new Set(row.map((tile) => tile.height)).size).toBe(1);
+      }
+
+      const results = tiles.filter((tile) => tile.section === "Results");
+      expect(results.map((tile) => tile.labelLines)).toEqual([1, 1, 1, 1]);
+      expect(new Set(results.map((tile) => tile.top)).size).toBe(width < 700 ? 2 : 1);
+    });
+  }
 
   test("explains the slow last 1% only when charging past 99%", async ({ page }) => {
     const note = page.getByTestId("slow-phase-note");
     const targetSlider = page.getByTestId("target-soc-slider");
 
-    await expect(page.getByText("Current charging speed")).toHaveCount(2);
+    await expect(page.getByText("Charging speed", { exact: true })).toHaveCount(1);
     await expect(note).toHaveCount(0);
 
     await targetSlider.fill("99");
@@ -328,7 +365,7 @@ test.describe("EV Charging Calculator", () => {
     const consumptionSlider = page.locator('[data-testid="consumption-slider"]');
     await consumptionSlider.fill("20");
 
-    const totalRange = page.locator(".result-value").nth(4);
+    const totalRange = page.locator(".result-value").nth(3);
     await expect(totalRange).toHaveText("360 km");
   });
 
@@ -373,7 +410,7 @@ test.describe("EV Charging Calculator", () => {
       .locator("button", { hasText: "-" });
     await capacityMinusButton.click();
 
-    const totalRange = page.locator(".result-value").nth(4);
+    const totalRange = page.locator(".result-value").nth(3);
     await expect(totalRange).toHaveText("394 km");
   });
 

@@ -27,14 +27,17 @@ describe("ResultsDisplay", () => {
     expect(screen.getByText("320 km")).toBeInTheDocument();
   });
 
-  it("renders charging speed in %/h", () => {
+  it("renders charging speed as one tile, with km/h as a detail of %/h", () => {
     render(<ResultsDisplay {...defaultProps} />);
-    expect(screen.getByText("12.5 %/h")).toBeInTheDocument();
+    const tile = screen.getByText("Charging speed").closest(".result-tile");
+    expect(tile?.querySelector(".result-value")).toHaveTextContent("12.5 %/h");
+    expect(tile?.querySelector(".result-detail")).toHaveTextContent("45.3 km/h");
   });
 
-  it("renders charging speed in km/h", () => {
-    render(<ResultsDisplay {...defaultProps} />);
-    expect(screen.getByText("45.3 km/h")).toBeInTheDocument();
+  it("adds no detail to tiles without one", () => {
+    const { container } = render(<ResultsDisplay {...defaultProps} />);
+    expect(container.querySelectorAll(".result-tile")).toHaveLength(4);
+    expect(container.querySelectorAll(".result-detail")).toHaveLength(2);
   });
 
   it("sets battery level width based on SoC", () => {
