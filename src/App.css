@@ -1695,9 +1695,22 @@ html[lang="bg"] .result-value {
   white-space: nowrap;
 }
 
+/* The sizes fit wide system fonts too, on devices without Inter */
+@media (max-width: 479px) {
+  html[lang="bg"] .result-value {
+    font-size: 1.4rem;
+  }
+}
+
+@media (max-width: 429px) {
+  html[lang="bg"] .result-value {
+    font-size: 1.25rem;
+  }
+}
+
 @media (max-width: 385px) {
   html[lang="bg"] .result-value {
-    font-size: 1.15rem;
+    font-size: 1.1rem;
   }
 
   html[lang="bg"] .result-detail {
@@ -1706,6 +1719,12 @@ html[lang="bg"] .result-value {
 
   html[lang="bg"] .soc-timeline-header {
     font-size: 0.8rem;
+  }
+}
+
+@media (max-width: 359px) {
+  html[lang="bg"] .result-value {
+    font-size: 1rem;
   }
 }
 

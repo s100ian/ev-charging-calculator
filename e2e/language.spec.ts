@@ -95,10 +95,17 @@ test.describe("in a Bulgarian browser", () => {
     await expect(languageMenu(page)).toBeHidden();
   });
 
-  for (const width of [320, 360, 390, 700, 768, 1200]) {
-    test(`fits at ${width}px`, async ({ page }) => {
+  // Devices without Inter fall back to other fonts, some of them wider
+  for (const [width, font] of [320, 340, 360, 390, 430, 700, 768, 900, 1200].flatMap((size) => [
+    [size, "default"] as const,
+    [size, "DejaVu Sans"] as const,
+  ])) {
+    test(`fits at ${width}px (${font} font)`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 });
       await page.goto("/");
+      if (font !== "default") {
+        await page.addStyleTag({ content: `:root { font-family: "${font}", Verdana !important; }` });
+      }
       await page.getByTestId("current-soc-slider").fill("30");
       await expect(page.getByTestId("results")).toContainText("15 ч 39 мин");
 
