@@ -1,3 +1,9 @@
+import {
+  addRecentDepartureTime,
+  DEFAULT_RECENT_DEPARTURE_TIMES,
+  normalizeDepartureTime,
+} from "./departure";
+
 const getStoredNumber = (key: string): number | null => {
   try {
     const storedValue = localStorage.getItem(key);
@@ -55,6 +61,20 @@ export const getInitialBooleanState = (key: string, defaultValue: boolean): bool
   }
 };
 
+/** The stored times, topped up with the defaults; invalid entries are skipped. */
+export const getInitialRecentDepartureTimes = (): string[] => {
+  try {
+    const storedTimes: unknown = JSON.parse(localStorage.getItem("recentDepartureTimes") ?? "[]");
+
+    return (Array.isArray(storedTimes) ? storedTimes : [])
+      .map((time) => normalizeDepartureTime(String(time)))
+      .reverse()
+      .reduce(addRecentDepartureTime, DEFAULT_RECENT_DEPARTURE_TIMES);
+  } catch {
+    return DEFAULT_RECENT_DEPARTURE_TIMES;
+  }
+};
+
 interface PersistCalculatorStateOptions {
   chargingPowerKw: number;
   consumption: number;
@@ -64,6 +84,7 @@ interface PersistCalculatorStateOptions {
   isCarInfoExpanded: boolean;
   isChargingDetailsExpanded: boolean;
   pricePerKwh: string;
+  recentDepartureTimes: string[];
   targetSoC: number;
   usableCapacity: number;
 }
@@ -77,6 +98,7 @@ export const persistCalculatorState = ({
   isCarInfoExpanded,
   isChargingDetailsExpanded,
   pricePerKwh,
+  recentDepartureTimes,
   targetSoC,
   usableCapacity,
 }: PersistCalculatorStateOptions): void => {
@@ -88,6 +110,7 @@ export const persistCalculatorState = ({
     localStorage.setItem("targetSoC", targetSoC.toString());
     localStorage.setItem("carInfoExpanded", isCarInfoExpanded.toString());
     localStorage.setItem("chargingDetailsExpanded", isChargingDetailsExpanded.toString());
+    localStorage.setItem("recentDepartureTimes", JSON.stringify(recentDepartureTimes));
     localStorage.removeItem("volts");
     localStorage.removeItem("amps");
     localStorage.removeItem("duration");

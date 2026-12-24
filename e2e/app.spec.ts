@@ -6,6 +6,17 @@ const resultValue = (page: Page, label: string) =>
   resultTile(page, label).locator(".result-value");
 const powerValue = (page: Page) =>
   page.getByTestId("charging-power-group").locator(".slider-value");
+const departureButton = (page: Page, name: string) =>
+  page.getByTestId("departure-time-group").getByRole("button", { name, exact: true });
+const pickDepartureTime = async (page: Page, hour: string, minute: string) => {
+  await departureButton(page, "Other").click();
+  const dialog = page.getByRole("dialog", { name: "Departure time" });
+  await dialog.getByRole("listbox", { name: "Hour" }).getByText(hour).click();
+  await dialog.getByRole("listbox", { name: "Minutes" }).getByText(minute).click();
+  await expect(dialog.getByText(`${hour}:${minute}`, { exact: true })).toBeVisible();
+  await dialog.getByRole("button", { name: "Done" }).click();
+  await expect(dialog).toBeHidden();
+};
 
 test.describe("EV Charging Calculator", () => {
   test.beforeEach(async ({ page }) => {
@@ -187,8 +198,7 @@ test.describe("EV Charging Calculator", () => {
     });
 
     await page.locator('[data-testid="target-soc-slider"]').fill("90");
-    await page.locator("#departure-hour-select").selectOption(departureHour);
-    await page.locator("#departure-minute-select").selectOption(departureMinute);
+    await pickDepartureTime(page, departureHour, departureMinute);
 
     const summary = page.locator(".planning-summary");
     await expect(summary).toHaveText(/^At departure, you'll reach about \d+% and remain \d+% short/);
@@ -199,10 +209,60 @@ test.describe("EV Charging Calculator", () => {
     await expect(page.locator('[data-testid="target-soc-slider"]')).toHaveValue(
       "90"
     );
-    await expect(page.locator("#departure-hour-select")).toHaveValue(departureHour);
-    await expect(page.locator("#departure-minute-select")).toHaveValue(departureMinute);
+    await expect(departureButton(page, `${departureHour}:${departureMinute}`)).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
     await expect(summary).toHaveText(/short of your target\.$/);
   });
+
+  test("scroll wheels set a departure time and close without a change", async ({ page }) => {
+    await departureButton(page, "07:00").click();
+    await departureButton(page, "Other").click();
+    const dialog = page.getByRole("dialog", { name: "Departure time" });
+    const hour = dialog.getByRole("listbox", { name: "Hour" });
+    await expect(hour).toBeFocused();
+    await expect.poll(() => hour.evaluate((wheel) => wheel.scrollTop)).toBe(7 * 44);
+
+    await hour.hover();
+    await page.mouse.wheel(0, 2 * 44);
+    await expect(dialog.getByText("09:00", { exact: true })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(departureButton(page, "Other")).toBeFocused();
+    await expect(departureButton(page, "07:00")).toHaveAttribute("aria-pressed", "true");
+
+    await departureButton(page, "Other").click();
+    await page.mouse.click(5, 5);
+    await expect(dialog).toBeHidden();
+
+    await departureButton(page, "Other").click();
+    await page.keyboard.press("ArrowUp");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    await expect(departureButton(page, "06:55")).toHaveAttribute("aria-pressed", "true");
+    // 08:00 was used longest ago, so it made room
+    await expect(departureButton(page, "08:00")).toHaveCount(0);
+
+    await page.reload();
+    await expect(departureButton(page, "06:55")).toHaveAttribute("aria-pressed", "true");
+    await expect(departureButton(page, "06:00")).toBeVisible();
+    await expect(departureButton(page, "07:00")).toBeVisible();
+  });
+
+  for (const [width, height] of [
+    [390, 844],
+    [320, 460],
+  ]) {
+    test(`departure time popup keeps its buttons in view at ${width}x${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await departureButton(page, "Other").click();
+      const dialog = page.getByRole("dialog");
+      await expect(dialog.getByRole("button", { name: "Done" })).toBeInViewport({ ratio: 1 });
+      expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+    });
+  }
 
   test("departure time with enough time schedules charging and shows it on the SoC timeline", async ({ page }) => {
     const [departureHour, departureMinute] = await page.evaluate(() => {
@@ -217,8 +277,7 @@ test.describe("EV Charging Calculator", () => {
     await expect(timeline.getByText(/^Ready \d{2}:\d{2} · 80%$/)).toBeVisible();
     await expect(page.getByText("Departure time", { exact: true })).toBeVisible();
 
-    await page.locator("#departure-hour-select").selectOption(departureHour);
-    await page.locator("#departure-minute-select").selectOption(departureMinute);
+    await pickDepartureTime(page, departureHour, departureMinute);
 
     await expect(timeline).toBeVisible();
     await expect(page.locator(".planning-summary")).toHaveText(
@@ -366,7 +425,7 @@ test.describe("EV Charging Calculator", () => {
       if (font !== "default") {
         await page.addStyleTag({ content: `:root { font-family: "${font}", Verdana !important; }` });
       }
-      await page.locator("#departure-hour-select").selectOption("08");
+      await departureButton(page, "08:00").click();
 
       const tiles = await page.locator(".result-tile").evaluateAll((elements) =>
         elements.map((tile) => {

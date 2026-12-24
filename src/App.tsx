@@ -11,9 +11,11 @@ import PwaBanner from "./components/PwaBanner";
 import {
   getInitialCurrencySymbol,
 } from "./utils/currency";
+import { addRecentDepartureTime, normalizeDepartureTime } from "./utils/departure";
 import {
   getInitialBooleanState,
   getInitialChargingPowerKw,
+  getInitialRecentDepartureTimes,
   getInitialState,
   getInitialTextState,
   persistCalculatorState,
@@ -45,7 +47,10 @@ function AppContent() {
     Math.min(100, Math.max(0, getInitialState("targetSoC", 80)))
   );
   const [departureTime, setDepartureTime] = useState(() =>
-    getInitialTextState("departureTime", "")
+    normalizeDepartureTime(getInitialTextState("departureTime", ""))
+  );
+  const [recentDepartureTimes, setRecentDepartureTimes] = useState(() =>
+    addRecentDepartureTime(getInitialRecentDepartureTimes(), departureTime)
   );
   const [pricePerKwh, setPricePerKwh] = useState(() =>
     getInitialTextState("pricePerKwh", "")
@@ -53,6 +58,11 @@ function AppContent() {
   const [currencySymbol, setCurrencySymbol] = useState(() =>
     getInitialCurrencySymbol()
   );
+  const handleDepartureTimeChange = (value: string) => {
+    setDepartureTime(value);
+    setRecentDepartureTimes((recentTimes) => addRecentDepartureTime(recentTimes, value));
+  };
+
   const {
     chargePlan,
     hasDepartureTime,
@@ -105,6 +115,7 @@ function AppContent() {
       isCarInfoExpanded,
       isChargingDetailsExpanded,
       pricePerKwh,
+      recentDepartureTimes,
       targetSoC,
       usableCapacity,
     });
@@ -117,6 +128,7 @@ function AppContent() {
     currencySymbol,
     targetSoC,
     departureTime,
+    recentDepartureTimes,
     isCarInfoExpanded,
     isChargingDetailsExpanded,
   ]);
@@ -157,7 +169,10 @@ function AppContent() {
         targetSoC={chargePlan.targetSoC}
         setTargetSoC={setTargetSoC}
         departureTime={departureTime}
-        setDepartureTime={setDepartureTime}
+        setDepartureTime={handleDepartureTimeChange}
+        recentDepartureTimes={recentDepartureTimes}
+        nowMs={nowMs}
+        timeToTargetHours={chargePlan.timeToTargetHours}
       />
       <ResultsDisplay
         currentSoC={currentSoC}

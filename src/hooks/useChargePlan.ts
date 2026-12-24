@@ -7,7 +7,8 @@ import {
   type SocTimeline,
   parseFixedTariffPricing,
 } from "../utils/calculations";
-import { formatClockTime, getDayLabel, HOUR_MS } from "../utils/time";
+import { getDepartureMs, type PlanMessage } from "../utils/departure";
+import { formatClockTime, formatDayAndTime, getDayLabel, HOUR_MS } from "../utils/time";
 
 interface UseChargePlanOptions {
   chargingPowerKw: number;
@@ -17,11 +18,6 @@ interface UseChargePlanOptions {
   pricePerKwh: string;
   targetSoC: number;
   usableCapacity: number;
-}
-
-export interface PlanSummary {
-  text: string;
-  isWarning: boolean;
 }
 
 const CLOCK_REFRESH_MS = 60 * 1000;
@@ -45,37 +41,9 @@ const getAvailableDurationHours = (
   departureTime: string,
   nowMs: number
 ): number | null => {
-  const normalizedDepartureTime = departureTime.trim();
+  const departureMs = getDepartureMs(departureTime, nowMs);
 
-  if (normalizedDepartureTime === "") {
-    return null;
-  }
-
-  const [hoursValue, minutesValue] = normalizedDepartureTime.split(":");
-  const hours = Number(hoursValue);
-  const minutes = Number(minutesValue);
-
-  if (
-    !Number.isInteger(hours) ||
-    !Number.isInteger(minutes) ||
-    hours < 0 ||
-    hours > 23 ||
-    minutes < 0 ||
-    minutes > 59
-  ) {
-    return null;
-  }
-
-  const now = new Date(nowMs);
-  const departureDate = new Date(now);
-
-  departureDate.setHours(hours, minutes, 0, 0);
-
-  if (departureDate.getTime() <= now.getTime()) {
-    departureDate.setDate(departureDate.getDate() + 1);
-  }
-
-  return (departureDate.getTime() - now.getTime()) / HOUR_MS;
+  return departureMs === null ? null : (departureMs - nowMs) / HOUR_MS;
 };
 
 const calculateRangeAtSoC = (
@@ -90,13 +58,6 @@ const calculateRangeAtSoC = (
   return ((usableCapacity * soc) / 100 / consumption) * 100;
 };
 
-const formatDayAndTime = (day: string | null, time: string): string => {
-  if (day === null) return `at ${time}`;
-  if (day === "Tomorrow") return `tomorrow at ${time}`;
-
-  return `on ${day} at ${time}`;
-};
-
 // The start and ready times and the summary all come from the same timeline, so
 // they cannot contradict each other. A null timeline means nothing to charge.
 const describePlan = (
@@ -107,7 +68,7 @@ const describePlan = (
   targetSoC: number,
   nowMs: number
 ): {
-  planningSummary: PlanSummary;
+  planningSummary: PlanMessage;
   readyAtDay: string | null;
   readyAtLabel: string | null;
   startChargingDay: string | null;

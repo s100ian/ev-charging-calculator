@@ -103,17 +103,44 @@ describe("App", () => {
     expect(results.getByText("Charging starts now and reaches 80% at 21:23.")).toBeInTheDocument();
     expect(results.getByText("Ready 21:23 · 80%")).toBeInTheDocument();
 
-    const hour = screen.getByLabelText("Departure hour");
-    fireEvent.change(hour, { target: { value: "07" } });
+    fireEvent.click(screen.getByRole("button", { name: "07:00" }));
     expect(
       results.getByText("Charging starts at 21:36 and reaches 80% tomorrow at 07:00.")
     ).toBeInTheDocument();
     expect(results.getByText("Depart 07:00 · 80%")).toBeInTheDocument();
     expect(localStorage.getItem("departureTime")).toBe("07:00");
 
-    fireEvent.change(hour, { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "No departure time" }));
     expect(results.getByText("Ready 21:23 · 80%")).toBeInTheDocument();
     expect(localStorage.getItem("departureTime")).toBeNull();
+  });
+
+  it("remembers the last three departure times", () => {
+    const times = () =>
+      within(screen.getByTestId("departure-time-group"))
+        .getAllByRole("button", { name: /^\d/ })
+        .map((button) => button.textContent);
+    const { unmount } = render(<App />);
+    expect(times()).toEqual(["06:00", "07:00", "08:00"]);
+
+    fireEvent.click(screen.getByRole("button", { name: "08:00" }));
+    fireEvent.click(screen.getByRole("button", { name: "Other" }));
+    const dialog = within(screen.getByRole("dialog"));
+    fireEvent.click(dialog.getByRole("option", { name: "35" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Done" }));
+    expect(times()).toEqual(["07:00", "08:00", "08:35"]);
+
+    unmount();
+    render(<App />);
+    expect(times()).toEqual(["07:00", "08:00", "08:35"]);
+    expect(screen.getByRole("button", { name: "08:35" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("offers a departure time stored by an earlier version, in 5-minute steps", () => {
+    localStorage.setItem("departureTime", "06:32");
+    render(<App />);
+
+    expect(screen.getByRole("button", { name: "06:30" })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("still works when storage is unavailable", () => {
