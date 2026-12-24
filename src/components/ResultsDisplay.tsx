@@ -1,5 +1,5 @@
 import React from "react";
-import type { PlanSummary } from "../hooks/useChargePlan";
+import type { PlanMessage } from "../utils/departure";
 import type { SocTimeline } from "../utils/calculations";
 import { formatCurrency } from "../utils/currency";
 import SocTimelineChart from "./SocTimelineChart";
@@ -24,7 +24,7 @@ interface ResultsDisplayProps {
   readyAtLabel: string | null;
   rangeAtTargetKm: number | null;
   rangeAddedKm: number | null;
-  planningSummary: PlanSummary;
+  planningSummary: PlanMessage;
   /** Null when there is no charging to plot. */
   socTimeline: SocTimeline | null;
   hasDepartureTime: boolean;

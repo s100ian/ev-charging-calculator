@@ -9,6 +9,9 @@ const defaultProps = {
   setTargetSoC: vi.fn(),
   departureTime: "",
   setDepartureTime: vi.fn(),
+  recentDepartureTimes: ["07:00", "06:00", "08:00"],
+  nowMs: 0,
+  timeToTargetHours: 1,
 };
 
 describe("ChargePlanning", () => {
@@ -21,13 +24,15 @@ describe("ChargePlanning", () => {
         setTargetSoC={vi.fn()}
         departureTime="18:30"
         setDepartureTime={vi.fn()}
+        recentDepartureTimes={["18:30", "07:00", "06:00"]}
+        nowMs={0}
+        timeToTargetHours={1}
       />
     );
 
     expect(screen.getByTestId("target-soc-slider")).toHaveValue("80");
     expect(screen.getByRole("group", { name: "Departure time" })).toBeInTheDocument();
-    expect(screen.getByLabelText("Departure hour")).toHaveValue("18");
-    expect(screen.getByLabelText("Departure minute")).toHaveValue("30");
+    expect(screen.getByRole("button", { name: "18:30" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "80" })).toHaveAttribute(
       "aria-pressed",
       "true"
@@ -45,6 +50,9 @@ describe("ChargePlanning", () => {
         setTargetSoC={setTargetSoC}
         departureTime=""
         setDepartureTime={vi.fn()}
+        recentDepartureTimes={["18:30", "07:00", "06:00"]}
+        nowMs={0}
+        timeToTargetHours={1}
       />
     );
 
@@ -66,6 +74,9 @@ describe("ChargePlanning", () => {
         setTargetSoC={setTargetSoC}
         departureTime=""
         setDepartureTime={vi.fn()}
+        recentDepartureTimes={["18:30", "07:00", "06:00"]}
+        nowMs={0}
+        timeToTargetHours={1}
       />
     );
 
@@ -76,95 +87,6 @@ describe("ChargePlanning", () => {
     fireEvent.click(eightyPercentButton);
 
     expect(setTargetSoC).not.toHaveBeenCalled();
-  });
-
-  it("sets the departure hour, defaulting minutes to 00", () => {
-    const setDepartureTime = vi.fn();
-
-    render(
-      <ChargePlanning
-        currentSoC={50}
-        setCurrentSoC={vi.fn()}
-        targetSoC={80}
-        setTargetSoC={vi.fn()}
-        departureTime=""
-        setDepartureTime={setDepartureTime}
-      />
-    );
-
-    expect(screen.getByLabelText("Departure minute")).toBeDisabled();
-
-    fireEvent.change(screen.getByLabelText("Departure hour"), {
-      target: { value: "19" },
-    });
-
-    expect(setDepartureTime).toHaveBeenCalledWith("19:00");
-  });
-
-  it("offers minutes in 5-minute steps", () => {
-    const setDepartureTime = vi.fn();
-
-    render(
-      <ChargePlanning
-        currentSoC={50}
-        setCurrentSoC={vi.fn()}
-        targetSoC={80}
-        setTargetSoC={vi.fn()}
-        departureTime="19:00"
-        setDepartureTime={setDepartureTime}
-      />
-    );
-
-    const minuteSelect = screen.getByLabelText("Departure minute");
-    const minuteValues = Array.from(
-      minuteSelect.querySelectorAll("option"),
-      (option) => option.value
-    );
-
-    expect(minuteValues).toEqual([
-      "00", "05", "10", "15", "20", "25", "30", "35", "40", "45", "50", "55",
-    ]);
-
-    fireEvent.change(minuteSelect, { target: { value: "45" } });
-
-    expect(setDepartureTime).toHaveBeenCalledWith("19:45");
-  });
-
-  it("snaps a stored off-step departure time down to 5 minutes", () => {
-    render(
-      <ChargePlanning
-        currentSoC={50}
-        setCurrentSoC={vi.fn()}
-        targetSoC={80}
-        setTargetSoC={vi.fn()}
-        departureTime="07:32"
-        setDepartureTime={vi.fn()}
-      />
-    );
-
-    expect(screen.getByLabelText("Departure hour")).toHaveValue("07");
-    expect(screen.getByLabelText("Departure minute")).toHaveValue("30");
-  });
-
-  it("clears the departure time when the hour is reset", () => {
-    const setDepartureTime = vi.fn();
-
-    render(
-      <ChargePlanning
-        currentSoC={50}
-        setCurrentSoC={vi.fn()}
-        targetSoC={80}
-        setTargetSoC={vi.fn()}
-        departureTime="19:45"
-        setDepartureTime={setDepartureTime}
-      />
-    );
-
-    fireEvent.change(screen.getByLabelText("Departure hour"), {
-      target: { value: "" },
-    });
-
-    expect(setDepartureTime).toHaveBeenCalledWith("");
   });
 
   it("displays current SoC value", () => {
@@ -227,14 +149,5 @@ describe("ChargePlanning", () => {
     rerender(<ChargePlanning {...props} targetSoC={100} />);
     fireEvent.click(group.getByText("+"));
     expect(setTargetSoC).toHaveBeenLastCalledWith(100);
-  });
-
-  it("ignores a minute while no hour is chosen", () => {
-    const setDepartureTime = vi.fn();
-    render(<ChargePlanning {...defaultProps} setDepartureTime={setDepartureTime} />);
-
-    fireEvent.change(screen.getByLabelText("Departure minute"), { target: { value: "30" } });
-
-    expect(setDepartureTime).not.toHaveBeenCalled();
   });
 });

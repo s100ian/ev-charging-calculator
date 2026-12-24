@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   getInitialBooleanState,
   getInitialChargingPowerKw,
+  getInitialRecentDepartureTimes,
   getInitialState,
   getInitialTextState,
   persistCalculatorState,
@@ -100,6 +101,19 @@ describe("getInitialChargingPowerKw", () => {
   });
 });
 
+describe("getInitialRecentDepartureTimes", () => {
+  it.each([
+    [null, ["07:00", "06:00", "08:00"]],
+    ['["09:05"]', ["09:05", "07:00", "06:00"]],
+    ['["09:07","09:05","soon",null]', ["09:05", "07:00", "06:00"]],
+    ['{"a":1}', ["07:00", "06:00", "08:00"]],
+    ["not json", ["07:00", "06:00", "08:00"]],
+  ])("reads %j", (stored, expected) => {
+    if (stored !== null) localStorage.setItem("recentDepartureTimes", stored);
+    expect(getInitialRecentDepartureTimes()).toEqual(expected);
+  });
+});
+
 describe("persistCalculatorState", () => {
   const state = {
     chargingPowerKw: 7.4,
@@ -110,6 +124,7 @@ describe("persistCalculatorState", () => {
     isCarInfoExpanded: false,
     isChargingDetailsExpanded: false,
     pricePerKwh: "0.25",
+    recentDepartureTimes: ["07:30", "06:00", "09:05"],
     targetSoC: 90,
     usableCapacity: 64,
   };
@@ -127,6 +142,7 @@ describe("persistCalculatorState", () => {
     expect(getInitialTextState("pricePerKwh", "")).toBe("0.25");
     expect(getInitialTextState("departureTime", "")).toBe("07:30");
     expect(getInitialTextState("currencySymbol", "")).toBe("£");
+    expect(getInitialRecentDepartureTimes()).toEqual(["07:30", "06:00", "09:05"]);
   });
 
   it("removes optional values once they are blank", () => {

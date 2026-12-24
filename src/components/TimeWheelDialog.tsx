@@ -1,0 +1,102 @@
+import React, { useLayoutEffect, useRef, useState } from "react";
+import { MINUTE_STEP, type PlanMessage } from "../utils/departure";
+import TimeWheel from "./TimeWheel";
+
+interface TimeWheelDialogProps {
+  initialTime: string;
+  describeTime: (time: string) => PlanMessage;
+  onConfirm: (time: string) => void;
+  onClose: () => void;
+}
+
+const steps = (end: number, step: number) =>
+  Array.from({ length: end / step }, (_, index) => String(index * step).padStart(2, "0"));
+
+const hourValues = steps(24, 1);
+const minuteValues = steps(60, MINUTE_STEP);
+
+const TimeWheelDialog: React.FC<TimeWheelDialogProps> = ({
+  initialTime,
+  describeTime,
+  onConfirm,
+  onClose,
+}) => {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [initialHour, initialMinute] = initialTime.split(":");
+  const [hour, setHour] = useState(initialHour);
+  const [minute, setMinute] = useState(initialMinute);
+  const time = `${hour}:${minute}`;
+  const message = describeTime(time);
+
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current!;
+
+    if (!dialog.open) {
+      dialog.showModal();
+    }
+  }, []);
+
+  // Closing the dialog itself, rather than removing it, returns focus to the button that opened it.
+  const close = () => dialogRef.current!.close();
+
+  const confirm = () => {
+    onConfirm(time);
+    close();
+  };
+
+  return (
+    <dialog
+      ref={dialogRef}
+      className="time-dialog"
+      aria-labelledby="time-dialog-title"
+      onClose={onClose}
+      onClick={(e) => {
+        // The content covers the whole dialog, so only the backdrop hits the dialog itself.
+        if (e.target === e.currentTarget) close();
+      }}
+    >
+      <div className="time-dialog-content">
+        <h3 id="time-dialog-title">Departure time</h3>
+        <div className="time-dialog-value" aria-hidden="true">
+          {time}
+        </div>
+        <p
+          className={`departure-hint${message.isWarning ? " departure-hint--warning" : ""}`}
+          aria-live="polite"
+        >
+          {message.text}
+        </p>
+        <div className="time-wheels">
+          <TimeWheel
+            label="Hour"
+            values={hourValues}
+            value={hour}
+            onChange={setHour}
+            onConfirm={confirm}
+          />
+          <TimeWheel
+            label="Minutes"
+            values={minuteValues}
+            value={minute}
+            onChange={setMinute}
+            onConfirm={confirm}
+          />
+        </div>
+        <div className="time-dialog-actions">
+          <button type="button" className="departure-button" onClick={close}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="departure-button departure-button--active"
+            onClick={confirm}
+          >
+            Done
+          </button>
+        </div>
+      </div>
+    </dialog>
+  );
+};
+
+export default TimeWheelDialog;

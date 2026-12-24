@@ -22,3 +22,11 @@ export const getDayLabel = (timestampMs: number, nowMs: number): string | null =
 
   return formatDate(timestampMs);
 };
+
+/** Reads on after a verb: "at 07:00", "tomorrow at 07:00" or "on 27 Dec at 07:00". */
+export const formatDayAndTime = (day: string | null, time: string): string => {
+  if (day === null) return `at ${time}`;
+  if (day === "Tomorrow") return `tomorrow at ${time}`;
+
+  return `on ${day} at ${time}`;
+};

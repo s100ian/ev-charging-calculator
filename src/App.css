@@ -9,6 +9,8 @@
   --section-shadow-light: transparent;
   --section-shadow-dark: rgba(0, 0, 0, 0.25);
   --accent-color: #10b981;
+  --selected-bg: #10b981;
+  --selected-text: #06281d;
   --label-color: #a1a1aa;
   --input-bg: #3f3f46;
   --button-bg: #3f3f46;
@@ -38,6 +40,8 @@
   --section-shadow-light: transparent;
   --section-shadow-dark: rgba(0, 0, 0, 0.08);
   --accent-color: #059669;
+  --selected-bg: #047857;
+  --selected-text: #ffffff;
   --label-color: #6b7280;
   --input-bg: #e5e7eb;
   --button-bg: #f3f4f6;
@@ -290,31 +294,180 @@
   box-sizing: border-box;
 }
 
-.time-select-row {
+.departure-buttons {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
-  gap: 0.5rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.375rem;
 }
 
-.time-select {
-  -webkit-appearance: none;
-  -moz-appearance: none;
-  appearance: none;
+.departure-button {
+  min-height: 44px;
+  padding: 0.25rem;
+  border: none;
+  border-radius: 11px;
+  background: var(--input-bg);
+  color: var(--text-color);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.departure-button--wide {
+  grid-column: 1 / -1;
+}
+
+.departure-button--active {
+  background: var(--selected-bg);
+  color: var(--selected-text);
+}
+
+.departure-button:focus {
+  outline: none;
+}
+
+.departure-button:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.departure-hint {
+  margin: 0.75rem 0 0;
+  color: var(--label-color);
+  font-size: 0.95rem;
+}
+
+.departure-hint--warning {
+  color: var(--text-color);
+  font-weight: 600;
+}
+
+.time-dialog {
+  width: 100%;
+  max-width: 420px;
+  max-height: 100%;
+  margin: auto auto 0;
+  padding: 0;
+  border: none;
+  border-radius: 20px 20px 0 0;
+  background: var(--section-bg);
+  color: var(--text-color);
+}
+
+@media (min-width: 640px) {
+  .time-dialog {
+    margin: auto;
+    border-radius: 20px;
+  }
+}
+
+.time-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.5);
+}
+
+html:has(.time-dialog[open]) {
+  overflow: hidden;
+}
+
+.time-dialog-content {
+  padding: 1rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom));
+}
+
+.time-dialog h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.time-dialog-value {
+  font-size: 2.5rem;
+  font-weight: 600;
+  line-height: 1.15;
   text-align: center;
-  text-align-last: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Room for two lines, so the wheels stay put when a warning appears */
+.time-dialog .departure-hint {
+  min-height: 3em;
+  margin: 0 0 0.5rem;
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.time-wheels {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  max-width: 240px;
+  margin: 0 auto;
+}
+
+/* Marks the selected row, the third of the five visible ones */
+.time-wheels::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 88px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--input-bg);
+}
+
+.time-wheel-column {
+  position: relative;
+  text-align: center;
+}
+
+.time-wheel-label {
+  color: var(--label-color);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.time-wheel {
+  height: 220px;
+  padding: 88px 0;
+  box-sizing: border-box;
+  overflow-y: scroll;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  border-radius: 12px;
+  -webkit-mask-image: linear-gradient(rgba(0, 0, 0, 0.8), #000 35% 65%, rgba(0, 0, 0, 0.8));
+  mask-image: linear-gradient(rgba(0, 0, 0, 0.8), #000 35% 65%, rgba(0, 0, 0, 0.8));
+}
+
+.time-wheel::-webkit-scrollbar {
+  display: none;
+}
+
+.time-wheel:focus {
+  outline: none;
+}
+
+.time-wheel:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: -2px;
+}
+
+.time-wheel-option {
+  height: 44px;
+  line-height: 44px;
+  font-size: 1.4rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  scroll-snap-align: center;
   cursor: pointer;
 }
 
-.time-select:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.time-select-separator {
-  color: var(--text-color);
-  font-size: 1.25rem;
-  font-weight: 600;
+.time-dialog-actions {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  padding-top: 0.75rem;
+  background: var(--section-bg);
 }
 
 .text-input--joined {
