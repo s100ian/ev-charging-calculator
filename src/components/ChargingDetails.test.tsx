@@ -198,4 +198,48 @@ describe("ChargingDetails", () => {
       "true"
     );
   });
+
+  it("steps the power down by 0.1 kW, stopping at 0", () => {
+    const setChargingPowerKw = vi.fn();
+    const props = { ...defaultProps, setChargingPowerKw };
+    const { rerender } = render(<ChargingDetails {...props} />);
+    const minusButton = within(screen.getByTestId("charging-power-group")).getByText("-");
+
+    fireEvent.click(minusButton);
+    expect(setChargingPowerKw).toHaveBeenLastCalledWith(2.2);
+
+    rerender(<ChargingDetails {...props} chargingPowerKw={0} />);
+    fireEvent.click(minusButton);
+    expect(setChargingPowerKw).toHaveBeenLastCalledWith(0);
+  });
+
+  it("amps - button decrements the current by 1 A", () => {
+    localStorage.setItem("chargingPowerUnit", "A");
+    const setChargingPowerKw = vi.fn();
+    render(<ChargingDetails {...defaultProps} setChargingPowerKw={setChargingPowerKw} />);
+
+    fireEvent.click(within(screen.getByTestId("charging-power-group")).getByText("-"));
+
+    // 9 A at 230 V
+    expect(setChargingPowerKw.mock.calls[0][0]).toBeCloseTo(2.07, 6);
+  });
+
+  it("starts in kW and still switches units when storage throws", () => {
+    const throwError = () => {
+      throw new Error("storage unavailable");
+    };
+    const getItem = vi.spyOn(Storage.prototype, "getItem").mockImplementation(throwError);
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(throwError);
+
+    try {
+      render(<ChargingDetails {...defaultProps} />);
+      expect(screen.getByRole("button", { name: "kW" })).toHaveAttribute("aria-pressed", "true");
+
+      fireEvent.click(screen.getByRole("button", { name: "A" }));
+      expect(screen.getByRole("button", { name: "A" })).toHaveAttribute("aria-pressed", "true");
+    } finally {
+      getItem.mockRestore();
+      setItem.mockRestore();
+    }
+  });
 });

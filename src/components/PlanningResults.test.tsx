@@ -137,4 +137,46 @@ describe("PlanningResults", () => {
     expect(screen.queryByTestId("soc-timeline")).not.toBeInTheDocument();
     expect(screen.getByText("Ready at")).toBeInTheDocument();
   });
+
+  const defaultProps = {
+    batteryEnergyToTargetKwh: 21.6,
+    wallEnergyToTargetKwh: 24,
+    timeToTargetHours: 2.5,
+    readyAtLabel: "18:40",
+    rangeAtTargetKm: 320,
+    rangeAddedKm: 120,
+    planningSummary: null,
+    isTargetReachable: true,
+    departureTime: "",
+    isReachableByDeparture: null,
+    socAtDeparturePercent: null,
+    socShortfallPercent: null,
+  };
+
+  const tileValue = (label: string) => screen.getByText(label).nextElementSibling;
+
+  it.each([
+    [0, "0m"],
+    [0.75, "45m"],
+    [3, "3h"],
+    [1.999, "2h"],
+  ])("formats a duration of %d hours as %s", (timeToTargetHours, text) => {
+    render(<PlanningResults {...defaultProps} timeToTargetHours={timeToTargetHours} />);
+    expect(tileValue("Time to target")).toHaveTextContent(text);
+  });
+
+  it("shows placeholders for unknown ranges and departure values", () => {
+    render(
+      <PlanningResults
+        {...defaultProps}
+        departureTime="19:00"
+        rangeAtTargetKm={null}
+        rangeAddedKm={null}
+      />
+    );
+
+    ["Range at target", "Range added", "SoC at departure", "Shortfall"].forEach((label) => {
+      expect(tileValue(label)).toHaveTextContent("—");
+    });
+  });
 });
