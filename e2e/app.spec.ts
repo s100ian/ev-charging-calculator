@@ -332,6 +332,33 @@ test.describe("EV Charging Calculator", () => {
     await expect(totalRange).toHaveText("360 km");
   });
 
+  for (const width of [320, 390]) {
+    test(`quick-set chips do not overlap at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      // The lowest current SoC puts the target chips closest together
+      await page.getByTestId("current-soc-slider").fill("0");
+
+      const expectSeparateChips = async (groupTestId: string) => {
+        const chips = page.getByTestId(groupTestId).locator(".slider-track-preset-label");
+        await expect(chips).toHaveCount(3);
+        const boxes = await chips.evaluateAll((elements) =>
+          elements.map((element) => {
+            const { left, right } = element.getBoundingClientRect();
+            return { left, right };
+          })
+        );
+
+        expect(boxes[1].left).toBeGreaterThan(boxes[0].right);
+        expect(boxes[2].left).toBeGreaterThan(boxes[1].right);
+      };
+
+      await expectSeparateChips("target-presets-group");
+      await expectSeparateChips("charging-power-presets-group");
+      await page.getByRole("button", { name: "A", exact: true }).click();
+      await expectSeparateChips("charging-power-presets-group");
+    });
+  }
+
   test("quick-set charging power updates charging power", async ({ page }) => {
     await page.getByRole("button", { name: "7.4" }).click();
 

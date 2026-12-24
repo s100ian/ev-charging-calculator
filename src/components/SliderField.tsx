@@ -1,5 +1,8 @@
 import React from "react";
 
+// Matches the thumb width of .slider-input in App.css.
+const THUMB_WIDTH_PX = 20;
+
 interface SliderQuickSetOption {
   label: string;
   value: number;
@@ -63,18 +66,6 @@ const SliderField: React.FC<SliderFieldProps> = ({
     return Math.min(100, Math.max(0, percentage));
   };
 
-  const getQuickSetAlignment = (position: number) => {
-    if (position <= 8) {
-      return "start";
-    }
-
-    if (position >= 92) {
-      return "end";
-    }
-
-    return "center";
-  };
-
   return (
     <>
       <div className="slider-group" data-testid={groupTestId}>
@@ -111,17 +102,19 @@ const SliderField: React.FC<SliderFieldProps> = ({
                 {resolvedQuickSetOptions.map((option) => {
                   const isActive = !option.disabled && value === option.value;
                   const position = getQuickSetPosition(option.value);
-                  const alignment = getQuickSetAlignment(position);
 
                   return (
                     <button
                       key={option.label}
                       type="button"
-                      className={`slider-track-preset slider-track-preset--${alignment}${isActive ? " slider-track-preset--active" : ""}`}
+                      className={`slider-track-preset${isActive ? " slider-track-preset--active" : ""}`}
                       aria-pressed={isActive}
                       disabled={option.disabled}
                       onClick={() => onSliderChange(option.value)}
-                      style={{ left: `${position}%` }}
+                      style={{
+                        // The thumb's center stops half its width short of each end of the track.
+                        left: `calc(${position}% + ${THUMB_WIDTH_PX * (0.5 - position / 100)}px)`,
+                      }}
                     >
                       <span className="slider-track-preset-label">{option.label}</span>
                       <span className="slider-track-preset-dot" aria-hidden="true" />
