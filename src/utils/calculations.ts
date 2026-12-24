@@ -461,7 +461,7 @@ export function getSocAtElapsedHours(timeline: SocTimeline, elapsedHours: number
 
         if (elapsedHours <= next.elapsedHours) {
             const span = next.elapsedHours - previous.elapsedHours;
-            const ratio = span === 0 ? 1 : (elapsedHours - previous.elapsedHours) / span;
+            const ratio = (elapsedHours - previous.elapsedHours) / span;
 
             return previous.soc + (next.soc - previous.soc) * ratio;
         }

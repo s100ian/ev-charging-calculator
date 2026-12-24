@@ -23,7 +23,6 @@ interface SliderFieldProps {
   onDecrement: () => void;
   onIncrement: () => void;
   headerAction?: React.ReactNode;
-  quickSetLabel?: string;
   quickSetOptions?: SliderQuickSetOption[];
   quickSetGroupTestId?: string;
   quickSetAriaLabel?: string;
@@ -43,7 +42,6 @@ const SliderField: React.FC<SliderFieldProps> = ({
   onDecrement,
   onIncrement,
   headerAction,
-  quickSetLabel,
   quickSetOptions,
   quickSetGroupTestId,
   quickSetAriaLabel,
@@ -97,7 +95,7 @@ const SliderField: React.FC<SliderFieldProps> = ({
                 className="slider-track-presets"
                 data-testid={quickSetGroupTestId}
                 role="group"
-                aria-label={quickSetAriaLabel ?? quickSetLabel ?? `${label} quick set`}
+                aria-label={quickSetAriaLabel}
               >
                 {resolvedQuickSetOptions.map((option) => {
                   const isActive = !option.disabled && value === option.value;

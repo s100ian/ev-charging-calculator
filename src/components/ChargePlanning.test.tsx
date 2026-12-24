@@ -227,4 +227,13 @@ describe("ChargePlanning", () => {
     fireEvent.click(group.getByText("+"));
     expect(setTargetSoC).toHaveBeenLastCalledWith(100);
   });
+
+  it("ignores a minute while no hour is chosen", () => {
+    const setDepartureTime = vi.fn();
+    render(<ChargePlanning {...defaultProps} setDepartureTime={setDepartureTime} />);
+
+    fireEvent.change(screen.getByLabelText("Departure minute"), { target: { value: "30" } });
+
+    expect(setDepartureTime).not.toHaveBeenCalled();
+  });
 });

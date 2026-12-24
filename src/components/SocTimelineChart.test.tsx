@@ -1,23 +1,27 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { calculateSocTimeline } from "../utils/calculations";
+import { calculateSocTimeline, type SocTimeline } from "../utils/calculations";
 import SocTimelineChart from "./SocTimelineChart";
 
 const NOW_MS = new Date("2026-03-08T21:40:00").getTime();
 
-const renderChart = (targetSoC: number, availableDurationHours: number | null, consumption = 18) => {
+const renderChart = (targetSoC: number, availableDurationHours: number | null, consumption = 18, currentSoC = 50) => {
   const timeline = calculateSocTimeline({
     usableCapacity: 72,
-    currentSoC: 50,
+    currentSoC,
     targetSoC,
     chargingPowerKw: 2.3,
     availableDurationHours,
   });
 
+  return renderTimeline(timeline, availableDurationHours !== null, consumption);
+};
+
+const renderTimeline = (timeline: SocTimeline, hasDepartureTime: boolean, consumption = 18) => {
   const utils = render(
     <SocTimelineChart
       timeline={timeline}
-      hasDepartureTime={availableDurationHours !== null}
+      hasDepartureTime={hasDepartureTime}
       nowMs={NOW_MS}
       usableCapacity={72}
       consumption={consumption}
@@ -173,13 +177,13 @@ describe("SocTimelineChart", () => {
   });
 
   it("follows the width of its container, down to a minimum", () => {
-    let resize: (width: number) => void = () => {};
+    let resize: (width: number | null) => void = () => {};
     const disconnect = vi.fn();
     vi.stubGlobal(
       "ResizeObserver",
       class {
         constructor(callback: (entries: { contentRect: { width: number } }[]) => void) {
-          resize = (width) => callback([{ contentRect: { width } }]);
+          resize = (width) => callback(width === null ? [] : [{ contentRect: { width } }]);
         }
         observe = vi.fn();
         disconnect = disconnect;
@@ -191,8 +195,82 @@ describe("SocTimelineChart", () => {
     expect(svg).toHaveAttribute("viewBox", "0 0 500 210");
     act(() => resize(100));
     expect(svg).toHaveAttribute("viewBox", "0 0 280 210");
+    act(() => resize(null));
+    expect(svg).toHaveAttribute("viewBox", "0 0 350 210");
 
     unmount();
     expect(disconnect).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows a readout for a mouse press without starting a touch drag", () => {
+    const { svg } = renderChart(70, 35 / 6 + 4);
+
+    fireEvent.pointerDown(svg, { clientX: 330, pointerType: "mouse" });
+    expect(screen.getByTestId("soc-timeline-readout")).toHaveTextContent("07:30 · 70%");
+
+    fireEvent.pointerMove(svg, { clientX: 36, pointerType: "touch" });
+    expect(screen.getByTestId("soc-timeline-readout")).toHaveTextContent("07:30 · 70%");
+  });
+
+  it("leaves the readout alone for other keys", () => {
+    renderChart(70, 35 / 6 + 4);
+    const slider = screen.getByRole("slider");
+
+    fireEvent.keyDown(slider, { key: "Tab" });
+    expect(screen.queryByTestId("soc-timeline-readout")).not.toBeInTheDocument();
+
+    fireEvent.keyDown(slider, { key: "End" });
+    fireEvent.keyDown(slider, { key: "Tab" });
+    expect(slider).toHaveAttribute("aria-valuetext", "07:30, 70%, 280 km range");
+  });
+
+  it("moves the readout below the line where the SoC is near the top", () => {
+    const { container, svg } = renderChart(100, null);
+    const tooltipTop = () => Number(container.querySelector(".soc-timeline-tooltip")?.getAttribute("y"));
+    const pointY = () =>
+      Number(container.querySelector(".soc-timeline-cursor-dot")?.getAttribute("cy"));
+
+    fireEvent.pointerDown(svg, { clientX: 36, pointerType: "mouse" });
+    expect(tooltipTop()).toBeLessThan(pointY());
+
+    fireEvent.pointerDown(svg, { clientX: 330, pointerType: "mouse" });
+    expect(tooltipTop()).toBeGreaterThan(pointY());
+  });
+
+  it.each([
+    [50, "below"],
+    [45, "above"],
+  ])("keeps the start label clear of the axis from %d%% (%s the line)", (currentSoC, side) => {
+    const { container } = renderChart(70, 24, 18, currentSoC);
+    const labelY = Number(screen.getByText(/^Start /).getAttribute("y"));
+    const lineY = Number(container.querySelector(".soc-timeline-now")?.getAttribute("cy"));
+
+    expect(labelY > lineY ? "below" : "above").toBe(side);
+    // The plot ends at 180, just above the time labels
+    expect(labelY).toBeLessThanOrEqual(184);
+  });
+
+  it("stays at the current SoC when there is no time before departure", () => {
+    const { container, svg } = renderChart(80, 0);
+
+    fireEvent.pointerDown(svg, { clientX: 330, pointerType: "mouse" });
+
+    expect(screen.getByTestId("soc-timeline-readout")).toHaveTextContent("21:40 · 50%");
+    expect(container.innerHTML).not.toMatch(/NaN|Infinity/);
+  });
+
+  it("draws no line for a timeline without points", () => {
+    const timeline = calculateSocTimeline({
+      usableCapacity: 72,
+      currentSoC: 50,
+      targetSoC: 80,
+      chargingPowerKw: 2.3,
+      availableDurationHours: 5,
+    });
+    const { container } = renderTimeline({ ...timeline, points: [] }, true);
+
+    expect(screen.queryByTestId("soc-timeline-line")).not.toBeInTheDocument();
+    expect(container.querySelector("path[fill^='url']")).not.toBeInTheDocument();
+    expect(screen.getByRole("slider")).toHaveAttribute("aria-valuetext", "21:40, 50%, 200 km range");
   });
 });

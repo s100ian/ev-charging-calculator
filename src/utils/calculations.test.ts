@@ -456,3 +456,13 @@ describe('calculateSlowPhaseHours', () => {
         expect(calculateSlowPhaseHours(72, 50, 100, 0)).toBe(0);
     });
 });
+
+describe('charging without power', () => {
+    it.each([50, 99])('never reaches the target from %d%%', (currentSoC) => {
+        const result = calculateTimeAndEnergyToTarget(72, currentSoC, 100, 0);
+
+        expect(result.timeHours).toBe(Infinity);
+        expect(result.isReachable).toBe(false);
+        expect(result.batteryEnergyKwh).toBeCloseTo(((100 - currentSoC) * 72) / 100, 6);
+    });
+});

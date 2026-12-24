@@ -142,7 +142,6 @@ const ChargingDetails: React.FC<ChargingDetailsProps> = ({
           onSliderChange: handleAmpsChange,
           onDecrement: handleAmpsDecrement,
           onIncrement: handleAmpsIncrement,
-          quickSetLabel: "Quick current",
           quickSetAriaLabel: "Charging current quick set",
           quickSetOptions: quickSetPowerOptionsAmps.map((option) => ({
             label: `${option}`,
@@ -159,7 +158,6 @@ const ChargingDetails: React.FC<ChargingDetailsProps> = ({
           onSliderChange: handleChargingPowerChange,
           onDecrement: handleChargingPowerDecrement,
           onIncrement: handleChargingPowerIncrement,
-          quickSetLabel: "Quick power",
           quickSetAriaLabel: "Charging power quick set",
           quickSetOptions: quickSetPowerOptionsKw.map((option) => ({
             label: option.toFixed(1),

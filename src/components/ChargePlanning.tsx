@@ -113,7 +113,6 @@ const ChargePlanning: React.FC<ChargePlanningProps> = ({
         onDecrement={handleTargetSoCDecrement}
         onIncrement={handleTargetSoCIncrement}
         quickSetGroupTestId="target-presets-group"
-        quickSetLabel="Quick targets"
         quickSetAriaLabel="Quick target SoC presets"
         quickSetOptions={presetTargets.map((preset) => ({
           label: `${preset}`,
