@@ -8,6 +8,10 @@ const powerValue = (page: Page) =>
   page.getByTestId("charging-power-group").locator(".slider-value");
 const departureButton = (page: Page, name: string) =>
   page.getByTestId("departure-time-group").getByRole("button", { name, exact: true });
+const setSinglePrice = async (page: Page, price: string) => {
+  await page.getByRole("button", { name: "Single price" }).click();
+  await page.getByLabel(/^Fixed tariff/).fill(price);
+};
 const pickDepartureTime = async (page: Page, hour: string, minute: string) => {
   await departureButton(page, "Other").click();
   const dialog = page.getByRole("dialog", { name: "Departure time" });
@@ -53,9 +57,28 @@ test.describe("EV Charging Calculator", () => {
     await expect(page.locator(".planning-summary")).toHaveText(
       /^Charging starts now and reaches 80% (tomorrow )?at \d{2}:\d{2}\.$/
     );
-    await expect(resultValue(page, "Cost to target")).toHaveText("—");
-    await expect(resultTile(page, "Cost to target")).toContainText("No tariff set");
-    await expect(page.getByTestId("cost-per-100-km")).toContainText("No tariff set");
+    await expect(page.getByLabel("Day price per kWh")).toHaveValue("0.15458");
+    await expect(page.getByLabel("Night price per kWh")).toHaveValue("0.09226");
+    await expect(resultValue(page, "Cost to target")).toHaveText(/^€\d\.\d{2}$/);
+    await expect(page.getByTestId("cost-per-100-km")).toContainText("€2.78");
+    await expect(page.getByTestId("cost-per-100-km")).toContainText("€1.66");
+  });
+
+  test("default prices fill in for a visitor without prices, but never replace set ones", async ({ page }) => {
+    // Saved by a version without default prices
+    await page.evaluate(() => {
+      localStorage.clear();
+      localStorage.setItem("dayNightTariff", "false");
+      localStorage.setItem("currencySymbol", "€");
+    });
+    await page.reload();
+    await expect(page.getByLabel("Day price per kWh")).toHaveValue("0.15458");
+    await expect(page.getByLabel("Night price per kWh")).toHaveValue("0.09226");
+
+    await setSinglePrice(page, "0.25");
+    await page.reload();
+    await expect(page.getByLabel("Fixed tariff (€/kWh)")).toHaveValue("0.25");
+    await expect(resultValue(page, "Cost to target")).toHaveText("€5.40");
   });
 
   test("input sections appear in order, starting with the car", async ({ page }) => {
@@ -126,7 +149,7 @@ test.describe("EV Charging Calculator", () => {
     await page.getByRole("button", { name: "Charging Details" }).click();
     await expect(powerSlider).toBeHidden();
     await expect(summary).toContainText("7.4 kW (32 A)");
-    await expect(summary).toContainText("No tariff set");
+    await expect(summary).toContainText("Day €0.15458 · Night €0.09226");
     await expect(page.getByTestId("usable-capacity-slider")).toBeVisible();
 
     await page.reload();
@@ -136,13 +159,13 @@ test.describe("EV Charging Calculator", () => {
     // The whole collapsed card opens it again, not only the heading
     await page.locator(".charging-details-container").click({ position: { x: 40, y: 70 } });
     await expect(powerSlider).toHaveValue("7.4");
-    await page.getByLabel("Fixed tariff (€/kWh)").fill("0.25");
+    await setSinglePrice(page, "0.25");
     await page.getByRole("button", { name: "Charging Details" }).click();
     await expect(summary).toContainText("€0.25/kWh");
   });
 
   test("entering a tariff shows charging cost results", async ({ page }) => {
-    await page.locator("#price-per-kwh-input").fill("0.25");
+    await setSinglePrice(page, "0.25");
     await page.getByRole("button", { name: "€" }).click();
 
     await expect(resultValue(page, "Cost to target")).toHaveText("€5.40");
@@ -150,7 +173,7 @@ test.describe("EV Charging Calculator", () => {
   });
 
   test("currency buttons update displayed charging costs", async ({ page }) => {
-    await page.locator("#price-per-kwh-input").fill("0.25");
+    await setSinglePrice(page, "0.25");
     await page.getByRole("button", { name: "$" }).click();
 
     await expect(page.getByRole("button", { name: "$" })).toHaveAttribute(
@@ -162,7 +185,7 @@ test.describe("EV Charging Calculator", () => {
   });
 
   test("cost to target updates from the current SoC", async ({ page }) => {
-    await page.locator("#price-per-kwh-input").fill("0.25");
+    await setSinglePrice(page, "0.25");
     await page.getByRole("button", { name: "€" }).click();
     await page.locator('[data-testid="current-soc-slider"]').fill("60");
 
@@ -170,7 +193,7 @@ test.describe("EV Charging Calculator", () => {
   });
 
   test("charging cost settings persist after reload", async ({ page }) => {
-    await page.locator("#price-per-kwh-input").fill("0.25");
+    await setSinglePrice(page, "0.25");
     await page.getByRole("button", { name: "£" }).click();
 
     await page.reload();
@@ -193,7 +216,7 @@ test.describe("EV Charging Calculator", () => {
   });
 
   test("planner cost to target updates from target SoC", async ({ page }) => {
-    await page.locator("#price-per-kwh-input").fill("0.25");
+    await setSinglePrice(page, "0.25");
     await page.getByRole("button", { name: "€" }).click();
     await page.locator('[data-testid="target-soc-slider"]').fill("90");
 
@@ -561,6 +584,7 @@ test.describe("EV Charging Calculator", () => {
 
     test("splits the cost by the hours of the charge and persists after reload", async ({ page }) => {
       await expect(page.getByLabel("Day price per kWh")).toHaveValue("0.15");
+      await page.getByLabel("Night price per kWh").fill("");
       await expect(page.getByText("Add the night price to see the cost.")).toBeVisible();
       await expect(resultTile(page, "Cost to target")).toContainText("No night price");
 

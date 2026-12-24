@@ -10,6 +10,9 @@ export interface DayNightTariff {
   nightEnd: string;
 }
 
+/** Used until the user sets prices. In euros, so not for the other currencies. */
+export const DEFAULT_DAY_PRICE_PER_KWH = "0.15458";
+export const DEFAULT_NIGHT_PRICE_PER_KWH = "0.09226";
 export const DEFAULT_NIGHT_START = "22:00";
 export const DEFAULT_NIGHT_END = "06:00";
 

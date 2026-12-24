@@ -16,6 +16,7 @@ import {
   getInitialBooleanState,
   getInitialChargingPowerKw,
   getInitialDayNightTariff,
+  getInitialPricePerKwh,
   getInitialRecentDepartureTimes,
   getInitialState,
   getInitialTextState,
@@ -53,9 +54,7 @@ function AppContent() {
   const [recentDepartureTimes, setRecentDepartureTimes] = useState(() =>
     addRecentDepartureTime(getInitialRecentDepartureTimes(), departureTime)
   );
-  const [pricePerKwh, setPricePerKwh] = useState(() =>
-    getInitialTextState("pricePerKwh", "")
-  );
+  const [pricePerKwh, setPricePerKwh] = useState(getInitialPricePerKwh);
   const [dayNight, setDayNight] = useState(getInitialDayNightTariff);
   const [currencySymbol, setCurrencySymbol] = useState(() =>
     getInitialCurrencySymbol()

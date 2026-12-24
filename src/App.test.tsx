@@ -32,6 +32,9 @@ describe("App", () => {
     expect(screen.getByTestId("charging-power-slider")).toHaveValue("2.3");
     expect(screen.getByTestId("results")).toHaveTextContent("200 km");
     expect(screen.getByTestId("results")).toHaveTextContent("9h 23m");
+    expect(screen.getByLabelText("Day price per kWh")).toHaveValue("0.15458");
+    expect(screen.getByLabelText("Night price per kWh")).toHaveValue("0.09226");
+    expect(screen.getByTestId("cost-per-100-km")).toHaveTextContent("€2.78 day €1.66 night");
     expect(screen.getByText(/^v\d+\.\d+\.\d+/)).toBeInTheDocument();
   });
 
@@ -166,6 +169,8 @@ describe("App", () => {
     expect(screen.getByTestId("results")).toHaveTextContent("€3.24");
 
     fireEvent.click(screen.getByRole("button", { name: "Day and night" }));
+    expect(screen.getByLabelText("Night price per kWh")).toHaveValue("0.09226");
+    fireEvent.change(screen.getByLabelText("Night price per kWh"), { target: { value: "" } });
     expect(screen.getByTestId("results")).toHaveTextContent("No night price");
     fireEvent.change(screen.getByLabelText("Night price per kWh"), { target: { value: "0.09" } });
     expect(screen.getByTestId("results")).toHaveTextContent("€2.15");

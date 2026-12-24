@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { dayAndNight, singlePrice } from "../test/tariff";
+import { dayAndNight } from "../test/tariff";
 import {
   getInitialBooleanState,
   getInitialChargingPowerKw,
   getInitialDayNightTariff,
+  getInitialPricePerKwh,
   getInitialRecentDepartureTimes,
   getInitialState,
   getInitialTextState,
@@ -117,10 +118,34 @@ describe("getInitialRecentDepartureTimes", () => {
 });
 
 describe("getInitialDayNightTariff", () => {
-  it("is off with the default hours when nothing is stored or storage throws", () => {
-    expect(getInitialDayNightTariff()).toEqual(singlePrice);
+  const defaults = { ...dayAndNight, nightPricePerKwh: "0.09226" };
+
+  it("is on with the default price and hours when nothing is stored or storage throws", () => {
+    expect(getInitialPricePerKwh()).toBe("0.15458");
+    expect(getInitialDayNightTariff()).toEqual(defaults);
     makeStorageThrow("getItem");
-    expect(getInitialDayNightTariff()).toEqual(singlePrice);
+    expect(getInitialPricePerKwh()).toBe("0.15458");
+    expect(getInitialDayNightTariff()).toEqual(defaults);
+  });
+
+  it.each([
+    // [day, night, on, currency] stored, then the same three values as read
+    ["no prices, saved by an earlier version", [null, null, "false", "€"], ["0.15458", "0.09226", true]],
+    ["unusable prices", [".", "abc", "false", "€"], ["0.15458", "0.09226", true]],
+    ["a single price", ["0.25", null, "false", "€"], ["0.25", "0.09226", false]],
+    ["a free single price", ["0", null, "false", "€"], ["0", "0.09226", false]],
+    ["only a night price", [null, "0.05", "false", "€"], ["0.15458", "0.05", false]],
+    ["day and night prices", ["0.25", "0.05", "true", "€"], ["0.25", "0.05", true]],
+    ["no prices in another currency", [null, null, "false", "$"], ["", "", false]],
+    ["no night price in another currency", ["0.25", null, "true", "£"], ["0.25", "", true]],
+  ])("fills in only what is missing: %s", (_, stored, [day, night, isEnabled]) => {
+    ["pricePerKwh", "nightPricePerKwh", "dayNightTariff", "currencySymbol"].forEach((key, index) => {
+      const value = stored[index];
+      if (value !== null) localStorage.setItem(key, value);
+    });
+
+    expect(getInitialPricePerKwh()).toBe(day);
+    expect(getInitialDayNightTariff()).toMatchObject({ isEnabled, nightPricePerKwh: night });
   });
 });
 

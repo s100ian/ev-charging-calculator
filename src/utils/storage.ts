@@ -1,4 +1,11 @@
-import { type DayNightTariff, normalizeNightHours } from "./tariff";
+import { parseFixedTariffPricing } from "./calculations";
+import { getInitialCurrencySymbol } from "./currency";
+import {
+  type DayNightTariff,
+  DEFAULT_DAY_PRICE_PER_KWH,
+  DEFAULT_NIGHT_PRICE_PER_KWH,
+  normalizeNightHours,
+} from "./tariff";
 import {
   addRecentDepartureTime,
   DEFAULT_RECENT_DEPARTURE_TIMES,
@@ -76,10 +83,28 @@ export const getInitialRecentDepartureTimes = (): string[] => {
   }
 };
 
-/** Off, with the default night hours, until the user sets it. */
+const hasStoredPrice = (key: string): boolean =>
+  parseFixedTariffPricing(getInitialTextState(key, "")) !== null;
+
+/** The stored price, or the default when none is set and the currency is the euro. */
+const getInitialPrice = (key: string, defaultPrice: string): string =>
+  hasStoredPrice(key) || getInitialCurrencySymbol() !== "€"
+    ? getInitialTextState(key, "")
+    : defaultPrice;
+
+export const getInitialPricePerKwh = (): string =>
+  getInitialPrice("pricePerKwh", DEFAULT_DAY_PRICE_PER_KWH);
+
+/** On when both prices are the defaults, so that both apply; otherwise as stored. */
+const getInitialIsDayNightEnabled = (): boolean =>
+  getInitialBooleanState("dayNightTariff", false) ||
+  (getInitialCurrencySymbol() === "€" &&
+    !hasStoredPrice("pricePerKwh") &&
+    !hasStoredPrice("nightPricePerKwh"));
+
 export const getInitialDayNightTariff = (): DayNightTariff => ({
-  isEnabled: getInitialBooleanState("dayNightTariff", false),
-  nightPricePerKwh: getInitialTextState("nightPricePerKwh", ""),
+  isEnabled: getInitialIsDayNightEnabled(),
+  nightPricePerKwh: getInitialPrice("nightPricePerKwh", DEFAULT_NIGHT_PRICE_PER_KWH),
   ...normalizeNightHours(
     getInitialTextState("nightStart", ""),
     getInitialTextState("nightEnd", "")
