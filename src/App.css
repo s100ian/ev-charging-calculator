@@ -407,6 +407,7 @@
   border-radius: 14px;
   background: var(--input-bg);
   color: var(--text-color);
+  font-family: inherit;
   font-size: 1rem;
   box-sizing: border-box;
 }

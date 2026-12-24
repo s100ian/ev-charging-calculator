@@ -619,6 +619,15 @@ test.describe("EV Charging Calculator", () => {
       });
     }
 
+    test("prices use the font of the page, which centers them like the hours", async ({ page }) => {
+      const fontOf = (selector: string) =>
+        page.locator(selector).evaluate((element) => getComputedStyle(element).fontFamily);
+
+      const pageFont = await fontOf("body");
+      expect(await fontOf("#price-per-kwh-input")).toBe(pageFont);
+      expect(await fontOf("#night-price-per-kwh-input")).toBe(pageFont);
+    });
+
     test("tariff controls have the same height in both modes", async ({ page }) => {
       const heights = (testIds: string[]) =>
         page.evaluate(
