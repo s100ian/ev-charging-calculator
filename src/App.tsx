@@ -15,6 +15,7 @@ import { addRecentDepartureTime, normalizeDepartureTime } from "./utils/departur
 import {
   getInitialBooleanState,
   getInitialChargingPowerKw,
+  getInitialDayNightTariff,
   getInitialRecentDepartureTimes,
   getInitialState,
   getInitialTextState,
@@ -55,6 +56,7 @@ function AppContent() {
   const [pricePerKwh, setPricePerKwh] = useState(() =>
     getInitialTextState("pricePerKwh", "")
   );
+  const [dayNight, setDayNight] = useState(getInitialDayNightTariff);
   const [currencySymbol, setCurrencySymbol] = useState(() =>
     getInitialCurrencySymbol()
   );
@@ -65,6 +67,8 @@ function AppContent() {
 
   const {
     chargePlan,
+    costBreakdown,
+    costProblem,
     hasDepartureTime,
     nowMs,
     planningSummary,
@@ -82,6 +86,7 @@ function AppContent() {
       chargingPowerKw,
       consumption,
       currentSoC,
+      dayNight,
       departureTime,
       pricePerKwh,
       targetSoC,
@@ -94,12 +99,15 @@ function AppContent() {
     costPer100Km,
     currentRange,
     displayCurrencySymbol,
+    nightCostPer100Km,
+    tariffProblem,
     totalRange,
   } = useChargingResults({
     chargingPowerKw,
     consumption,
     currencySymbol,
     currentSoC,
+    dayNight,
     pricePerKwh,
     usableCapacity,
   });
@@ -111,6 +119,7 @@ function AppContent() {
       consumption,
       currencySymbol,
       currentSoC,
+      dayNight,
       departureTime,
       isCarInfoExpanded,
       isChargingDetailsExpanded,
@@ -125,6 +134,7 @@ function AppContent() {
     chargingPowerKw,
     currentSoC,
     pricePerKwh,
+    dayNight,
     currencySymbol,
     targetSoC,
     departureTime,
@@ -149,6 +159,8 @@ function AppContent() {
         setConsumption={setConsumption}
         totalRange={totalRange}
         costPer100Km={costPer100Km}
+        nightCostPer100Km={nightCostPer100Km}
+        tariffProblem={tariffProblem}
         currencySymbol={displayCurrencySymbol}
         isExpanded={isCarInfoExpanded}
         setIsExpanded={setIsCarInfoExpanded}
@@ -158,6 +170,9 @@ function AppContent() {
         setChargingPowerKw={setChargingPowerKw}
         pricePerKwh={pricePerKwh}
         setPricePerKwh={setPricePerKwh}
+        dayNight={dayNight}
+        setDayNight={setDayNight}
+        tariffProblem={tariffProblem}
         currencySymbol={currencySymbol}
         setCurrencySymbol={setCurrencySymbol}
         isExpanded={isChargingDetailsExpanded}
@@ -181,6 +196,9 @@ function AppContent() {
         chargingSpeedKm={chargingSpeedKm}
         energyToTargetKwh={chargePlan.batteryEnergyToTargetKwh}
         targetCost={targetCost}
+        costProblem={costProblem}
+        costBreakdown={costBreakdown}
+        nightHours={dayNight.isEnabled ? dayNight : null}
         currencySymbol={displayCurrencySymbol}
         timeToTargetHours={chargePlan.timeToTargetHours}
         slowPhaseHours={slowPhaseHours}

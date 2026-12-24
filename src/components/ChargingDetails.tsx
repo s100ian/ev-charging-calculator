@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import ChargingCost from "./ChargingCost";
 import CollapsibleSection from "./CollapsibleSection";
 import SliderField from "./SliderField";
-import { parseFixedTariffPricing } from "../utils/calculations";
+import type { DayNightTariff } from "../utils/tariff";
 import { SupportedCurrencySymbol } from "../utils/currency";
 
 // Charging power and current are two views of the same value. The app models
@@ -32,6 +32,10 @@ interface ChargingDetailsProps {
   setChargingPowerKw: (value: number) => void;
   pricePerKwh: string;
   setPricePerKwh: (value: string) => void;
+  dayNight: DayNightTariff;
+  setDayNight: (value: DayNightTariff) => void;
+  /** Why there is no cost; null when every price is set. */
+  tariffProblem: string | null;
   currencySymbol: SupportedCurrencySymbol;
   setCurrencySymbol: (value: SupportedCurrencySymbol) => void;
   isExpanded: boolean;
@@ -43,6 +47,9 @@ const ChargingDetails: React.FC<ChargingDetailsProps> = ({
   setChargingPowerKw,
   pricePerKwh,
   setPricePerKwh,
+  dayNight,
+  setDayNight,
+  tariffProblem,
   currencySymbol,
   setCurrencySymbol,
   isExpanded,
@@ -169,7 +176,15 @@ const ChargingDetails: React.FC<ChargingDetailsProps> = ({
     unit === "A"
       ? `${amps} A (${chargingPowerKw.toFixed(1)} kW)`
       : `${chargingPowerKw.toFixed(1)} kW (${amps} A)`;
-  const hasTariff = parseFixedTariffPricing(pricePerKwh) !== null;
+  const getTariffSummary = () => {
+    if (tariffProblem !== null) return { value: tariffProblem };
+
+    return dayNight.isEnabled
+      ? {
+          value: `Day ${currencySymbol}${pricePerKwh} · Night ${currencySymbol}${dayNight.nightPricePerKwh}`,
+        }
+      : { label: "Tariff", value: `${currencySymbol}${pricePerKwh}/kWh` };
+  };
 
   return (
     <CollapsibleSection
@@ -177,9 +192,7 @@ const ChargingDetails: React.FC<ChargingDetailsProps> = ({
       name="charging-details"
       summary={[
         { label: "Power", value: powerSummary },
-        hasTariff
-          ? { label: "Tariff", value: `${currencySymbol}${pricePerKwh}/kWh` }
-          : { value: "No tariff set" },
+        getTariffSummary(),
       ]}
       isExpanded={isExpanded}
       setIsExpanded={setIsExpanded}
@@ -195,6 +208,9 @@ const ChargingDetails: React.FC<ChargingDetailsProps> = ({
       <ChargingCost
         pricePerKwh={pricePerKwh}
         setPricePerKwh={setPricePerKwh}
+        dayNight={dayNight}
+        setDayNight={setDayNight}
+        tariffProblem={tariffProblem}
         currencySymbol={currencySymbol}
         setCurrencySymbol={setCurrencySymbol}
         embedded

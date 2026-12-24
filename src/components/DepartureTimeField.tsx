@@ -72,6 +72,7 @@ const DepartureTimeField: React.FC<DepartureTimeFieldProps> = ({
       </p>
       {isDialogOpen && (
         <TimeWheelDialog
+          title="Departure time"
           initialTime={departureTime || recentDepartureTimes[0]}
           describeTime={describeTime}
           onConfirm={setDepartureTime}

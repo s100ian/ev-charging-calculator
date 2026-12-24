@@ -537,4 +537,61 @@ test.describe("EV Charging Calculator", () => {
 
     await expect(chargingPowerSlider).toHaveValue("7.4");
   });
+
+  test.describe("day and night tariff", () => {
+    test.beforeEach(async ({ page }) => {
+      await page.clock.setFixedTime(new Date("2026-03-08T18:30:00"));
+      await page.evaluate(() => localStorage.setItem("departureTime", "07:30"));
+      await page.reload();
+      await page.locator("#price-per-kwh-input").fill("0.15");
+      await page.getByRole("button", { name: "Day and night" }).click();
+    });
+
+    test("splits the cost by the hours of the charge and persists after reload", async ({ page }) => {
+      await expect(page.getByLabel("Day price per kWh")).toHaveValue("0.15");
+      await expect(page.getByText("Add the night price to see the cost.")).toBeVisible();
+      await expect(resultTile(page, "Cost to target")).toContainText("No night price");
+
+      await page.getByLabel("Night price per kWh").fill("0,09");
+      await expect(resultValue(page, "Cost to target")).toHaveText("€2.15");
+      await expect(resultTile(page, "Cost to target")).toContainText("avg €0.100/kWh");
+      await expect(page.getByTestId("cost-by-tariff").getByRole("row", { name: /Night/ })).toContainText("€1.63");
+      await expect(page.getByTestId("cost-by-tariff").getByRole("row", { name: /Day/ })).toContainText("€0.52");
+      await expect(page.getByTestId("soc-timeline").getByText("Night 22:00–06:00")).toBeVisible();
+
+      await page.reload();
+      await expect(resultValue(page, "Cost to target")).toHaveText("€2.15");
+
+      await page.getByRole("button", { name: "Single price" }).click();
+      await expect(resultValue(page, "Cost to target")).toHaveText("€3.24");
+      await expect(page.getByTestId("cost-by-tariff")).toBeHidden();
+    });
+
+    test("night hours are set with the scroll wheels", async ({ page }) => {
+      await page.getByLabel("Night price per kWh").fill("0.09");
+      await page.getByRole("button", { name: "From 22:00" }).click();
+      const dialog = page.getByRole("dialog", { name: "Night starts" });
+      await expect(dialog.getByText("Night lasts 8h, until 06:00.")).toBeVisible();
+      await dialog.getByRole("listbox", { name: "Hour" }).getByText("23").click();
+      await expect(dialog.getByText("Night lasts 7h, until 06:00.")).toBeVisible();
+      await dialog.getByRole("button", { name: "Done" }).click();
+
+      await expect(dialog).toBeHidden();
+      await expect(page.getByRole("button", { name: "From 23:00" })).toBeFocused();
+      await expect(resultValue(page, "Cost to target")).toHaveText("€2.27");
+    });
+
+    for (const width of [320, 390]) {
+      test(`prices sit side by side without overflow at ${width}px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 844 });
+        await page.getByLabel("Night price per kWh").fill("0.09");
+        const day = await page.getByLabel("Day price per kWh").boundingBox();
+        const night = await page.getByLabel("Night price per kWh").boundingBox();
+
+        expect(night!.y).toBeCloseTo(day!.y, 0);
+        expect(night!.x).toBeGreaterThanOrEqual(day!.x + day!.width);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      });
+    }
+  });
 });

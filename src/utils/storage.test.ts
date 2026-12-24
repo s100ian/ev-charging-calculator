@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { dayAndNight, singlePrice } from "../test/tariff";
 import {
   getInitialBooleanState,
   getInitialChargingPowerKw,
+  getInitialDayNightTariff,
   getInitialRecentDepartureTimes,
   getInitialState,
   getInitialTextState,
@@ -114,12 +116,21 @@ describe("getInitialRecentDepartureTimes", () => {
   });
 });
 
+describe("getInitialDayNightTariff", () => {
+  it("is off with the default hours when nothing is stored or storage throws", () => {
+    expect(getInitialDayNightTariff()).toEqual(singlePrice);
+    makeStorageThrow("getItem");
+    expect(getInitialDayNightTariff()).toEqual(singlePrice);
+  });
+});
+
 describe("persistCalculatorState", () => {
   const state = {
     chargingPowerKw: 7.4,
     consumption: 17.5,
     currencySymbol: "£",
     currentSoC: 35,
+    dayNight: { ...dayAndNight, nightStart: "23:00", nightEnd: "07:00" },
     departureTime: "07:30",
     isCarInfoExpanded: false,
     isChargingDetailsExpanded: false,
@@ -143,15 +154,23 @@ describe("persistCalculatorState", () => {
     expect(getInitialTextState("departureTime", "")).toBe("07:30");
     expect(getInitialTextState("currencySymbol", "")).toBe("£");
     expect(getInitialRecentDepartureTimes()).toEqual(["07:30", "06:00", "09:05"]);
+    expect(getInitialDayNightTariff()).toEqual(state.dayNight);
   });
 
   it("removes optional values once they are blank", () => {
     persistCalculatorState(state);
-    persistCalculatorState({ ...state, currencySymbol: "", departureTime: " ", pricePerKwh: "" });
+    persistCalculatorState({
+      ...state,
+      currencySymbol: "",
+      dayNight: { ...state.dayNight, nightPricePerKwh: "" },
+      departureTime: " ",
+      pricePerKwh: "",
+    });
 
     expect(localStorage.getItem("currencySymbol")).toBeNull();
     expect(localStorage.getItem("departureTime")).toBeNull();
     expect(localStorage.getItem("pricePerKwh")).toBeNull();
+    expect(localStorage.getItem("nightPricePerKwh")).toBeNull();
   });
 
   it("removes legacy values", () => {

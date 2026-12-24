@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, it, expect } from "vitest";
 import { calculateSocTimeline } from "../utils/calculations";
+import { dayAndNight } from "../test/tariff";
 import ResultsDisplay from "./ResultsDisplay";
 
 const defaultProps = {
@@ -10,6 +11,9 @@ const defaultProps = {
   chargingSpeedKm: 45.3,
   energyToTargetKwh: 21.6,
   targetCost: 7.2,
+  costProblem: null,
+  costBreakdown: null,
+  nightHours: null,
   currencySymbol: "£",
   timeToTargetHours: 2.5,
   slowPhaseHours: 0,
@@ -55,9 +59,57 @@ describe("ResultsDisplay", () => {
     expect(tile?.querySelector(".result-value")).toHaveTextContent("£7.20");
     expect(tile?.querySelector(".result-detail")).not.toBeInTheDocument();
 
-    rerender(<ResultsDisplay {...defaultProps} targetCost={null} />);
+    rerender(<ResultsDisplay {...defaultProps} targetCost={null} costProblem="No tariff set" />);
     expect(tile?.querySelector(".result-value")).toHaveTextContent("—");
     expect(tile?.querySelector(".result-detail")).toHaveTextContent("No tariff set");
+  });
+
+  it("splits the cost by tariff only when there are two prices", () => {
+    const { rerender } = render(<ResultsDisplay {...defaultProps} />);
+    expect(screen.queryByTestId("cost-by-tariff")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("soc-timeline-night")).not.toBeInTheDocument();
+
+    rerender(
+      <ResultsDisplay
+        {...defaultProps}
+        targetCost={2.15}
+        // The chart runs from 16:10 to 19:05
+        nightHours={{ ...dayAndNight, nightStart: "18:00" }}
+        costBreakdown={{
+          nightEnergyKwh: 18.2,
+          dayEnergyKwh: 3.4,
+          totalEnergyKwh: 21.6,
+          nightCost: 1.63,
+          dayCost: 0.52,
+          totalCost: 2.15,
+          averagePricePerKwh: 0.09958,
+        }}
+      />
+    );
+    expect(screen.getByTestId("soc-timeline-night")).toBeInTheDocument();
+    expect(screen.getByText("avg £0.100/kWh")).toBeInTheDocument();
+    expect(screen.getByRole("row", { name: "Night 18.2 kWh £1.63" })).toBeInTheDocument();
+    expect(screen.getByRole("row", { name: "Day 3.4 kWh £0.52" })).toBeInTheDocument();
+    expect(screen.getByRole("row", { name: "Total 21.6 kWh £2.15" })).toBeInTheDocument();
+    expect(screen.queryByText(/does not use the night price/)).not.toBeInTheDocument();
+  });
+
+  it("says when the charge does not use the night price", () => {
+    render(
+      <ResultsDisplay
+        {...defaultProps}
+        costBreakdown={{
+          nightEnergyKwh: 0,
+          dayEnergyKwh: 21.6,
+          totalEnergyKwh: 21.6,
+          nightCost: 0,
+          dayCost: 3.24,
+          totalCost: 3.24,
+          averagePricePerKwh: 0.15,
+        }}
+      />
+    );
+    expect(screen.getByText("This charge does not use the night price.")).toBeInTheDocument();
   });
 
   it("shows the day under times that are not today", () => {

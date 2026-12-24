@@ -2,6 +2,9 @@ import React from "react";
 import type { PlanMessage } from "../utils/departure";
 import type { SocTimeline } from "../utils/calculations";
 import { formatCurrency } from "../utils/currency";
+import { formatDuration } from "../utils/time";
+import type { CostBreakdown, DayNightTariff } from "../utils/tariff";
+import CostByTariff from "./CostByTariff";
 import SocTimelineChart from "./SocTimelineChart";
 import Tile from "./Tile";
 import TileGrid from "./TileGrid";
@@ -12,8 +15,14 @@ interface ResultsDisplayProps {
   chargingSpeedPercent: number;
   chargingSpeedKm: number;
   energyToTargetKwh: number;
-  /** Null when no tariff is set. */
+  /** Null when it cannot be calculated. */
   targetCost: number | null;
+  /** Why there is no cost. */
+  costProblem: string | null;
+  /** Null with a single price, or when there is no cost to split. */
+  costBreakdown: CostBreakdown | null;
+  /** Null with a single price. */
+  nightHours: Pick<DayNightTariff, "nightStart" | "nightEnd"> | null;
   currencySymbol: string;
   timeToTargetHours: number;
   slowPhaseHours: number;
@@ -33,26 +42,6 @@ interface ResultsDisplayProps {
   consumption: number;
 }
 
-const formatDuration = (value: number): string | null => {
-  if (!Number.isFinite(value)) {
-    return null;
-  }
-
-  const totalMinutes = Math.max(0, Math.round(value * 60));
-  const hours = Math.floor(totalMinutes / 60);
-  const minutes = totalMinutes % 60;
-
-  if (hours === 0) {
-    return `${minutes}m`;
-  }
-
-  if (minutes === 0) {
-    return `${hours}h`;
-  }
-
-  return `${hours}h ${minutes}m`;
-};
-
 const getBatteryColor = (soc: number): string => {
   if (soc < 20) return "#ff4d4d";
   if (soc < 80) return "#ffcc00";
@@ -66,6 +55,9 @@ const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
   chargingSpeedKm,
   energyToTargetKwh,
   targetCost,
+  costProblem,
+  costBreakdown,
+  nightHours,
   currencySymbol,
   timeToTargetHours,
   slowPhaseHours,
@@ -100,6 +92,7 @@ const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
           nowMs={nowMs}
           usableCapacity={usableCapacity}
           consumption={consumption}
+          nightHours={nightHours}
         />
       )}
       {slowPhaseHours > 0 && Number.isFinite(slowPhaseHours) && (
@@ -111,7 +104,16 @@ const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
   );
 
   return (
-    <TileGrid title="Results" testId="results" header={header}>
+    <TileGrid
+      title="Results"
+      testId="results"
+      header={header}
+      footer={
+        costBreakdown && (
+          <CostByTariff breakdown={costBreakdown} currencySymbol={currencySymbol} />
+        )
+      }
+    >
       <Tile
         label="Start charging"
         value={startChargingLabel ?? "—"}
@@ -158,7 +160,10 @@ const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
         value={targetCost === null ? "—" : formatCurrency(targetCost, currencySymbol)}
         placeholder={targetCost === null}
       >
-        {targetCost === null && "No tariff set"}
+        {targetCost === null
+          ? costProblem
+          : costBreakdown &&
+            `avg ${currencySymbol}${costBreakdown.averagePricePerKwh.toFixed(3)}/kWh`}
       </Tile>
     </TileGrid>
   );

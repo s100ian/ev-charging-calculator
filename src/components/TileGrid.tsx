@@ -4,6 +4,7 @@ interface TileGridProps {
   title: string;
   children: React.ReactNode;
   header?: React.ReactNode;
+  footer?: React.ReactNode;
   testId?: string;
 }
 
@@ -11,6 +12,7 @@ const TileGrid: React.FC<TileGridProps> = ({
   title,
   children,
   header,
+  footer,
   testId,
 }) => {
   return (
@@ -18,6 +20,7 @@ const TileGrid: React.FC<TileGridProps> = ({
       <h2>{title}</h2>
       {header}
       <div className="results-grid">{children}</div>
+      {footer}
     </div>
   );
 };

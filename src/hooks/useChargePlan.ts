@@ -7,6 +7,7 @@ import {
   type SocTimeline,
   parseFixedTariffPricing,
 } from "../utils/calculations";
+import { calculateCostBreakdown, type DayNightTariff, getTariffProblem } from "../utils/tariff";
 import { getDepartureMs, type PlanMessage } from "../utils/departure";
 import { formatClockTime, formatDayAndTime, getDayLabel, HOUR_MS } from "../utils/time";
 
@@ -14,6 +15,7 @@ interface UseChargePlanOptions {
   chargingPowerKw: number;
   consumption: number;
   currentSoC: number;
+  dayNight: DayNightTariff;
   departureTime: string;
   pricePerKwh: string;
   targetSoC: number;
@@ -142,6 +144,7 @@ export const useChargePlan = ({
   chargingPowerKw,
   consumption,
   currentSoC,
+  dayNight,
   departureTime,
   pricePerKwh,
   targetSoC,
@@ -218,15 +221,43 @@ export const useChargePlan = ({
   const fixedTariffPricing = useMemo(() => {
     return parseFixedTariffPricing(pricePerKwh);
   }, [pricePerKwh]);
-  const targetCost = useMemo(() => {
-    return fixedTariffPricing
+  // With two prices the cost depends on when the car charges, not only on how much
+  const costBreakdown = useMemo(() => {
+    return dayNight.isEnabled
+      ? calculateCostBreakdown({
+          startMs: now + (socTimeline?.startDelayHours ?? 0) * HOUR_MS,
+          chargingHours: chargePlan.timeToTargetHours,
+          slowPhaseHours,
+          chargingPowerKw,
+          energyKwh: chargePlan.wallEnergyToTargetKwh,
+          pricePerKwh,
+          dayNight,
+        })
+      : null;
+  }, [
+    chargePlan.timeToTargetHours,
+    chargePlan.wallEnergyToTargetKwh,
+    chargingPowerKw,
+    dayNight,
+    now,
+    pricePerKwh,
+    slowPhaseHours,
+    socTimeline,
+  ]);
+  const tariffProblem = getTariffProblem(pricePerKwh, dayNight);
+  // Nothing to charge costs nothing, whichever price applies
+  const needsBreakdown = dayNight.isEnabled && chargePlan.wallEnergyToTargetKwh > 0;
+  const singlePriceCost =
+    tariffProblem === null && fixedTariffPricing
       ? calculateEnergyCost(chargePlan.wallEnergyToTargetKwh, fixedTariffPricing)
       : null;
-  }, [chargePlan.wallEnergyToTargetKwh, fixedTariffPricing]);
+  const targetCost = needsBreakdown ? costBreakdown?.totalCost ?? null : singlePriceCost;
   return {
     ...plan,
     availableDurationHours,
     chargePlan,
+    costBreakdown,
+    costProblem: tariffProblem ?? "No charging power",
     hasDepartureTime,
     normalizedTargetSoC,
     nowMs: now,
