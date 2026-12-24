@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import ChargingCost from "./ChargingCost";
+import CollapsibleSection from "./CollapsibleSection";
 import SliderField from "./SliderField";
+import { parseFixedTariffPricing } from "../utils/calculations";
 import { SupportedCurrencySymbol } from "../utils/currency";
 
 // Charging power and current are two views of the same value. The app models
@@ -32,6 +34,8 @@ interface ChargingDetailsProps {
   setPricePerKwh: (value: string) => void;
   currencySymbol: SupportedCurrencySymbol;
   setCurrencySymbol: (value: SupportedCurrencySymbol) => void;
+  isExpanded: boolean;
+  setIsExpanded: (value: boolean) => void;
 }
 
 const ChargingDetails: React.FC<ChargingDetailsProps> = ({
@@ -41,6 +45,8 @@ const ChargingDetails: React.FC<ChargingDetailsProps> = ({
   setPricePerKwh,
   currencySymbol,
   setCurrencySymbol,
+  isExpanded,
+  setIsExpanded,
 }) => {
   const [unit, setUnit] = useState<ChargingPowerUnit>(getInitialUnit);
 
@@ -161,9 +167,25 @@ const ChargingDetails: React.FC<ChargingDetailsProps> = ({
           })),
         };
 
+  const powerSummary =
+    unit === "A"
+      ? `${amps} A (${chargingPowerKw.toFixed(1)} kW)`
+      : `${chargingPowerKw.toFixed(1)} kW (${amps} A)`;
+  const hasTariff = parseFixedTariffPricing(pricePerKwh) !== null;
+
   return (
-    <div className="input-section charging-details-container">
-      <h2>Charging Details</h2>
+    <CollapsibleSection
+      title="Charging Details"
+      name="charging-details"
+      summary={[
+        { label: "Power", value: powerSummary },
+        hasTariff
+          ? { label: "Tariff", value: `${currencySymbol}${pricePerKwh}/kWh` }
+          : { value: "No tariff set" },
+      ]}
+      isExpanded={isExpanded}
+      setIsExpanded={setIsExpanded}
+    >
       <SliderField
         groupTestId="charging-power-group"
         headerAction={unitToggle}
@@ -179,7 +201,7 @@ const ChargingDetails: React.FC<ChargingDetailsProps> = ({
         setCurrencySymbol={setCurrencySymbol}
         embedded
       />
-    </div>
+    </CollapsibleSection>
   );
 };
 

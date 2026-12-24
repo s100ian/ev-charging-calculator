@@ -36,8 +36,8 @@ test.describe("EV Charging Calculator", () => {
   test("input sections appear in order, starting with the car", async ({ page }) => {
     await expect(page.locator(".input-section h2")).toHaveText([
       "Car Information",
-      "Charge Planning",
       "Charging Details",
+      "Charge Planning",
     ]);
 
     const planning = page.locator(".charge-planning-container");
@@ -75,6 +75,33 @@ test.describe("EV Charging Calculator", () => {
     await expect(capacitySlider).toHaveValue("60");
     await page.reload();
     await expect(capacitySlider).toBeVisible();
+  });
+
+  test("charging details collapse on their own and stay collapsed after reload", async ({ page }) => {
+    const summary = page.getByTestId("charging-details-summary");
+    const powerSlider = page.getByTestId("charging-power-slider");
+
+    // Expanded by default
+    await expect(powerSlider).toBeVisible();
+    await expect(summary).toHaveCount(0);
+
+    await powerSlider.fill("7.4");
+    await page.getByRole("button", { name: "Charging Details" }).click();
+    await expect(powerSlider).toBeHidden();
+    await expect(summary).toContainText("7.4 kW (32 A)");
+    await expect(summary).toContainText("No tariff set");
+    await expect(page.getByTestId("usable-capacity-slider")).toBeVisible();
+
+    await page.reload();
+    await expect(summary).toBeVisible();
+    await expect(powerSlider).toBeHidden();
+
+    // The whole collapsed card opens it again, not only the heading
+    await page.locator(".charging-details-container").click({ position: { x: 40, y: 70 } });
+    await expect(powerSlider).toHaveValue("7.4");
+    await page.getByLabel("Fixed tariff (€/kWh)").fill("0.25");
+    await page.getByRole("button", { name: "Charging Details" }).click();
+    await expect(summary).toContainText("€0.25/kWh");
   });
 
   test("entering a tariff shows charging cost results", async ({ page }) => {
