@@ -355,12 +355,13 @@
   font-weight: 600;
 }
 
-.night-hour-button {
+/* Two classes, to win over the padding of .departure-button below */
+.departure-button.night-hour-button {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.4rem;
-  padding: 0.25rem 0.8rem;
+  gap: 0.25rem;
+  padding: 0.25rem 1rem;
 }
 
 .night-hour-button span {

@@ -592,6 +592,29 @@ test.describe("EV Charging Calculator", () => {
         expect(night!.x).toBeGreaterThanOrEqual(day!.x + day!.width);
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
       });
+
+      test(`night hours line up with the prices at ${width}px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 844 });
+        const priceInset = await page
+          .getByLabel("Night price per kWh")
+          .evaluate((input) => parseFloat(getComputedStyle(input).paddingLeft));
+
+        for (const name of ["From 22:00", "To 06:00"]) {
+          const insets = await page.getByRole("button", { name }).evaluate((button) => {
+            const text = document.createRange();
+            text.selectNodeContents(button);
+            const outer = button.getBoundingClientRect();
+            const inner = text.getBoundingClientRect();
+            return {
+              left: inner.left - outer.left,
+              right: outer.right - inner.right,
+            };
+          });
+
+          expect(insets.left).toBeCloseTo(priceInset, 0);
+          expect(insets.right).toBeCloseTo(priceInset, 0);
+        }
+      });
     }
   });
 });
