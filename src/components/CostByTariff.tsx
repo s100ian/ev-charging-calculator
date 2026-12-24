@@ -1,0 +1,62 @@
+import React from "react";
+import { formatCurrency } from "../utils/currency";
+import type { CostBreakdown } from "../utils/tariff";
+import TariffPeriod from "./TariffPeriod";
+
+interface CostByTariffProps {
+  breakdown: CostBreakdown;
+  currencySymbol: string;
+}
+
+const CostByTariff: React.FC<CostByTariffProps> = ({ breakdown, currencySymbol }) => {
+  const renderCells = (energyKwh: number, cost: number) => (
+    <>
+      <td>{energyKwh.toFixed(1)} kWh</td>
+      <td>{formatCurrency(cost, currencySymbol)}</td>
+    </>
+  );
+
+  return (
+    <div className="cost-by-tariff" data-testid="cost-by-tariff">
+      <h3 id="cost-by-tariff-title">Cost by tariff</h3>
+      <table aria-labelledby="cost-by-tariff-title">
+        <thead>
+          <tr>
+            {["Tariff", "Energy", "Cost"].map((heading) => (
+              <th key={heading} scope="col">
+                <span className="visually-hidden">{heading}</span>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">
+              <span className="tariff-period tariff-period--night">
+                <TariffPeriod period="night" />
+              </span>
+            </th>
+            {renderCells(breakdown.nightEnergyKwh, breakdown.nightCost)}
+          </tr>
+          <tr>
+            <th scope="row">
+              <span className="tariff-period">
+                <TariffPeriod period="day" />
+              </span>
+            </th>
+            {renderCells(breakdown.dayEnergyKwh, breakdown.dayCost)}
+          </tr>
+          <tr className="cost-by-tariff-total">
+            <th scope="row">Total</th>
+            {renderCells(breakdown.totalEnergyKwh, breakdown.totalCost)}
+          </tr>
+        </tbody>
+      </table>
+      {breakdown.nightEnergyKwh === 0 && (
+        <p className="tariff-hint">This charge does not use the night price.</p>
+      )}
+    </div>
+  );
+};
+
+export default CostByTariff;

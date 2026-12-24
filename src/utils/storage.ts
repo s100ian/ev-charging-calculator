@@ -1,3 +1,4 @@
+import { type DayNightTariff, normalizeNightHours } from "./tariff";
 import {
   addRecentDepartureTime,
   DEFAULT_RECENT_DEPARTURE_TIMES,
@@ -75,11 +76,22 @@ export const getInitialRecentDepartureTimes = (): string[] => {
   }
 };
 
+/** Off, with the default night hours, until the user sets it. */
+export const getInitialDayNightTariff = (): DayNightTariff => ({
+  isEnabled: getInitialBooleanState("dayNightTariff", false),
+  nightPricePerKwh: getInitialTextState("nightPricePerKwh", ""),
+  ...normalizeNightHours(
+    getInitialTextState("nightStart", ""),
+    getInitialTextState("nightEnd", "")
+  ),
+});
+
 interface PersistCalculatorStateOptions {
   chargingPowerKw: number;
   consumption: number;
   currencySymbol: string;
   currentSoC: number;
+  dayNight: DayNightTariff;
   departureTime: string;
   isCarInfoExpanded: boolean;
   isChargingDetailsExpanded: boolean;
@@ -94,6 +106,7 @@ export const persistCalculatorState = ({
   consumption,
   currencySymbol,
   currentSoC,
+  dayNight,
   departureTime,
   isCarInfoExpanded,
   isChargingDetailsExpanded,
@@ -111,6 +124,9 @@ export const persistCalculatorState = ({
     localStorage.setItem("carInfoExpanded", isCarInfoExpanded.toString());
     localStorage.setItem("chargingDetailsExpanded", isChargingDetailsExpanded.toString());
     localStorage.setItem("recentDepartureTimes", JSON.stringify(recentDepartureTimes));
+    localStorage.setItem("dayNightTariff", dayNight.isEnabled.toString());
+    localStorage.setItem("nightStart", dayNight.nightStart);
+    localStorage.setItem("nightEnd", dayNight.nightEnd);
     localStorage.removeItem("volts");
     localStorage.removeItem("amps");
     localStorage.removeItem("duration");
@@ -119,6 +135,12 @@ export const persistCalculatorState = ({
       localStorage.removeItem("pricePerKwh");
     } else {
       localStorage.setItem("pricePerKwh", pricePerKwh);
+    }
+
+    if (dayNight.nightPricePerKwh.trim() === "") {
+      localStorage.removeItem("nightPricePerKwh");
+    } else {
+      localStorage.setItem("nightPricePerKwh", dayNight.nightPricePerKwh);
     }
 
     if (departureTime.trim() === "") {

@@ -1,5 +1,6 @@
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { dayAndNight, singlePrice } from "../test/tariff";
 import ChargingDetails from "./ChargingDetails";
 
 const defaultProps = {
@@ -7,6 +8,9 @@ const defaultProps = {
   setChargingPowerKw: vi.fn(),
   pricePerKwh: "0.25",
   setPricePerKwh: vi.fn(),
+  dayNight: singlePrice,
+  setDayNight: vi.fn(),
+  tariffProblem: null,
   currencySymbol: "€" as const,
   setCurrencySymbol: vi.fn(),
   isExpanded: true,
@@ -51,13 +55,14 @@ describe("ChargingDetails", () => {
     );
   });
 
-  it.each(["", "."])("says that no tariff is set for the price %j", (pricePerKwh) => {
-    render(
-      <ChargingDetails {...defaultProps} pricePerKwh={pricePerKwh} isExpanded={false} />
-    );
-    expect(screen.getByTestId("charging-details-summary")).toHaveTextContent(
-      "No tariff set"
-    );
+  it("shows both prices, or what is missing, when collapsed", () => {
+    const props = { ...defaultProps, dayNight: dayAndNight, isExpanded: false };
+    const { rerender } = render(<ChargingDetails {...props} />);
+    const summary = screen.getByTestId("charging-details-summary");
+    expect(summary).toHaveTextContent("Power 2.3 kW (10 A)Day €0.25 · Night €0.09");
+
+    rerender(<ChargingDetails {...props} tariffProblem="No night price" />);
+    expect(summary).toHaveTextContent("Power 2.3 kW (10 A)No night price");
   });
 
   it.each([true, false])("heading click toggles from expanded=%s", (isExpanded) => {

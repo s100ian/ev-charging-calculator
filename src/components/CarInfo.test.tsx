@@ -9,6 +9,8 @@ const defaultProps = {
   setConsumption: vi.fn(),
   totalRange: 400,
   costPer100Km: 4.5,
+  nightCostPer100Km: null,
+  tariffProblem: null,
   currencySymbol: "€",
   isExpanded: true,
   setIsExpanded: vi.fn(),
@@ -43,8 +45,15 @@ describe("CarInfo", () => {
     const { rerender } = render(<CarInfo {...defaultProps} />);
     expect(screen.getByTestId("cost-per-100-km")).toHaveTextContent("Cost per 100 km€4.50");
 
-    rerender(<CarInfo {...defaultProps} costPer100Km={null} />);
+    rerender(<CarInfo {...defaultProps} costPer100Km={null} tariffProblem="No tariff set" />);
     expect(screen.getByTestId("cost-per-100-km")).toHaveTextContent("Cost per 100 kmNo tariff set");
+  });
+
+  it("shows the cost per 100 km for both the day and the night price", () => {
+    render(<CarInfo {...defaultProps} nightCostPer100Km={1.62} />);
+    expect(screen.getByTestId("cost-per-100-km")).toHaveTextContent(
+      "Cost per 100 km€4.50 day €1.62 night"
+    );
   });
 
   it("shows the fields and no summary when expanded", () => {

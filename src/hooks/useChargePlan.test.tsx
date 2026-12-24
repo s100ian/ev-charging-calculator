@@ -1,5 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi, afterEach } from "vitest";
+import { dayAndNight, singlePrice } from "../test/tariff";
 import { useChargePlan } from "./useChargePlan";
 
 describe("useChargePlan", () => {
@@ -17,6 +18,7 @@ describe("useChargePlan", () => {
         consumption: 18,
         currentSoC: 50,
         departureTime: "",
+        dayNight: singlePrice,
         pricePerKwh: "0.25",
         targetSoC: 80,
         usableCapacity: 72,
@@ -42,6 +44,7 @@ describe("useChargePlan", () => {
         consumption: 18,
         currentSoC: 50,
         departureTime: "",
+        dayNight: singlePrice,
         pricePerKwh: "",
         targetSoC: 100,
         usableCapacity: 72,
@@ -61,6 +64,7 @@ describe("useChargePlan", () => {
         consumption: 18,
         currentSoC: 50,
         departureTime: "22:00",
+        dayNight: singlePrice,
         pricePerKwh: "0.25",
         targetSoC: 80,
         usableCapacity: 72,
@@ -89,6 +93,7 @@ describe("useChargePlan", () => {
         consumption: 18,
         currentSoC: 50,
         departureTime: "",
+        dayNight: singlePrice,
         pricePerKwh: "",
         targetSoC: 80,
         usableCapacity: 72,
@@ -111,6 +116,7 @@ describe("useChargePlan", () => {
         consumption: 18,
         currentSoC: 50,
         departureTime: "13:00",
+        dayNight: singlePrice,
         pricePerKwh: "",
         targetSoC: 80,
         usableCapacity: 72,
@@ -138,6 +144,7 @@ describe("useChargePlan", () => {
         consumption: 18,
         currentSoC: 50,
         departureTime: "13:00",
+        dayNight: singlePrice,
         pricePerKwh: "0.25",
         targetSoC: 90,
         usableCapacity: 72,
@@ -161,6 +168,7 @@ describe("useChargePlan", () => {
     consumption: 18,
     currentSoC: 50,
     departureTime: "",
+    dayNight: singlePrice,
     pricePerKwh: "",
     targetSoC: 80,
     usableCapacity: 72,
@@ -234,5 +242,67 @@ describe("useChargePlan", () => {
 
     expect(result.current.rangeAtTargetKm).toBeNull();
     expect(result.current.rangeAddedKm).toBeNull();
+  });
+
+  describe("with day and night prices", () => {
+    // 21.6 kWh at 2.3 kW takes 9h 23m, so charging starts at 22:06 to be ready at 07:30
+    const renderDayAndNight = (
+      overrides: Partial<Parameters<typeof useChargePlan>[0]> = {},
+      now = "2026-03-08T18:30:00"
+    ) => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(now));
+
+      return renderHook(() =>
+        useChargePlan({
+          chargingPowerKw: 2.3,
+          consumption: 18,
+          currentSoC: 50,
+          dayNight: dayAndNight,
+          departureTime: "07:30",
+          pricePerKwh: "0.15",
+          targetSoC: 80,
+          usableCapacity: 72,
+          ...overrides,
+        })
+      ).result.current;
+    };
+
+    it("prices each part of a scheduled charge by when it happens", () => {
+      const { costBreakdown, targetCost } = renderDayAndNight();
+
+      expect(targetCost).toBe(2.15);
+      expect(costBreakdown).toMatchObject({ nightCost: 1.63, dayCost: 0.52, totalCost: 2.15 });
+    });
+
+    it("starts from now without a departure time", () => {
+      // From 12:00 to 21:23, before the night starts
+      const { costBreakdown, targetCost } = renderDayAndNight(
+        { departureTime: "" },
+        "2026-03-08T12:00:00"
+      );
+
+      expect(targetCost).toBe(3.24);
+      expect(costBreakdown?.nightEnergyKwh).toBe(0);
+    });
+
+    it("has no cost and says why when a price or the power is missing", () => {
+      const withoutNightPrice = renderDayAndNight({
+        dayNight: { ...dayAndNight, nightPricePerKwh: "" },
+      });
+      expect(withoutNightPrice.targetCost).toBeNull();
+      expect(withoutNightPrice.costProblem).toBe("No night price");
+
+      const withoutPower = renderDayAndNight({ chargingPowerKw: 0 });
+      expect(withoutPower.targetCost).toBeNull();
+      expect(withoutPower.costProblem).toBe("No charging power");
+    });
+
+    it("costs nothing when the target is already reached", () => {
+      const { costBreakdown, targetCost } = renderDayAndNight({ currentSoC: 80 });
+
+      expect(targetCost).toBe(0);
+      expect(costBreakdown).toBeNull();
+    });
   });
 });

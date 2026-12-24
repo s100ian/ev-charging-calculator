@@ -22,6 +22,8 @@
   --result-label: #71717a;
   --battery-bg: #3f3f46;
   --slider-thumb-bg: #27272a;
+  --night-color: #a5b4fc;
+  --night-band: rgba(129, 140, 248, 0.2);
   --radius-card: 20px;
   --radius-tile: 16px;
   --radius-btn: 50%;
@@ -53,6 +55,8 @@
   --result-label: #9ca3af;
   --battery-bg: #e5e7eb;
   --slider-thumb-bg: #ffffff;
+  --night-color: #4338ca;
+  --night-band: rgba(79, 70, 229, 0.13);
   --shadow-card: 0 4px 6px -1px rgba(0, 0, 0, 0.07), 0 2px 4px -1px rgba(0, 0, 0, 0.04);
   --shadow-tile: 0 1px 3px rgba(0, 0, 0, 0.06);
 }
@@ -197,6 +201,13 @@
   font-weight: 600;
 }
 
+.car-info-result-lines {
+  display: flex;
+  flex-direction: column;
+  text-align: right;
+  white-space: nowrap;
+}
+
 .section-summary {
   display: flex;
   flex-wrap: wrap;
@@ -265,6 +276,97 @@
   font-weight: 500;
 }
 
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.two-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.375rem;
+}
+
+.price-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.price-header .field-label {
+  margin: 0;
+}
+
+.price-header .currency-button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.4rem 0.7rem;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--label-color);
+}
+
+.price-header .currency-button--active {
+  background: var(--selected-bg);
+  color: var(--selected-text);
+}
+
+.tariff-period {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.tariff-period svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tariff-period--night {
+  color: var(--night-color);
+}
+
+.field-label.tariff-period {
+  margin-bottom: 0.5rem;
+}
+
+.tariff-hint {
+  margin: 0.6rem 0 0;
+  color: var(--label-color);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.tariff-hint--warning {
+  color: var(--text-color);
+  font-weight: 600;
+}
+
+.night-hour-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding: 0.25rem 0.8rem;
+}
+
+.night-hour-button span {
+  font-weight: 400;
+}
+
 .text-input-wrapper {
   position: relative;
 }
@@ -319,6 +421,11 @@
 .departure-button--active {
   background: var(--selected-bg);
   color: var(--selected-text);
+}
+
+.departure-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .departure-button:focus {
@@ -1156,6 +1263,24 @@ html:has(.time-dialog[open]) {
   font-weight: 600;
 }
 
+.soc-timeline-night {
+  fill: var(--night-band);
+}
+
+.soc-timeline-label--night {
+  fill: var(--night-color);
+  font-weight: 600;
+}
+
+/* The shading behind these labels lowers their contrast */
+.soc-timeline-night ~ .soc-timeline-label--target {
+  fill: var(--text-color);
+}
+
+[data-theme="light"] .soc-timeline-night ~ .soc-timeline-label--accent {
+  fill: var(--selected-bg);
+}
+
 .soc-timeline-target {
   stroke: var(--label-color);
   stroke-width: 1;
@@ -1234,6 +1359,58 @@ html:has(.time-dialog[open]) {
   opacity: 0.85;
 }
 
+
+.cost-by-tariff {
+  margin-top: 1rem;
+  padding: 1rem;
+  border-radius: 14px;
+  background: var(--result-tile-bg);
+  text-align: left;
+}
+
+.cost-by-tariff h3 {
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.cost-by-tariff table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.cost-by-tariff tbody th,
+.cost-by-tariff td {
+  padding: 0.4rem 0;
+  font-weight: 500;
+}
+
+.cost-by-tariff thead th {
+  padding: 0;
+  line-height: 0;
+}
+
+.cost-by-tariff td {
+  color: var(--label-color);
+  text-align: right;
+}
+
+.cost-by-tariff td:last-child {
+  width: 4.5rem;
+  color: var(--text-color);
+  font-weight: 600;
+}
+
+.cost-by-tariff-total > * {
+  border-top: 1px solid var(--input-bg);
+}
+
+.cost-by-tariff .cost-by-tariff-total > * {
+  color: var(--text-color);
+  font-weight: 600;
+}
 
 /* Remove default Vite/React logos and styles if not needed */
 .logo,

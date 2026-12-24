@@ -1,6 +1,7 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { calculateSocTimeline, type SocTimeline } from "../utils/calculations";
+import { dayAndNight } from "../test/tariff";
 import SocTimelineChart from "./SocTimelineChart";
 
 const NOW_MS = new Date("2026-03-08T21:40:00").getTime();
@@ -17,7 +18,7 @@ const renderChart = (targetSoC: number, availableDurationHours: number | null, c
   return renderTimeline(timeline, availableDurationHours !== null, consumption);
 };
 
-const renderTimeline = (timeline: SocTimeline, hasDepartureTime: boolean, consumption = 18) => {
+const renderTimeline = (timeline: SocTimeline, hasDepartureTime: boolean, consumption = 18, nightHours: typeof dayAndNight | null = null) => {
   const utils = render(
     <SocTimelineChart
       timeline={timeline}
@@ -25,6 +26,7 @@ const renderTimeline = (timeline: SocTimeline, hasDepartureTime: boolean, consum
       nowMs={NOW_MS}
       usableCapacity={72}
       consumption={consumption}
+      nightHours={nightHours}
     />
   );
   const svg = utils.container.querySelector("svg") as SVGSVGElement;
@@ -272,5 +274,47 @@ describe("SocTimelineChart", () => {
     expect(screen.queryByTestId("soc-timeline-line")).not.toBeInTheDocument();
     expect(container.querySelector("path[fill^='url']")).not.toBeInTheDocument();
     expect(screen.getByRole("slider")).toHaveAttribute("aria-valuetext", "21:40, 50%, 200 km range");
+  });
+
+  describe("night shading", () => {
+    // From 21:40; the plot is 294 wide and starts at 36
+    const renderNight = (targetSoC: number, hours: number, nightHours = dayAndNight) => {
+      const timeline = calculateSocTimeline({
+        usableCapacity: 72,
+        currentSoC: 50,
+        targetSoC,
+        chargingPowerKw: 2.3,
+        availableDurationHours: hours,
+      });
+      renderTimeline(timeline, true, 18, nightHours);
+
+      return screen.queryAllByTestId("soc-timeline-night");
+    };
+
+    it("shades the night and names its hours", () => {
+      const [night] = renderNight(70, 10);
+
+      expect(Number(night.getAttribute("x"))).toBeCloseTo(36 + 294 / 30, 3);
+      expect(Number(night.getAttribute("width"))).toBeCloseTo(294 * 0.8, 3);
+      expect(screen.getByText("Night 22:00–06:00")).toHaveAttribute("y", "34");
+    });
+
+    it("moves the label below a target label at the same height", () => {
+      renderNight(90, 10);
+      expect(Number(screen.getByText("Night 22:00–06:00").getAttribute("y"))).toBeGreaterThan(45);
+    });
+
+    it("shortens the label, then drops it, as the night gets narrower", () => {
+      expect(renderNight(60, 10, { ...dayAndNight, nightEnd: "00:00" })).toHaveLength(1);
+      expect(screen.getByText("Night")).toBeInTheDocument();
+      cleanup();
+
+      expect(renderNight(60, 10, { ...dayAndNight, nightEnd: "22:30" })).toHaveLength(1);
+      expect(screen.queryByText(/^Night/)).not.toBeInTheDocument();
+    });
+
+    it("shows no night when none falls on the timeline", () => {
+      expect(renderNight(60, 10, { ...dayAndNight, nightStart: "13:00", nightEnd: "15:00" })).toEqual([]);
+    });
   });
 });

@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { dayAndNight, singlePrice } from "../test/tariff";
 import ChargingCost from "./ChargingCost";
 
 describe("ChargingCost", () => {
@@ -8,6 +9,9 @@ describe("ChargingCost", () => {
       <ChargingCost
         pricePerKwh="0.25"
         setPricePerKwh={vi.fn()}
+        dayNight={singlePrice}
+        setDayNight={vi.fn()}
+        tariffProblem={null}
         currencySymbol="€"
         setCurrencySymbol={vi.fn()}
       />
@@ -28,6 +32,9 @@ describe("ChargingCost", () => {
       <ChargingCost
         pricePerKwh="0.25"
         setPricePerKwh={vi.fn()}
+        dayNight={singlePrice}
+        setDayNight={vi.fn()}
+        tariffProblem={null}
         currencySymbol="£"
         setCurrencySymbol={vi.fn()}
       />
@@ -48,6 +55,9 @@ describe("ChargingCost", () => {
       <ChargingCost
         pricePerKwh=""
         setPricePerKwh={setPricePerKwh}
+        dayNight={singlePrice}
+        setDayNight={vi.fn()}
+        tariffProblem={null}
         currencySymbol="€"
         setCurrencySymbol={vi.fn()}
       />
@@ -67,6 +77,9 @@ describe("ChargingCost", () => {
       <ChargingCost
         pricePerKwh="0"
         setPricePerKwh={setPricePerKwh}
+        dayNight={singlePrice}
+        setDayNight={vi.fn()}
+        tariffProblem={null}
         currencySymbol="€"
         setCurrencySymbol={vi.fn()}
       />
@@ -86,6 +99,9 @@ describe("ChargingCost", () => {
       <ChargingCost
         pricePerKwh="0.3"
         setPricePerKwh={setPricePerKwh}
+        dayNight={singlePrice}
+        setDayNight={vi.fn()}
+        tariffProblem={null}
         currencySymbol="€"
         setCurrencySymbol={vi.fn()}
       />
@@ -105,6 +121,9 @@ describe("ChargingCost", () => {
       <ChargingCost
         pricePerKwh="0.25"
         setPricePerKwh={vi.fn()}
+        dayNight={singlePrice}
+        setDayNight={vi.fn()}
+        tariffProblem={null}
         currencySymbol="€"
         setCurrencySymbol={setCurrencySymbol}
       />
@@ -113,5 +132,61 @@ describe("ChargingCost", () => {
     fireEvent.click(screen.getByRole("button", { name: "£" }));
 
     expect(setCurrencySymbol).toHaveBeenCalledWith("£");
+  });
+
+  describe("with day and night prices", () => {
+    const renderCost = (overrides: Partial<React.ComponentProps<typeof ChargingCost>> = {}) => {
+      const props = {
+        pricePerKwh: "0.15",
+        setPricePerKwh: vi.fn(),
+        dayNight: dayAndNight,
+        setDayNight: vi.fn(),
+        tariffProblem: null,
+        currencySymbol: "€" as const,
+        setCurrencySymbol: vi.fn(),
+        ...overrides,
+      };
+      render(<ChargingCost {...props} />);
+
+      return props;
+    };
+
+    it("switches between one price and two, keeping the night values", () => {
+      const { setDayNight } = renderCost();
+      expect(screen.getByRole("button", { name: "Day and night" })).toHaveAttribute(
+        "aria-pressed",
+        "true"
+      );
+      expect(screen.queryByLabelText("Fixed tariff (€/kWh)")).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "Single price" }));
+      expect(setDayNight).toHaveBeenCalledWith({ ...dayAndNight, isEnabled: false });
+    });
+
+    it("edits each price and the currency", () => {
+      const { setCurrencySymbol, setDayNight, setPricePerKwh } = renderCost();
+
+      fireEvent.change(screen.getByLabelText("Day price per kWh"), { target: { value: "0,2" } });
+      expect(setPricePerKwh).toHaveBeenCalledWith("0.2");
+
+      const nightPrice = screen.getByLabelText("Night price per kWh");
+      expect(nightPrice).toHaveValue("0.09");
+      fireEvent.change(nightPrice, { target: { value: "0,1" } });
+      expect(setDayNight).toHaveBeenCalledWith({ ...dayAndNight, nightPricePerKwh: "0.1" });
+
+      fireEvent.click(screen.getByRole("button", { name: "$" }));
+      expect(setCurrencySymbol).toHaveBeenCalledWith("$");
+    });
+
+    it.each([
+      ["No tariff set", "Add both prices to see the cost."],
+      ["No day price", "Add the day price to see the cost."],
+      ["No night price", "Add the night price to see the cost."],
+    ])("explains %j next to the prices", (tariffProblem, hint) => {
+      renderCost({ tariffProblem });
+      expect(screen.getByRole("status")).toHaveTextContent(hint);
+      expect(screen.getByLabelText("Day price per kWh")).toHaveAccessibleDescription(hint);
+      expect(screen.getByLabelText("Night price per kWh")).toHaveAccessibleDescription(hint);
+    });
   });
 });

@@ -9,8 +9,12 @@ interface CarInfoProps {
   consumption: number;
   setConsumption: (value: number) => void;
   totalRange: number;
-  /** Null when no tariff is set. */
+  /** At the day price when there are two; null when the tariff is incomplete. */
   costPer100Km: number | null;
+  /** Null with a single price. */
+  nightCostPer100Km: number | null;
+  /** Why there is no cost. */
+  tariffProblem: string | null;
   currencySymbol: string;
   isExpanded: boolean;
   setIsExpanded: (value: boolean) => void;
@@ -23,6 +27,8 @@ const CarInfo: React.FC<CarInfoProps> = ({
   setConsumption,
   totalRange,
   costPer100Km,
+  nightCostPer100Km,
+  tariffProblem,
   currencySymbol,
   isExpanded,
   setIsExpanded,
@@ -85,9 +91,14 @@ const CarInfo: React.FC<CarInfoProps> = ({
       <p className="car-info-result" data-testid="cost-per-100-km">
         <span>Cost per 100 km</span>
         {costPer100Km === null ? (
-          <span>No tariff set</span>
-        ) : (
+          <span>{tariffProblem}</span>
+        ) : nightCostPer100Km === null ? (
           <strong>{formatCurrency(costPer100Km, currencySymbol)}</strong>
+        ) : (
+          <strong className="car-info-result-lines">
+            <span>{formatCurrency(costPer100Km, currencySymbol)} day</span>{" "}
+            <span>{formatCurrency(nightCostPer100Km, currencySymbol)} night</span>
+          </strong>
         )}
       </p>
     </CollapsibleSection>

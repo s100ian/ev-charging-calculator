@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 import { getSocAtElapsedHours, type SocTimeline } from "../utils/calculations";
+import { type DayNightTariff, getNightPeriods } from "../utils/tariff";
 import { formatClockTime, formatDate, HOUR_MS } from "../utils/time";
 
 interface SocTimelineChartProps {
@@ -9,6 +10,8 @@ interface SocTimelineChartProps {
   nowMs: number;
   usableCapacity: number;
   consumption: number;
+  /** Shaded on the chart; null with a single price. */
+  nightHours: Pick<DayNightTariff, "nightStart" | "nightEnd"> | null;
 }
 
 const DEFAULT_WIDTH = 350;
@@ -20,6 +23,10 @@ const PLOT_TOP = 20;
 const PLOT_BOTTOM = 180;
 const KEYBOARD_STEP_HOURS = 0.25;
 const TOOLTIP_WIDTH = 92;
+const NIGHT_LABEL_Y = 34;
+// Room for "Night 22:00–06:00" and for "Night"
+const NIGHT_HOURS_LABEL_WIDTH = 104;
+const NIGHT_LABEL_WIDTH = 36;
 
 // Past this, clock times would crowd the axis and repeat, so it shows dates.
 const MAX_CLOCK_TICK_HOURS = 36;
@@ -49,6 +56,7 @@ const SocTimelineChart: React.FC<SocTimelineChartProps> = ({
   nowMs,
   usableCapacity,
   consumption,
+  nightHours,
 }) => {
   const gradientId = useId();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -125,6 +133,18 @@ const SocTimelineChart: React.FC<SocTimelineChartProps> = ({
   const startLabelBelow = startY + 19 <= PLOT_BOTTOM + 4;
   const startLabelX = clamp(startX, PLOT_LEFT + 30, plotRight - 34);
   const endLabel = `${hasDepartureTime ? "Depart" : "Ready"} ${formatClockTime(nowMs + totalHours * HOUR_MS)} · ${socAtDeparture.toFixed(0)}%`;
+
+  const nights = (
+    nightHours ? getNightPeriods(nowMs, nowMs + totalHours * HOUR_MS, nightHours) : []
+  ).map(({ startMs, endMs }) => {
+    const x = xFor((startMs - nowMs) / HOUR_MS);
+
+    return { x, width: xFor((endMs - nowMs) / HOUR_MS) - x };
+  });
+  // Only the widest night is named, below the target label when they would meet
+  const widestNight = [...nights].sort((a, b) => b.width - a.width)[0];
+  const nightLabelY =
+    Math.abs(targetY - 5 - NIGHT_LABEL_Y) < 14 ? targetY + 16 : NIGHT_LABEL_Y;
 
   const describe = (hours: number) => {
     const soc = getSocAtElapsedHours(timeline, hours);
@@ -240,6 +260,17 @@ const SocTimelineChart: React.FC<SocTimelineChartProps> = ({
               <stop offset="1" className="soc-timeline-fill-end" />
             </linearGradient>
           </defs>
+          {nights.map((night) => (
+            <rect
+              key={night.x}
+              className="soc-timeline-night"
+              data-testid="soc-timeline-night"
+              x={night.x}
+              y={PLOT_TOP}
+              width={night.width}
+              height={PLOT_BOTTOM - PLOT_TOP}
+            />
+          ))}
           <g className="soc-timeline-grid">
             {gridValues.map((value) => (
               <line key={value} x1={PLOT_LEFT} y1={yFor(value)} x2={plotRight} y2={yFor(value)} />
@@ -253,7 +284,7 @@ const SocTimelineChart: React.FC<SocTimelineChartProps> = ({
             ))}
           </g>
           <line className="soc-timeline-target" x1={PLOT_LEFT} y1={targetY} x2={plotRight} y2={targetY} />
-          <text className="soc-timeline-label" x={PLOT_LEFT + 4} y={targetY - 5}>
+          <text className="soc-timeline-label soc-timeline-label--target" x={PLOT_LEFT + 4} y={targetY - 5}>
             Target {targetSoC.toFixed(0)}%
           </text>
           {areaPath && <path d={areaPath} fill={`url(#${gradientId})`} />}
@@ -269,6 +300,18 @@ const SocTimelineChart: React.FC<SocTimelineChartProps> = ({
           {timeline.isScheduled && waitingWidth >= 60 && startLabelBelow && (
             <text className="soc-timeline-label" x={PLOT_LEFT + waitingWidth / 2} y={startY - 7} textAnchor="middle">
               Waiting
+            </text>
+          )}
+          {nightHours && widestNight && widestNight.width >= NIGHT_LABEL_WIDTH && (
+            <text
+              className="soc-timeline-label soc-timeline-label--night"
+              x={widestNight.x + widestNight.width / 2}
+              y={nightLabelY}
+              textAnchor="middle"
+            >
+              {widestNight.width >= NIGHT_HOURS_LABEL_WIDTH
+                ? `Night ${nightHours.nightStart}–${nightHours.nightEnd}`
+                : "Night"}
             </text>
           )}
           <circle className="soc-timeline-now" cx={PLOT_LEFT} cy={startY} r={4} />

@@ -1,5 +1,6 @@
 import { renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { dayAndNight, singlePrice } from "../test/tariff";
 import { useChargingResults } from "./useChargingResults";
 
 const defaultOptions = {
@@ -7,6 +8,7 @@ const defaultOptions = {
   consumption: 18,
   currencySymbol: "$",
   currentSoC: 50,
+  dayNight: singlePrice,
   pricePerKwh: "0.25",
   usableCapacity: 72,
 };
@@ -40,5 +42,22 @@ describe("useChargingResults", () => {
   it("trims the currency symbol and falls back to euros", () => {
     expect(renderResults({ currencySymbol: " £ " }).displayCurrencySymbol).toBe("£");
     expect(renderResults({ currencySymbol: "¥" }).displayCurrencySymbol).toBe("€");
+  });
+
+  it("has a cost per 100 km for each price", () => {
+    const results = renderResults({ dayNight: dayAndNight });
+
+    expect(results.costPer100Km).toBeCloseTo(4.5, 6);
+    expect(results.nightCostPer100Km).toBeCloseTo(1.62, 6);
+    expect(results.tariffProblem).toBeNull();
+    expect(renderResults().nightCostPer100Km).toBeNull();
+  });
+
+  it("has neither cost while one of the two prices is missing", () => {
+    const results = renderResults({ dayNight: dayAndNight, pricePerKwh: "" });
+
+    expect(results.costPer100Km).toBeNull();
+    expect(results.nightCostPer100Km).toBeNull();
+    expect(results.tariffProblem).toBe("No day price");
   });
 });

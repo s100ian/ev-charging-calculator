@@ -156,4 +156,25 @@ describe("App", () => {
 
     expect(screen.getByTestId("results")).toHaveTextContent("300 km");
   });
+
+  it("prices a charge by day and night, and restores the tariff", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-03-08T18:30:00"));
+    localStorage.setItem("pricePerKwh", "0.15");
+    localStorage.setItem("departureTime", "07:30");
+    const { unmount } = render(<App />);
+    expect(screen.getByTestId("results")).toHaveTextContent("€3.24");
+
+    fireEvent.click(screen.getByRole("button", { name: "Day and night" }));
+    expect(screen.getByTestId("results")).toHaveTextContent("No night price");
+    fireEvent.change(screen.getByLabelText("Night price per kWh"), { target: { value: "0.09" } });
+    expect(screen.getByTestId("results")).toHaveTextContent("€2.15");
+    expect(screen.getByTestId("cost-per-100-km")).toHaveTextContent("€2.70 day €1.62 night");
+
+    unmount();
+    render(<App />);
+    expect(screen.getByTestId("results")).toHaveTextContent("€2.15");
+    fireEvent.click(screen.getByRole("button", { name: "Single price" }));
+    expect(screen.getByTestId("results")).toHaveTextContent("€3.24");
+  });
 });

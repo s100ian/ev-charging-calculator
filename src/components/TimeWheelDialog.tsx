@@ -3,8 +3,11 @@ import { MINUTE_STEP, type PlanMessage } from "../utils/departure";
 import TimeWheel from "./TimeWheel";
 
 interface TimeWheelDialogProps {
+  title: string;
   initialTime: string;
   describeTime: (time: string) => PlanMessage;
+  /** Times that cannot be chosen; by default all can. */
+  isTimeAllowed?: (time: string) => boolean;
   onConfirm: (time: string) => void;
   onClose: () => void;
 }
@@ -16,8 +19,10 @@ const hourValues = steps(24, 1);
 const minuteValues = steps(60, MINUTE_STEP);
 
 const TimeWheelDialog: React.FC<TimeWheelDialogProps> = ({
+  title,
   initialTime,
   describeTime,
+  isTimeAllowed = () => true,
   onConfirm,
   onClose,
 }) => {
@@ -27,6 +32,7 @@ const TimeWheelDialog: React.FC<TimeWheelDialogProps> = ({
   const [minute, setMinute] = useState(initialMinute);
   const time = `${hour}:${minute}`;
   const message = describeTime(time);
+  const isAllowed = isTimeAllowed(time);
 
   useLayoutEffect(() => {
     const dialog = dialogRef.current!;
@@ -40,6 +46,9 @@ const TimeWheelDialog: React.FC<TimeWheelDialogProps> = ({
   const close = () => dialogRef.current!.close();
 
   const confirm = () => {
+    // Enter on a wheel confirms too, so a disabled button is not enough
+    if (!isAllowed) return;
+
     onConfirm(time);
     close();
   };
@@ -56,7 +65,7 @@ const TimeWheelDialog: React.FC<TimeWheelDialogProps> = ({
       }}
     >
       <div className="time-dialog-content">
-        <h3 id="time-dialog-title">Departure time</h3>
+        <h3 id="time-dialog-title">{title}</h3>
         <div className="time-dialog-value" aria-hidden="true">
           {time}
         </div>
@@ -89,6 +98,7 @@ const TimeWheelDialog: React.FC<TimeWheelDialogProps> = ({
           <button
             type="button"
             className="departure-button departure-button--active"
+            disabled={!isAllowed}
             onClick={confirm}
           >
             Done
