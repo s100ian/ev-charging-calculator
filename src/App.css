@@ -94,7 +94,8 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  margin-bottom: 2rem;
+  /* Offset half of the container's 2rem gap so the title sits close to the first section */
+  margin-bottom: -1rem;
   width: 100%;
   position: relative;
 }
@@ -1478,7 +1479,6 @@ body {
 
   .header-container {
     grid-column: 1 / -1;
-    margin-bottom: 1rem;
   }
 
   .results-section {

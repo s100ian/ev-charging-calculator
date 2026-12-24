@@ -70,6 +70,18 @@ test.describe("EV Charging Calculator", () => {
     await expect(planning.getByLabel("Target SoC (%)")).toBeVisible();
   });
 
+  for (const width of [390, 768, 1280]) {
+    test(`title sits close to the first section at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      const gap = await page.evaluate(
+        () =>
+          document.querySelector(".input-section")!.getBoundingClientRect().top -
+          document.querySelector("h1")!.getBoundingClientRect().bottom
+      );
+      expect(gap).toBeCloseTo(16, 0);
+    });
+  }
+
   test("car information collapses to one row and stays collapsed after reload", async ({ page }) => {
     const toggle = page.getByRole("button", { name: "Car Information" });
     const summary = page.getByTestId("car-info-summary");
