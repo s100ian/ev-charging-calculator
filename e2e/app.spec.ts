@@ -595,6 +595,8 @@ test.describe("EV Charging Calculator", () => {
 
       test(`night hours line up with the prices at ${width}px`, async ({ page }) => {
         await page.setViewportSize({ width, height: 844 });
+        // Devices without Inter fall back to other fonts, some of them wider
+        await page.addStyleTag({ content: ":root { font-family: Verdana, 'DejaVu Sans' }" });
         const priceInset = await page
           .getByLabel("Night price per kWh")
           .evaluate((input) => parseFloat(getComputedStyle(input).paddingLeft));

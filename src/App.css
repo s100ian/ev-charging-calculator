@@ -397,6 +397,14 @@
   box-sizing: border-box;
 }
 
+/* Leaves room for "From 22:00" in a wide fallback font, still in line with the prices */
+@media (max-width: 359px) {
+  .departure-button.night-hour-button,
+  .two-columns .text-input {
+    padding-inline: 0.6rem;
+  }
+}
+
 .departure-buttons {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
