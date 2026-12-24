@@ -7,6 +7,7 @@ interface CarInfoProps {
   setUsableCapacity: (value: number) => void;
   consumption: number;
   setConsumption: (value: number) => void;
+  totalRange: number;
   isExpanded: boolean;
   setIsExpanded: (value: boolean) => void;
 }
@@ -16,6 +17,7 @@ const CarInfo: React.FC<CarInfoProps> = ({
   setUsableCapacity,
   consumption,
   setConsumption,
+  totalRange,
   isExpanded,
   setIsExpanded,
 }) => {
@@ -70,6 +72,10 @@ const CarInfo: React.FC<CarInfoProps> = ({
         onDecrement={() => handleDecrement(setConsumption, consumption, 5)}
         onIncrement={() => handleIncrement(setConsumption, consumption, 50)}
       />
+      <p className="car-info-total-range" data-testid="total-range">
+        <span>Total range</span>
+        <strong>{totalRange.toFixed(0)} km</strong>
+      </p>
     </CollapsibleSection>
   );
 };

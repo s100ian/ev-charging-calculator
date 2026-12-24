@@ -5,7 +5,7 @@ import SocTimelineChart from "./SocTimelineChart";
 
 const NOW_MS = new Date("2026-03-08T21:40:00").getTime();
 
-const renderChart = (targetSoC: number, availableDurationHours: number, consumption = 18) => {
+const renderChart = (targetSoC: number, availableDurationHours: number | null, consumption = 18) => {
   const timeline = calculateSocTimeline({
     usableCapacity: 72,
     currentSoC: 50,
@@ -17,6 +17,7 @@ const renderChart = (targetSoC: number, availableDurationHours: number, consumpt
   const utils = render(
     <SocTimelineChart
       timeline={timeline}
+      hasDepartureTime={availableDurationHours !== null}
       nowMs={NOW_MS}
       usableCapacity={72}
       consumption={consumption}
@@ -142,11 +143,33 @@ describe("SocTimelineChart", () => {
     // 22:00 is left out here because it would touch the axis.
     [10, ["00:00", "02:00", "04:00", "06:00"]],
     [20, ["00:00", "04:00", "08:00", "12:00", "16:00"]],
+    [30, ["00:00", "06:00", "12:00", "18:00", "00:00"]],
   ])("spaces the time labels to fit a %d-hour timeline", (hours, labels) => {
     renderChart(60, hours);
 
     const shown = screen.getAllByText(/^\d{2}:00$/).map((label) => label.textContent);
     expect(shown).toEqual(labels);
+  });
+
+  it.each([
+    // The first midnight is left out here because it would touch the axis.
+    [72, ["10 Mar", "11 Mar"]],
+    [240, ["10 Mar", "12 Mar", "14 Mar", "16 Mar", "18 Mar"]],
+  ])("labels a %d-hour timeline with dates", (hours, labels) => {
+    renderChart(60, hours);
+
+    expect(screen.queryByText(/^\d{2}:00$/)).not.toBeInTheDocument();
+    expect(screen.getAllByText(/^\d+ Mar$/).map((label) => label.textContent)).toEqual(labels);
+  });
+
+  it("runs from now until the target is reached without a departure time", () => {
+    // 14.4 kWh at 2.3 kW takes 6h 15.6m
+    renderChart(70, null);
+
+    expect(screen.getByText("Ready 03:55 · 70%")).toBeInTheDocument();
+    expect(screen.getByText("until 03:55")).toBeInTheDocument();
+    expect(screen.queryByText("Waiting")).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Depart/)).not.toBeInTheDocument();
   });
 
   it("follows the width of its container, down to a minimum", () => {

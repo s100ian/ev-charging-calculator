@@ -1,9 +1,11 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 import { getSocAtElapsedHours, type SocTimeline } from "../utils/calculations";
-import { formatClockTime, HOUR_MS } from "../utils/time";
+import { formatClockTime, formatDate, HOUR_MS } from "../utils/time";
 
 interface SocTimelineChartProps {
   timeline: SocTimeline;
+  /** Without one, the timeline ends when the target is reached. */
+  hasDepartureTime: boolean;
   nowMs: number;
   usableCapacity: number;
   consumption: number;
@@ -19,13 +21,18 @@ const PLOT_BOTTOM = 180;
 const KEYBOARD_STEP_HOURS = 0.25;
 const TOOLTIP_WIDTH = 92;
 
+// Past this, clock times would crowd the axis and repeat, so it shows dates.
+const MAX_CLOCK_TICK_HOURS = 36;
+const MAX_DATE_TICKS = 5;
+
 const clamp = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, value));
 
 const getTickStepHours = (totalHours: number) => {
   if (totalHours <= 4) return 1;
   if (totalHours <= 12) return 2;
-  return 4;
+  if (totalHours <= 24) return 4;
+  return 6;
 };
 
 const getRangeKm = (usableCapacity: number, consumption: number, soc: number) => {
@@ -38,6 +45,7 @@ const getRangeKm = (usableCapacity: number, consumption: number, soc: number) =>
 
 const SocTimelineChart: React.FC<SocTimelineChartProps> = ({
   timeline,
+  hasDepartureTime,
   nowMs,
   usableCapacity,
   consumption,
@@ -80,7 +88,10 @@ const SocTimelineChart: React.FC<SocTimelineChartProps> = ({
     gridValues.push(value);
   }
 
-  const tickStep = getTickStepHours(totalHours);
+  const showsDates = totalHours > MAX_CLOCK_TICK_HOURS;
+  const tickStep = showsDates ? 24 : getTickStepHours(totalHours);
+  const daysPerTick = Math.ceil(totalHours / 24 / MAX_DATE_TICKS);
+  let midnights = 0;
   const ticks: { x: number; label: string }[] = [];
   const firstHourMs = Math.ceil(nowMs / HOUR_MS) * HOUR_MS;
   for (let tickMs = firstHourMs; tickMs < nowMs + totalHours * HOUR_MS; tickMs += HOUR_MS) {
@@ -89,7 +100,11 @@ const SocTimelineChart: React.FC<SocTimelineChartProps> = ({
     const x = xFor(elapsedHours);
 
     if (tickDate.getMinutes() === 0 && tickDate.getHours() % tickStep === 0 && x - PLOT_LEFT >= 12) {
-      ticks.push({ x, label: formatClockTime(tickMs) });
+      if (!showsDates) {
+        ticks.push({ x, label: formatClockTime(tickMs) });
+      } else if (midnights++ % daysPerTick === 0) {
+        ticks.push({ x, label: formatDate(tickMs) });
+      }
     }
   }
 
@@ -109,7 +124,7 @@ const SocTimelineChart: React.FC<SocTimelineChartProps> = ({
   const waitingWidth = startX - PLOT_LEFT;
   const startLabelBelow = startY + 19 <= PLOT_BOTTOM + 4;
   const startLabelX = clamp(startX, PLOT_LEFT + 30, plotRight - 34);
-  const departureLabel = `Depart ${formatClockTime(nowMs + totalHours * HOUR_MS)} · ${socAtDeparture.toFixed(0)}%`;
+  const endLabel = `${hasDepartureTime ? "Depart" : "Ready"} ${formatClockTime(nowMs + totalHours * HOUR_MS)} · ${socAtDeparture.toFixed(0)}%`;
 
   const describe = (hours: number) => {
     const soc = getSocAtElapsedHours(timeline, hours);
@@ -278,7 +293,7 @@ const SocTimelineChart: React.FC<SocTimelineChartProps> = ({
             r={4.5}
           />
           <text className="soc-timeline-label soc-timeline-label--strong" x={endX} y={10} textAnchor="end">
-            {departureLabel}
+            {endLabel}
           </text>
           <g className="soc-timeline-label" textAnchor="middle">
             {ticks.map((tick) => (

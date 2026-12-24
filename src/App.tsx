@@ -4,7 +4,6 @@ import CostResults from "./components/CostResults";
 import "./App.css";
 import CarInfo from "./components/CarInfo";
 import ChargingDetails from "./components/ChargingDetails";
-import PlanningResults from "./components/PlanningResults";
 import ResultsDisplay from "./components/ResultsDisplay";
 import { ThemeProvider } from "./context/ThemeContext";
 import { useChargePlan } from "./hooks/useChargePlan";
@@ -57,13 +56,16 @@ function AppContent() {
   );
   const {
     chargePlan,
+    hasDepartureTime,
     nowMs,
     planningSummary,
     rangeAddedKm,
     rangeAtTargetKm,
+    readyAtDay,
     readyAtLabel,
     slowPhaseHours,
     socTimeline,
+    startChargingDay,
     startChargingLabel,
     targetCost,
   } =
@@ -78,7 +80,6 @@ function AppContent() {
     });
 
   const {
-    chargingPower,
     chargingSpeedKm,
     chargingSpeedPercent,
     costPer100Km,
@@ -135,6 +136,7 @@ function AppContent() {
         setUsableCapacity={setUsableCapacity}
         consumption={consumption}
         setConsumption={setConsumption}
+        totalRange={totalRange}
         isExpanded={isCarInfoExpanded}
         setIsExpanded={setIsCarInfoExpanded}
       />
@@ -159,27 +161,20 @@ function AppContent() {
       <ResultsDisplay
         currentSoC={currentSoC}
         currentRange={currentRange}
-        chargingPower={chargingPower}
         chargingSpeedPercent={chargingSpeedPercent}
         chargingSpeedKm={chargingSpeedKm}
-        totalRange={totalRange} // Pass totalRange prop
-      />
-      <PlanningResults
-        batteryEnergyToTargetKwh={chargePlan.batteryEnergyToTargetKwh}
-        wallEnergyToTargetKwh={chargePlan.wallEnergyToTargetKwh}
+        energyToTargetKwh={chargePlan.batteryEnergyToTargetKwh}
         timeToTargetHours={chargePlan.timeToTargetHours}
         slowPhaseHours={slowPhaseHours}
+        startChargingDay={startChargingDay}
+        startChargingLabel={startChargingLabel}
+        readyAtDay={readyAtDay}
         readyAtLabel={readyAtLabel}
         rangeAtTargetKm={rangeAtTargetKm}
         rangeAddedKm={rangeAddedKm}
         planningSummary={planningSummary}
-        isTargetReachable={chargePlan.isTargetReachable}
-        departureTime={departureTime}
-        isReachableByDeparture={chargePlan.isReachableByDeparture}
-        socAtDeparturePercent={chargePlan.socAtDeparturePercent}
-        socShortfallPercent={chargePlan.socShortfallPercent}
         socTimeline={socTimeline}
-        startChargingLabel={startChargingLabel}
+        hasDepartureTime={hasDepartureTime}
         nowMs={nowMs}
         usableCapacity={usableCapacity}
         consumption={consumption}

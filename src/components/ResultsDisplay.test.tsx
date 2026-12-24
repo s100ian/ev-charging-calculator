@@ -1,15 +1,37 @@
 import { render, screen } from "@testing-library/react";
 import { describe, it, expect } from "vitest";
+import { calculateSocTimeline } from "../utils/calculations";
 import ResultsDisplay from "./ResultsDisplay";
 
 const defaultProps = {
   currentSoC: 85,
   currentRange: 272,
-  chargingPower: 7.36,
   chargingSpeedPercent: 12.5,
   chargingSpeedKm: 45.3,
-  totalRange: 320,
+  energyToTargetKwh: 21.6,
+  timeToTargetHours: 2.5,
+  slowPhaseHours: 0,
+  startChargingDay: null,
+  startChargingLabel: "Now",
+  readyAtDay: null,
+  readyAtLabel: "18:40",
+  rangeAtTargetKm: 320,
+  rangeAddedKm: 48,
+  planningSummary: { text: "Charging starts now and reaches 100% at 18:40.", isWarning: false },
+  socTimeline: calculateSocTimeline({
+    usableCapacity: 72,
+    currentSoC: 50,
+    targetSoC: 80,
+    chargingPowerKw: 7.4,
+    availableDurationHours: null,
+  }),
+  hasDepartureTime: false,
+  nowMs: new Date("2026-03-08T16:10:00").getTime(),
+  usableCapacity: 72,
+  consumption: 18,
 };
+
+const tileValue = (label: string) => screen.getByText(label).nextElementSibling;
 
 describe("ResultsDisplay", () => {
   it("renders current range", () => {
@@ -17,14 +39,74 @@ describe("ResultsDisplay", () => {
     expect(screen.getByText("272 km")).toBeInTheDocument();
   });
 
-  it("renders charging power", () => {
+  it("renders the plan tiles", () => {
     render(<ResultsDisplay {...defaultProps} />);
-    expect(screen.getByText("7.36 kW")).toBeInTheDocument();
+    expect(tileValue("Start charging")).toHaveTextContent("Now");
+    expect(tileValue("Ready at")).toHaveTextContent("18:40");
+    expect(tileValue("Time to target")).toHaveTextContent("2h 30m");
+    expect(tileValue("Energy needed")).toHaveTextContent("21.6 kWh");
   });
 
-  it("renders total range", () => {
+  it("shows the day under times that are not today", () => {
+    render(
+      <ResultsDisplay
+        {...defaultProps}
+        startChargingDay="Tomorrow"
+        startChargingLabel="22:00"
+        readyAtDay="26 Dec"
+      />
+    );
+    const detail = (label: string) =>
+      screen.getByText(label).closest(".result-tile")?.querySelector(".result-detail");
+    expect(detail("Start charging")).toHaveTextContent("Tomorrow");
+    expect(detail("Ready at")).toHaveTextContent("26 Dec");
+  });
+
+  it("shows the range added as a detail of the range at target", () => {
     render(<ResultsDisplay {...defaultProps} />);
-    expect(screen.getByText("320 km")).toBeInTheDocument();
+    const tile = screen.getByText("Range at target").closest(".result-tile");
+    expect(tile?.querySelector(".result-value")).toHaveTextContent("320 km");
+    expect(tile?.querySelector(".result-detail")).toHaveTextContent("+48 km");
+  });
+
+  it("shows the summary and the timeline", () => {
+    render(<ResultsDisplay {...defaultProps} />);
+    expect(screen.getByText(defaultProps.planningSummary.text)).toHaveClass(
+      "planning-summary--success"
+    );
+    expect(screen.getByTestId("soc-timeline")).toBeInTheDocument();
+  });
+
+  it("shows a warning and placeholders when there is no plan", () => {
+    render(
+      <ResultsDisplay
+        {...defaultProps}
+        timeToTargetHours={Infinity}
+        slowPhaseHours={Infinity}
+        startChargingLabel={null}
+        readyAtLabel={null}
+        rangeAtTargetKm={null}
+        rangeAddedKm={null}
+        planningSummary={{ text: "Set a charging power.", isWarning: true }}
+        socTimeline={null}
+      />
+    );
+    expect(screen.getByText("Set a charging power.")).toHaveClass("planning-summary--warning");
+    expect(screen.queryByTestId("soc-timeline")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("slow-phase-note")).not.toBeInTheDocument();
+    ["Start charging", "Ready at", "Time to target", "Range at target"].forEach((label) => {
+      expect(tileValue(label)).toHaveTextContent("—");
+    });
+  });
+
+  it.each([
+    [0, "0m"],
+    [0.75, "45m"],
+    [3, "3h"],
+    [1.999, "2h"],
+  ])("formats a duration of %d hours as %s", (timeToTargetHours, text) => {
+    render(<ResultsDisplay {...defaultProps} timeToTargetHours={timeToTargetHours} />);
+    expect(tileValue("Time to target")).toHaveTextContent(text);
   });
 
   it("renders charging speed as one tile, with km/h as a detail of %/h", () => {
@@ -36,8 +118,8 @@ describe("ResultsDisplay", () => {
 
   it("adds no detail to tiles without one", () => {
     const { container } = render(<ResultsDisplay {...defaultProps} />);
-    expect(container.querySelectorAll(".result-tile")).toHaveLength(4);
-    expect(container.querySelectorAll(".result-detail")).toHaveLength(2);
+    expect(container.querySelectorAll(".result-tile")).toHaveLength(7);
+    expect(container.querySelectorAll(".result-detail")).toHaveLength(3);
   });
 
   it("sets battery level width based on SoC", () => {
@@ -118,11 +200,6 @@ describe("ResultsDisplay", () => {
     const batteryLevel = container.querySelector(".battery-level");
     expect(batteryLevel).toHaveStyle({ width: "100%" });
     expect(batteryLevel).toHaveStyle({ backgroundColor: "#4dff4d" });
-  });
-
-  it("formats charging power with 2 decimal places", () => {
-    render(<ResultsDisplay {...defaultProps} chargingPower={2.3} />);
-    expect(screen.getByText("2.30 kW")).toBeInTheDocument();
   });
 
   it("formats charging speed percent with 1 decimal place", () => {

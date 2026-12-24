@@ -7,6 +7,7 @@ const defaultProps = {
   setUsableCapacity: vi.fn(),
   consumption: 18,
   setConsumption: vi.fn(),
+  totalRange: 400,
   isExpanded: true,
   setIsExpanded: vi.fn(),
 };
@@ -29,6 +30,11 @@ describe("CarInfo", () => {
   it("displays current consumption value", () => {
     render(<CarInfo {...defaultProps} />);
     expect(screen.getByTestId("consumption-group")).toHaveTextContent("18");
+  });
+
+  it("shows the total range, rounded to a whole km", () => {
+    render(<CarInfo {...defaultProps} totalRange={405.6} />);
+    expect(screen.getByTestId("total-range")).toHaveTextContent("Total range406 km");
   });
 
   it("shows the fields and no summary when expanded", () => {
