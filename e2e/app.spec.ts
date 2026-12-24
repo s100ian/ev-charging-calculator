@@ -111,7 +111,7 @@ test.describe("EV Charging Calculator", () => {
           document.querySelector(".input-section")!.getBoundingClientRect().top -
           document.querySelector("h1")!.getBoundingClientRect().bottom
       );
-      expect(gap).toBeCloseTo(16, 0);
+      expect(gap).toBeCloseTo(24, 0);
     });
   }
 

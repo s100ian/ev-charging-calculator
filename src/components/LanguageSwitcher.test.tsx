@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LanguageProvider } from "../context/LanguageContext";
 import LanguageSwitcher from "./LanguageSwitcher";
@@ -14,11 +14,6 @@ const renderSwitcher = (...languages: string[]) => {
   );
 };
 
-const openMenu = () => {
-  fireEvent.click(screen.getByRole("button", { name: /^(БГ|EN)\./ }));
-  return within(screen.getByRole("group"));
-};
-
 describe("LanguageSwitcher", () => {
   beforeEach(() => {
     vi.spyOn(navigator, "languages", "get").mockImplementation(() => browserLanguages);
@@ -29,74 +24,41 @@ describe("LanguageSwitcher", () => {
     vi.restoreAllMocks();
   });
 
-  it("starts in the browser's language", () => {
+  it("starts in the browser's language and offers the other one", () => {
     renderSwitcher("bg-BG", "en");
 
-    expect(screen.getByRole("button")).toHaveTextContent("БГ");
     expect(document.documentElement.lang).toBe("bg");
     expect(document.title).toBe("Калкулатор за зареждане");
-    const menu = openMenu();
-    expect(menu.getByRole("button", { pressed: true })).toHaveTextContent("Български");
-    expect(menu.getByRole("button", { pressed: true })).toHaveFocus();
+    const button = screen.getByRole("button", { name: "EN. Switch to English" });
+    expect(button).toHaveTextContent("EN");
+    expect(button).toHaveAttribute("lang", "en");
+    expect(localStorage.getItem("language")).toBeNull();
   });
 
   it("falls back to English", () => {
     renderSwitcher("de-DE");
 
     expect(document.documentElement.lang).toBe("en");
-    expect(openMenu().getByRole("button", { pressed: true })).toHaveTextContent("English");
+    expect(screen.getByRole("button")).toHaveTextContent("БГ");
   });
 
-  it("offers only the languages, switches at once and remembers the choice", () => {
+  it("switches there and back at once, and remembers the choice", () => {
     renderSwitcher("en-US");
-    const menu = openMenu();
 
-    expect(menu.getAllByRole("button").map((button) => button.textContent)).toEqual([
-      "Български",
-      "English",
-    ]);
-    fireEvent.click(menu.getByRole("button", { name: "Български" }));
-    expect(screen.queryByRole("group")).not.toBeInTheDocument();
-    expect(screen.getByRole("button")).toHaveFocus();
+    fireEvent.click(screen.getByRole("button", { name: "БГ. Превключи на български" }));
     expect(document.documentElement.lang).toBe("bg");
     expect(localStorage.getItem("language")).toBe("bg");
+
+    fireEvent.click(screen.getByRole("button", { name: "EN. Switch to English" }));
+    expect(document.documentElement.lang).toBe("en");
+    expect(localStorage.getItem("language")).toBe("en");
   });
 
   it("works in English without a provider", () => {
     render(<LanguageSwitcher />);
 
-    fireEvent.click(openMenu().getByRole("button", { name: "Български" }));
-    expect(screen.getByRole("button")).toHaveTextContent("EN");
-  });
-
-  it.each<[string, () => void]>([
-    ["Escape", () => fireEvent.keyDown(document.activeElement!, { key: "Escape" })],
-    ["a tap outside", () => fireEvent.click(screen.getByTestId("language-backdrop"))],
-    ["the button", () => fireEvent.click(screen.getByRole("button", { expanded: true }))],
-  ])("closes without a change with %s", (_, close) => {
-    renderSwitcher("en-US");
-    openMenu();
-
-    fireEvent.keyDown(document.activeElement!, { key: "a" });
-    expect(screen.getByRole("group", { name: "Language" })).toBeInTheDocument();
-    close();
-
-    expect(screen.queryByRole("group")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { expanded: false })).toBeInTheDocument();
-    expect(localStorage.getItem("language")).toBeNull();
-  });
-
-  it("closes when the focus moves on to the page, but not within the menu", () => {
-    renderSwitcher("en-US");
-    const menu = openMenu();
-    const selected = menu.getByRole("button", { pressed: true });
-
-    fireEvent.blur(selected, { relatedTarget: menu.getByRole("button", { pressed: false }) });
-    fireEvent.blur(selected);
-    expect(screen.getByRole("group")).toBeInTheDocument();
-
-    fireEvent.blur(selected, { relatedTarget: document.body });
-    expect(screen.queryByRole("group")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button"));
+    expect(screen.getByRole("button")).toHaveTextContent("БГ");
   });
 
   it("follows a change of the browser's language only until the user picks one", () => {
@@ -110,7 +72,8 @@ describe("LanguageSwitcher", () => {
     changeBrowserLanguage("bg");
     expect(document.documentElement.lang).toBe("bg");
 
-    fireEvent.click(openMenu().getByRole("button", { name: "Български" }));
+    fireEvent.click(screen.getByRole("button"));
+    fireEvent.click(screen.getByRole("button"));
     changeBrowserLanguage("en");
     expect(document.documentElement.lang).toBe("bg");
   });

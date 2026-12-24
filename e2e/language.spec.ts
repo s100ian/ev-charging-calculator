@@ -1,13 +1,6 @@
 import { test, expect, type Page } from "./test";
 
 const languageButton = (page: Page) => page.locator(".language-button");
-const languageMenu = (page: Page) => page.locator(".language-menu");
-const chooseLanguage = async (page: Page, name: string) => {
-  await languageButton(page).click();
-  await languageMenu(page).getByRole("button", { name }).click();
-  await expect(languageMenu(page)).toBeHidden();
-  await expect(languageButton(page)).toBeFocused();
-};
 
 test.describe("in a Bulgarian browser", () => {
   test.use({ locale: "bg-BG", viewport: { width: 390, height: 844 } });
@@ -29,14 +22,16 @@ test.describe("in a Bulgarian browser", () => {
       const text = await page.locator("#root").evaluate((root) =>
         [
           (root as HTMLElement).innerText,
-          ...[...root.querySelectorAll("[aria-label], [aria-valuetext]")].flatMap((element) => [
+          ...[
+            ...root.querySelectorAll("[aria-label]:not(.language-button), [aria-valuetext]"),
+          ].flatMap((element) => [
             element.getAttribute("aria-label") ?? "",
             element.getAttribute("aria-valuetext") ?? "",
           ]),
         ].join("\n")
       );
-      // Units and the name of the English language are the same in Bulgarian
-      expect(text.replace(/kWh|kW|km|English/g, "").match(/[A-Za-z]{2,}/g)).toBeNull();
+      // Units are the same in Bulgarian, and EN is the button that switches to English
+      expect(text.replace(/kWh|kW|km|\bEN\b/g, "").match(/[A-Za-z]{2,}/g)).toBeNull();
     };
 
     await expectNoEnglish();
@@ -64,35 +59,20 @@ test.describe("in a Bulgarian browser", () => {
   test("keeps the chosen language and the inputs after a reload", async ({ page }) => {
     await page.goto("/");
     await page.getByTestId("current-soc-slider").fill("30");
-    await chooseLanguage(page, "English");
+    await expect(languageButton(page)).toHaveText("EN");
+    await languageButton(page).click();
 
     await expect(page.locator("h1")).toHaveText("EV Charging Calculator");
+    await expect(languageButton(page)).toHaveText("БГ");
     await expect(page.getByTestId("current-soc-slider")).toHaveValue("30");
     await page.reload();
     await expect(page.locator("h1")).toHaveText("EV Charging Calculator");
     await expect(page.getByTestId("current-soc-slider")).toHaveValue("30");
-  });
 
-  test("the menu stays under its button, and a tap outside only closes it", async ({ page }) => {
-    await page.goto("/");
-    await languageButton(page).click();
-    const button = (await languageButton(page).boundingBox())!;
-    const menu = (await languageMenu(page).boundingBox())!;
-    expect(menu.y).toBeCloseTo(button.y + button.height + 6, 0);
-    expect(menu.x + menu.width).toBeCloseTo(button.x + button.width, 0);
-    expect(menu.x).toBeGreaterThanOrEqual(0);
-
-    const slider = page.getByTestId("usable-capacity-slider");
-    const value = await slider.inputValue();
-    const box = (await slider.boundingBox())!;
-    await page.mouse.click(box.x + 5, box.y + box.height / 2);
-    await expect(languageMenu(page)).toBeHidden();
-    await expect(slider).toHaveValue(value);
-
-    await languageButton(page).click();
-    await page.keyboard.press("Tab");
-    await page.keyboard.press("Tab");
-    await expect(languageMenu(page)).toBeHidden();
+    // And back, with the keyboard
+    await languageButton(page).focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("h1")).toHaveText("Калкулатор за зареждане");
   });
 
   // Devices without Inter fall back to other fonts, some of them wider
@@ -137,11 +117,6 @@ test.describe("in a browser with another language", () => {
     await expect(page.locator("h1")).toHaveText("EV Charging Calculator");
 
     await languageButton(page).click();
-    await expect(
-      languageMenu(page).getByRole("button", { pressed: true })
-    ).toHaveText("English");
-    await page.keyboard.press("Escape");
-    await chooseLanguage(page, "Български");
     await expect(page.locator("h1")).toHaveText("Калкулатор за зареждане");
   });
 });

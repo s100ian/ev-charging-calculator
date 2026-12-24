@@ -77,7 +77,7 @@ docs/ideas/           # Feature proposals, one file per idea
 - The charging model lives in `src/utils/calculations.ts` as pure functions; test new math there directly
 - Inputs persist to localStorage on change and restore on mount via `src/utils/storage.ts`. Guard localStorage access with try/catch, since it can throw. Legacy `volts`/`amps` values are still read as a fallback for `chargingPowerKw`.
 - Theme follows the device (`prefers-color-scheme`, live) via React Context, setting `data-theme` on `<html>` for CSS variable switching; there is no manual toggle
-- The language follows the browser (`navigator.languages`, first of Bulgarian or English, otherwise English) until the user picks one, which is stored as `language`. Components read texts through `useLanguage()`; pure functions take the messages as a parameter. Put every text and number format in `src/i18n/en.ts` and `bg.ts`, never in a component, and never use a displayed text as a key
+- The language follows the browser (`navigator.languages`, first of Bulgarian or English, otherwise English) until the user switches it, which is stored as `language`. The globe button switches directly and names the other language; a menu was dropped because there are only two. Components read texts through `useLanguage()`; pure functions take the messages as a parameter. Put every text and number format in `src/i18n/en.ts` and `bg.ts`, never in a component, and never use a displayed text as a key
 - Charging calculation models two phases: normal charging up to 99% SoC, then trickle charging at `min(normal power, 1.15 kW)`
 
 ## Working Agreements
