@@ -1,8 +1,10 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { describe, it, expect } from "vitest";
 import { calculateSocTimeline } from "../utils/calculations";
 import { dayAndNight } from "../test/tariff";
 import ResultsDisplay from "./ResultsDisplay";
+import { t } from "../test/language";
+import { render } from "../test/render";
 
 const defaultProps = {
   currentSoC: 85,
@@ -18,7 +20,7 @@ const defaultProps = {
   timeToTargetHours: 2.5,
   slowPhaseHours: 0,
   startChargingDay: null,
-  startChargingLabel: "Now",
+  startChargingLabel: t.now,
   readyAtDay: null,
   readyAtLabel: "18:40",
   rangeAtTargetKm: 320,
@@ -47,21 +49,21 @@ describe("ResultsDisplay", () => {
 
   it("renders the plan tiles", () => {
     render(<ResultsDisplay {...defaultProps} />);
-    expect(tileValue("Start charging")).toHaveTextContent("Now");
-    expect(tileValue("Ready at")).toHaveTextContent("18:40");
-    expect(tileValue("Time to target")).toHaveTextContent("2h 30m");
-    expect(tileValue("Energy needed")).toHaveTextContent("21.6 kWh");
+    expect(tileValue(t.startCharging)).toHaveTextContent(t.now);
+    expect(tileValue(t.readyAt)).toHaveTextContent("18:40");
+    expect(tileValue(t.timeToTarget)).toHaveTextContent(t.duration(2, 30));
+    expect(tileValue(t.energyNeeded)).toHaveTextContent(`${t.decimal("21.6")} kWh`);
   });
 
   it("shows the cost to target, or that no tariff is set", () => {
     const { rerender } = render(<ResultsDisplay {...defaultProps} />);
-    const tile = screen.getByText("Cost to target").closest(".result-tile");
-    expect(tile?.querySelector(".result-value")).toHaveTextContent("£7.20");
+    const tile = screen.getByText(t.costToTarget).closest(".result-tile");
+    expect(tile?.querySelector(".result-value")).toHaveTextContent(t.money("7.20", "£"));
     expect(tile?.querySelector(".result-detail")).not.toBeInTheDocument();
 
     rerender(<ResultsDisplay {...defaultProps} targetCost={null} costProblem="noTariff" />);
     expect(tile?.querySelector(".result-value")).toHaveTextContent("—");
-    expect(tile?.querySelector(".result-detail")).toHaveTextContent("No tariff set");
+    expect(tile?.querySelector(".result-detail")).toHaveTextContent(t.costProblems.noTariff);
   });
 
   it("splits the cost by tariff only when there are two prices", () => {
@@ -87,11 +89,19 @@ describe("ResultsDisplay", () => {
       />
     );
     expect(screen.getByTestId("soc-timeline-night")).toBeInTheDocument();
-    expect(screen.getByText("avg £0.100/kWh")).toBeInTheDocument();
-    expect(screen.getByRole("row", { name: "Night 18.2 kWh £1.63" })).toBeInTheDocument();
-    expect(screen.getByRole("row", { name: "Day 3.4 kWh £0.52" })).toBeInTheDocument();
-    expect(screen.getByRole("row", { name: "Total 21.6 kWh £2.15" })).toBeInTheDocument();
-    expect(screen.queryByText(/does not use the night price/)).not.toBeInTheDocument();
+    expect(screen.getByText(t.averagePrice(t.money("0.100", "£")))).toBeInTheDocument();
+    const rows = screen
+      .getAllByRole("row")
+      .map((row) =>
+        [...(row as HTMLTableRowElement).cells]
+          .map((cell) => cell.textContent)
+          .join(" ")
+          .replace(/\u00a0/g, " ")
+      );
+    expect(rows).toContain(`${t.night} ${t.decimal("18.2")} kWh ${t.money("1.63", "£")}`);
+    expect(rows).toContain(`${t.day} ${t.decimal("3.4")} kWh ${t.money("0.52", "£")}`);
+    expect(rows).toContain(`${t.total} ${t.decimal("21.6")} kWh ${t.money("2.15", "£")}`);
+    expect(screen.queryByText(t.nightNotUsed)).not.toBeInTheDocument();
   });
 
   it("says when the charge does not use the night price", () => {
@@ -109,27 +119,27 @@ describe("ResultsDisplay", () => {
         }}
       />
     );
-    expect(screen.getByText("This charge does not use the night price.")).toBeInTheDocument();
+    expect(screen.getByText(t.nightNotUsed)).toBeInTheDocument();
   });
 
   it("shows the day under times that are not today", () => {
     render(
       <ResultsDisplay
         {...defaultProps}
-        startChargingDay="Tomorrow"
+        startChargingDay={t.dayLabel("tomorrow")}
         startChargingLabel="22:00"
         readyAtDay="26 Dec"
       />
     );
     const detail = (label: string) =>
       screen.getByText(label).closest(".result-tile")?.querySelector(".result-detail");
-    expect(detail("Start charging")).toHaveTextContent("Tomorrow");
-    expect(detail("Ready at")).toHaveTextContent("26 Dec");
+    expect(detail(t.startCharging)).toHaveTextContent(t.dayLabel("tomorrow")!);
+    expect(detail(t.readyAt)).toHaveTextContent("26 Dec");
   });
 
   it("shows the range added as a detail of the range at target", () => {
     render(<ResultsDisplay {...defaultProps} />);
-    const tile = screen.getByText("Range at target").closest(".result-tile");
+    const tile = screen.getByText(t.rangeAtTarget).closest(".result-tile");
     expect(tile?.querySelector(".result-value")).toHaveTextContent("320 km");
     expect(tile?.querySelector(".result-detail")).toHaveTextContent("+48 km");
   });
@@ -159,26 +169,26 @@ describe("ResultsDisplay", () => {
     expect(screen.getByText("Set a charging power.")).toHaveClass("planning-summary--warning");
     expect(screen.queryByTestId("soc-timeline")).not.toBeInTheDocument();
     expect(screen.queryByTestId("slow-phase-note")).not.toBeInTheDocument();
-    ["Start charging", "Ready at", "Time to target", "Range at target"].forEach((label) => {
+    [t.startCharging, t.readyAt, t.timeToTarget, t.rangeAtTarget].forEach((label) => {
       expect(tileValue(label)).toHaveTextContent("—");
     });
   });
 
   it.each([
-    [0, "0m"],
-    [0.75, "45m"],
-    [3, "3h"],
-    [1.999, "2h"],
+    [0, t.duration(0, 0)],
+    [0.75, t.duration(0, 45)],
+    [3, t.duration(3, 0)],
+    [1.999, t.duration(2, 0)],
   ])("formats a duration of %d hours as %s", (timeToTargetHours, text) => {
     render(<ResultsDisplay {...defaultProps} timeToTargetHours={timeToTargetHours} />);
-    expect(tileValue("Time to target")).toHaveTextContent(text);
+    expect(tileValue(t.timeToTarget)).toHaveTextContent(text);
   });
 
   it("renders charging speed as one tile, with km/h as a detail of %/h", () => {
     render(<ResultsDisplay {...defaultProps} />);
-    const tile = screen.getByText("Charging speed").closest(".result-tile");
-    expect(tile?.querySelector(".result-value")).toHaveTextContent("12.5 %/h");
-    expect(tile?.querySelector(".result-detail")).toHaveTextContent("45.3 km/h");
+    const tile = screen.getByText(t.chargingSpeed).closest(".result-tile");
+    expect(tile?.querySelector(".result-value")).toHaveTextContent(`${t.decimal("12.5")} %/h`);
+    expect(tile?.querySelector(".result-detail")).toHaveTextContent(`${t.decimal("45.3")} km/h`);
   });
 
   it("adds no detail to tiles without one", () => {
@@ -269,6 +279,6 @@ describe("ResultsDisplay", () => {
 
   it("formats charging speed percent with 1 decimal place", () => {
     render(<ResultsDisplay {...defaultProps} chargingSpeedPercent={3.0} />);
-    expect(screen.getByText("3.0 %/h")).toBeInTheDocument();
+    expect(screen.getByText(`${t.decimal("3.0")} %/h`)).toBeInTheDocument();
   });
 });

@@ -11,6 +11,7 @@ A simple web application to calculate electric vehicle charging metrics based on
 - **Calculated Results:** Shows when to start charging and when the car is ready, with a chart of the SoC over time, plus charging time, speed, range, energy, and cost.
 - **Responsive Design:** Primarily designed for mobile use.
 - **Persistent State:** Input values are saved in the browser's local storage.
+- **Bulgarian and English**: follows the browser's language until you pick one with the globe button
 
 ## Technologies Used
 

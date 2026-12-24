@@ -94,6 +94,7 @@ describe("describeDeparture", () => {
   ])("describes %j when charging takes %d hours", (time, hours, text, isWarning) => {
     expect(describeDeparture(time, now, hours, 80, en)).toEqual({ text, isWarning });
   });
+
   it.each([
     ["07:00", 9.39, "Тръгвате утре в 07:00."],
     ["23:00", 1, "Тръгвате днес в 23:00."],

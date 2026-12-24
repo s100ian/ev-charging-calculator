@@ -119,6 +119,7 @@
 }
 
 .language-switcher {
+  position: relative;
   flex: none;
   /* Keeps the button from being taller than a one-line title */
   margin-block: -0.5rem;
@@ -165,41 +166,61 @@
 .language-button:focus-visible,
 .language-option:focus-visible {
   outline: 2px solid var(--accent-color);
+}
+
+.language-button:focus-visible {
   outline-offset: 2px;
 }
 
-.language-switcher .time-dialog {
-  text-align: left;
+.language-option:focus-visible {
+  outline-offset: -2px;
 }
 
-.language-options {
+.language-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+}
+
+.language-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 11;
   display: grid;
-  gap: 0.375rem;
-  margin: 1rem 0;
+  width: max-content;
+  min-width: 192px;
+  padding: 0.375rem;
+  border-radius: 14px;
+  background: var(--section-bg);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--text-color) 12%, transparent),
+    0 12px 32px rgba(0, 0, 0, 0.3);
 }
 
 .language-option {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
-  min-height: 52px;
-  padding: 0.5rem 1rem;
+  gap: 1rem;
+  min-height: 48px;
+  padding: 0.4rem 0.75rem;
   border: none;
-  border-radius: 11px;
-  background: var(--input-bg);
+  border-radius: 9px;
+  background: none;
   color: var(--text-color);
   font-weight: 600;
   text-align: left;
 }
 
-.language-option--active {
-  background: var(--selected-bg);
-  color: var(--selected-text);
+.language-option svg {
+  color: var(--accent-color);
 }
 
-.language-close {
-  width: 100%;
+@media (hover: hover) {
+  .language-option:hover {
+    background: var(--input-bg);
+  }
 }
 
 /* Section styles */

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
+import { dayPriceLabel, nightPriceLabel, t } from "./test/language";
 
 const setSlider = (testId: string, value: string) =>
   fireEvent.change(screen.getByTestId(testId), { target: { value } });
@@ -31,10 +32,10 @@ describe("App", () => {
     expect(screen.getByTestId("target-soc-slider")).toHaveValue("80");
     expect(screen.getByTestId("charging-power-slider")).toHaveValue("2.3");
     expect(screen.getByTestId("results")).toHaveTextContent("200 km");
-    expect(screen.getByTestId("results")).toHaveTextContent("9h 23m");
-    expect(screen.getByLabelText("Day price per kWh")).toHaveValue("0.15458");
-    expect(screen.getByLabelText("Night price per kWh")).toHaveValue("0.09226");
-    expect(screen.getByTestId("cost-per-100-km")).toHaveTextContent("€2.78 day €1.66 night");
+    expect(screen.getByTestId("results")).toHaveTextContent(t.duration(9, 23));
+    expect(screen.getByLabelText(dayPriceLabel)).toHaveValue(t.decimal("0.15458"));
+    expect(screen.getByLabelText(nightPriceLabel)).toHaveValue(t.decimal("0.09226"));
+    expect(screen.getByTestId("cost-per-100-km")).toHaveTextContent(`${t.dayPrice(t.money("2.78", "€"))} ${t.nightPrice(t.money("1.66", "€"))}`);
     expect(screen.getByText(/^v\d+\.\d+\.\d+/)).toBeInTheDocument();
   });
 
@@ -50,8 +51,8 @@ describe("App", () => {
     expect(screen.getByTestId("target-soc-slider")).toHaveValue("90");
     expect(screen.getByTestId("results")).toHaveTextContent("120 km");
     // 50% of 60 kWh at £0.50
-    expect(screen.getByTestId("results")).toHaveTextContent("£15.00");
-    expect(screen.getByTestId("cost-per-100-km")).toHaveTextContent("£10.00");
+    expect(screen.getByTestId("results")).toHaveTextContent(t.money("15.00", "£"));
+    expect(screen.getByTestId("cost-per-100-km")).toHaveTextContent(t.money("10.00", "£"));
   });
 
   it.each([
@@ -78,13 +79,13 @@ describe("App", () => {
   it("updates every result section and saves when an input changes", () => {
     localStorage.setItem("pricePerKwh", "0.25");
     render(<App />);
-    expect(screen.getByTestId("results")).toHaveTextContent("€5.40");
+    expect(screen.getByTestId("results")).toHaveTextContent(t.money("5.40", "€"));
 
     setSlider("current-soc-slider", "70");
 
     expect(screen.getByTestId("results")).toHaveTextContent("280 km");
-    expect(screen.getByTestId("results")).toHaveTextContent("7.2 kWh");
-    expect(screen.getByTestId("results")).toHaveTextContent("€1.80");
+    expect(screen.getByTestId("results")).toHaveTextContent(`${t.decimal("7.2")} kWh`);
+    expect(screen.getByTestId("results")).toHaveTextContent(t.money("1.80", "€"));
     expect(localStorage.getItem("currentSoC")).toBe("70");
   });
 
@@ -103,18 +104,18 @@ describe("App", () => {
     vi.useFakeTimers({ now: new Date("2026-03-08T12:00:00"), toFake: ["Date"] });
     render(<App />);
     const results = within(screen.getByTestId("results"));
-    expect(results.getByText("Charging starts now and reaches 80% at 21:23.")).toBeInTheDocument();
-    expect(results.getByText("Ready 21:23 · 80%")).toBeInTheDocument();
+    expect(results.getByText(t.planStartsNow("80%", "today", "21:23"))).toBeInTheDocument();
+    expect(results.getByText(`${t.timelineReady("21:23")} · 80%`)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "07:00" }));
     expect(
-      results.getByText("Charging starts at 21:36 and reaches 80% tomorrow at 07:00.")
+      results.getByText(t.planStartsLater("today", "21:36", "80%", "tomorrow", "07:00"))
     ).toBeInTheDocument();
-    expect(results.getByText("Depart 07:00 · 80%")).toBeInTheDocument();
+    expect(results.getByText(`${t.timelineDepart("07:00")} · 80%`)).toBeInTheDocument();
     expect(localStorage.getItem("departureTime")).toBe("07:00");
 
-    fireEvent.click(screen.getByRole("button", { name: "No departure time" }));
-    expect(results.getByText("Ready 21:23 · 80%")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: t.noDepartureTime }));
+    expect(results.getByText(`${t.timelineReady("21:23")} · 80%`)).toBeInTheDocument();
     expect(localStorage.getItem("departureTime")).toBeNull();
   });
 
@@ -127,10 +128,10 @@ describe("App", () => {
     expect(times()).toEqual(["06:00", "07:00", "08:00"]);
 
     fireEvent.click(screen.getByRole("button", { name: "08:00" }));
-    fireEvent.click(screen.getByRole("button", { name: "Other" }));
+    fireEvent.click(screen.getByRole("button", { name: t.otherTime }));
     const dialog = within(screen.getByRole("dialog"));
     fireEvent.click(dialog.getByRole("option", { name: "35" }));
-    fireEvent.click(dialog.getByRole("button", { name: "Done" }));
+    fireEvent.click(dialog.getByRole("button", { name: t.done }));
     expect(times()).toEqual(["07:00", "08:00", "08:35"]);
 
     unmount();
@@ -166,20 +167,20 @@ describe("App", () => {
     localStorage.setItem("pricePerKwh", "0.15");
     localStorage.setItem("departureTime", "07:30");
     const { unmount } = render(<App />);
-    expect(screen.getByTestId("results")).toHaveTextContent("€3.24");
+    expect(screen.getByTestId("results")).toHaveTextContent(t.money("3.24", "€"));
 
-    fireEvent.click(screen.getByRole("button", { name: "Day and night" }));
-    expect(screen.getByLabelText("Night price per kWh")).toHaveValue("0.09226");
-    fireEvent.change(screen.getByLabelText("Night price per kWh"), { target: { value: "" } });
-    expect(screen.getByTestId("results")).toHaveTextContent("No night price");
-    fireEvent.change(screen.getByLabelText("Night price per kWh"), { target: { value: "0.09" } });
-    expect(screen.getByTestId("results")).toHaveTextContent("€2.15");
-    expect(screen.getByTestId("cost-per-100-km")).toHaveTextContent("€2.70 day €1.62 night");
+    fireEvent.click(screen.getByRole("button", { name: t.dayAndNight }));
+    expect(screen.getByLabelText(nightPriceLabel)).toHaveValue(t.decimal("0.09226"));
+    fireEvent.change(screen.getByLabelText(nightPriceLabel), { target: { value: "" } });
+    expect(screen.getByTestId("results")).toHaveTextContent(t.costProblems.noNightPrice);
+    fireEvent.change(screen.getByLabelText(nightPriceLabel), { target: { value: "0.09" } });
+    expect(screen.getByTestId("results")).toHaveTextContent(t.money("2.15", "€"));
+    expect(screen.getByTestId("cost-per-100-km")).toHaveTextContent(`${t.dayPrice(t.money("2.70", "€"))} ${t.nightPrice(t.money("1.62", "€"))}`);
 
     unmount();
     render(<App />);
-    expect(screen.getByTestId("results")).toHaveTextContent("€2.15");
-    fireEvent.click(screen.getByRole("button", { name: "Single price" }));
-    expect(screen.getByTestId("results")).toHaveTextContent("€3.24");
+    expect(screen.getByTestId("results")).toHaveTextContent(t.money("2.15", "€"));
+    fireEvent.click(screen.getByRole("button", { name: t.singlePrice }));
+    expect(screen.getByTestId("results")).toHaveTextContent(t.money("3.24", "€"));
   });
 });

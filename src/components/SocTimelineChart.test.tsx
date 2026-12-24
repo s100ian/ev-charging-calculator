@@ -1,8 +1,14 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { calculateSocTimeline, type SocTimeline } from "../utils/calculations";
 import { dayAndNight } from "../test/tariff";
 import SocTimelineChart from "./SocTimelineChart";
+import { t } from "../test/language";
+import { render } from "../test/render";
+
+/** Finds a label by its text, whatever its time is. */
+const textMatching = (label: (time: string) => string) => new RegExp(`^${label("\\d{2}:\\d{2}")}`);
+const startLabel = textMatching(t.timelineStart);
 
 const NOW_MS = new Date("2026-03-08T21:40:00").getTime();
 
@@ -46,20 +52,20 @@ describe("SocTimelineChart", () => {
     // Departure 07:30; 14.4 kWh at 2.3 kW takes 6h 15.6m, so charging starts at 01:14.
     renderChart(70, 35 / 6 + 4);
 
-    expect(screen.getByText("Start 01:14")).toBeInTheDocument();
-    expect(screen.getByText("Waiting")).toBeInTheDocument();
-    expect(screen.getByText("Depart 07:30 · 70%")).toBeInTheDocument();
-    expect(screen.getByText("Target 70%")).toBeInTheDocument();
-    expect(screen.getByText("until 07:30")).toBeInTheDocument();
+    expect(screen.getByText(t.timelineStart("01:14"))).toBeInTheDocument();
+    expect(screen.getByText(t.timelineWaiting)).toBeInTheDocument();
+    expect(screen.getByText(`${t.timelineDepart("07:30")} · 70%`)).toBeInTheDocument();
+    expect(screen.getByText(t.timelineTarget("70%"))).toBeInTheDocument();
+    expect(screen.getByText(t.timelineUntil("07:30"))).toBeInTheDocument();
   });
 
   it("starts charging now and shows the departure SoC when time is short", () => {
     renderChart(80, 25 / 3);
 
-    expect(screen.queryByText(/^Start /)).not.toBeInTheDocument();
-    expect(screen.queryByText("Waiting")).not.toBeInTheDocument();
-    expect(screen.getByText("Depart 06:00 · 77%")).toBeInTheDocument();
-    expect(screen.getByText("charging starts now")).toBeInTheDocument();
+    expect(screen.queryByText(startLabel)).not.toBeInTheDocument();
+    expect(screen.queryByText(t.timelineWaiting)).not.toBeInTheDocument();
+    expect(screen.getByText(`${t.timelineDepart("06:00")} · 77%`)).toBeInTheDocument();
+    expect(screen.getByText(t.timelineStartsNow)).toBeInTheDocument();
   });
 
   it("shows a readout while dragging and hides it on release", () => {
@@ -70,7 +76,7 @@ describe("SocTimelineChart", () => {
 
     const readout = screen.getByTestId("soc-timeline-readout");
     expect(readout).toHaveTextContent("07:30 · 70%");
-    expect(readout).toHaveTextContent("280 km range");
+    expect(readout).toHaveTextContent(t.timelineRange("280"));
 
     fireEvent.pointerMove(svg, { clientX: 36, pointerType: "touch" });
     expect(screen.getByTestId("soc-timeline-readout")).toHaveTextContent("21:40 · 50%");
@@ -96,10 +102,10 @@ describe("SocTimelineChart", () => {
     renderChart(70, 35 / 6 + 4);
 
     const slider = screen.getByRole("slider");
-    expect(slider).toHaveAttribute("aria-valuetext", "21:40, 50%, 200 km range");
+    expect(slider).toHaveAttribute("aria-valuetext", `21:40, 50%, ${t.timelineRange("200")}`);
 
     fireEvent.keyDown(slider, { key: "End" });
-    expect(slider).toHaveAttribute("aria-valuetext", "07:30, 70%, 280 km range");
+    expect(slider).toHaveAttribute("aria-valuetext", `07:30, 70%, ${t.timelineRange("280")}`);
     expect(screen.getByTestId("soc-timeline-readout")).toBeInTheDocument();
 
     fireEvent.keyDown(slider, { key: "ArrowLeft" });
@@ -141,7 +147,7 @@ describe("SocTimelineChart", () => {
     fireEvent.keyDown(slider, { key: "End" });
 
     expect(slider).toHaveAttribute("aria-valuetext", "07:30, 70%");
-    expect(screen.getByTestId("soc-timeline-readout")).not.toHaveTextContent("range");
+    expect(screen.getByTestId("soc-timeline-readout")).not.toHaveTextContent("km");
   });
 
   it.each([
@@ -159,23 +165,27 @@ describe("SocTimelineChart", () => {
 
   it.each([
     // The first midnight is left out here because it would touch the axis.
-    [72, ["10 Mar", "11 Mar"]],
-    [240, ["10 Mar", "12 Mar", "14 Mar", "16 Mar", "18 Mar"]],
-  ])("labels a %d-hour timeline with dates", (hours, labels) => {
+    [72, [10, 11]],
+    [240, [10, 12, 14, 16, 18]],
+  ])("labels a %d-hour timeline with dates", (hours, days) => {
     renderChart(60, hours);
 
     expect(screen.queryByText(/^\d{2}:00$/)).not.toBeInTheDocument();
-    expect(screen.getAllByText(/^\d+ Mar$/).map((label) => label.textContent)).toEqual(labels);
+    const labels = days.map((day) => t.date(new Date(2026, 2, day).getTime()));
+    const month = labels[0].replace(/^\d+ /, "");
+    expect(
+      screen.getAllByText(new RegExp(`^\\d+ ${month}$`)).map((label) => label.textContent)
+    ).toEqual(labels);
   });
 
   it("runs from now until the target is reached without a departure time", () => {
     // 14.4 kWh at 2.3 kW takes 6h 15.6m
     renderChart(70, null);
 
-    expect(screen.getByText("Ready 03:55 · 70%")).toBeInTheDocument();
-    expect(screen.getByText("until 03:55")).toBeInTheDocument();
-    expect(screen.queryByText("Waiting")).not.toBeInTheDocument();
-    expect(screen.queryByText(/^Depart/)).not.toBeInTheDocument();
+    expect(screen.getByText(`${t.timelineReady("03:55")} · 70%`)).toBeInTheDocument();
+    expect(screen.getByText(t.timelineUntil("03:55"))).toBeInTheDocument();
+    expect(screen.queryByText(t.timelineWaiting)).not.toBeInTheDocument();
+    expect(screen.queryByText(textMatching(t.timelineDepart))).not.toBeInTheDocument();
   });
 
   it("follows the width of its container, down to a minimum", () => {
@@ -223,7 +233,7 @@ describe("SocTimelineChart", () => {
 
     fireEvent.keyDown(slider, { key: "End" });
     fireEvent.keyDown(slider, { key: "Tab" });
-    expect(slider).toHaveAttribute("aria-valuetext", "07:30, 70%, 280 km range");
+    expect(slider).toHaveAttribute("aria-valuetext", `07:30, 70%, ${t.timelineRange("280")}`);
   });
 
   it("moves the readout below the line where the SoC is near the top", () => {
@@ -244,7 +254,7 @@ describe("SocTimelineChart", () => {
     [45, "above"],
   ])("keeps the start label clear of the axis from %d%% (%s the line)", (currentSoC, side) => {
     const { container } = renderChart(70, 24, 18, currentSoC);
-    const labelY = Number(screen.getByText(/^Start /).getAttribute("y"));
+    const labelY = Number(screen.getByText(startLabel).getAttribute("y"));
     const lineY = Number(container.querySelector(".soc-timeline-now")?.getAttribute("cy"));
 
     expect(labelY > lineY ? "below" : "above").toBe(side);
@@ -273,7 +283,7 @@ describe("SocTimelineChart", () => {
 
     expect(screen.queryByTestId("soc-timeline-line")).not.toBeInTheDocument();
     expect(container.querySelector("path[fill^='url']")).not.toBeInTheDocument();
-    expect(screen.getByRole("slider")).toHaveAttribute("aria-valuetext", "21:40, 50%, 200 km range");
+    expect(screen.getByRole("slider")).toHaveAttribute("aria-valuetext", `21:40, 50%, ${t.timelineRange("200")}`);
   });
 
   describe("night shading", () => {
@@ -296,21 +306,21 @@ describe("SocTimelineChart", () => {
 
       expect(Number(night.getAttribute("x"))).toBeCloseTo(36 + 294 / 30, 3);
       expect(Number(night.getAttribute("width"))).toBeCloseTo(294 * 0.8, 3);
-      expect(screen.getByText("Night 22:00–06:00")).toHaveAttribute("y", "34");
+      expect(screen.getByText(t.timelineNightHours("22:00", "06:00"))).toHaveAttribute("y", "34");
     });
 
     it("moves the label below a target label at the same height", () => {
       renderNight(90, 10);
-      expect(Number(screen.getByText("Night 22:00–06:00").getAttribute("y"))).toBeGreaterThan(45);
+      expect(Number(screen.getByText(t.timelineNightHours("22:00", "06:00")).getAttribute("y"))).toBeGreaterThan(45);
     });
 
     it("shortens the label, then drops it, as the night gets narrower", () => {
       expect(renderNight(60, 10, { ...dayAndNight, nightEnd: "00:00" })).toHaveLength(1);
-      expect(screen.getByText("Night")).toBeInTheDocument();
+      expect(screen.getByText(t.night)).toBeInTheDocument();
       cleanup();
 
       expect(renderNight(60, 10, { ...dayAndNight, nightEnd: "22:30" })).toHaveLength(1);
-      expect(screen.queryByText(/^Night/)).not.toBeInTheDocument();
+      expect(screen.queryByText(new RegExp(`^${t.timelineNight}`))).not.toBeInTheDocument();
     });
 
     it("shows no night when none falls on the timeline", () => {

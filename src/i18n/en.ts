@@ -42,7 +42,6 @@ export const en = {
   appTitle: "EV Charging Calculator",
   language: "Language",
   languageButton: "Language: English. Change",
-  close: "Close",
 
   // Car information
   carInformation: "Car Information",

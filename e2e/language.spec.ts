@@ -1,10 +1,11 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 
 const languageButton = (page: Page) => page.locator(".language-button");
+const languageMenu = (page: Page) => page.locator(".language-menu");
 const chooseLanguage = async (page: Page, name: string) => {
   await languageButton(page).click();
-  await page.getByRole("dialog").getByRole("button", { name }).click();
-  await expect(page.getByRole("dialog")).toBeHidden();
+  await languageMenu(page).getByRole("button", { name }).click();
+  await expect(languageMenu(page)).toBeHidden();
   await expect(languageButton(page)).toBeFocused();
 };
 
@@ -72,6 +73,28 @@ test.describe("in a Bulgarian browser", () => {
     await expect(page.getByTestId("current-soc-slider")).toHaveValue("30");
   });
 
+  test("the menu stays under its button, and a tap outside only closes it", async ({ page }) => {
+    await page.goto("/");
+    await languageButton(page).click();
+    const button = (await languageButton(page).boundingBox())!;
+    const menu = (await languageMenu(page).boundingBox())!;
+    expect(menu.y).toBeCloseTo(button.y + button.height + 6, 0);
+    expect(menu.x + menu.width).toBeCloseTo(button.x + button.width, 0);
+    expect(menu.x).toBeGreaterThanOrEqual(0);
+
+    const slider = page.getByTestId("usable-capacity-slider");
+    const value = await slider.inputValue();
+    const box = (await slider.boundingBox())!;
+    await page.mouse.click(box.x + 5, box.y + box.height / 2);
+    await expect(languageMenu(page)).toBeHidden();
+    await expect(slider).toHaveValue(value);
+
+    await languageButton(page).click();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await expect(languageMenu(page)).toBeHidden();
+  });
+
   for (const width of [320, 360, 390, 700, 768, 1200]) {
     test(`fits at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 });
@@ -108,7 +131,7 @@ test.describe("in a browser with another language", () => {
 
     await languageButton(page).click();
     await expect(
-      page.getByRole("dialog").getByRole("button", { pressed: true })
+      languageMenu(page).getByRole("button", { pressed: true })
     ).toHaveText("English");
     await page.keyboard.press("Escape");
     await chooseLanguage(page, "Български");

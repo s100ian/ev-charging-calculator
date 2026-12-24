@@ -83,6 +83,7 @@ docs/ideas/           # Feature proposals, one file per idea
 ## Working Agreements
 
 - Run `npm run verify` before reporting work complete, and `npm run verify:all` when the change affects the UI
+- Unit and Playwright tests run once in English and once in Bulgarian. Take expected texts and numbers from `t` (`src/test/language.ts`, or the `t` fixture of `e2e/test.ts`) and render with `src/test/render.tsx`. The exact sentences are checked in `src/i18n/messages.test.ts`
 - Test each new behavior, not only the calculations: component tests for display, Playwright for what the user does
 - Check visual changes in a browser at phone width (390px), in light and dark mode, and show the user a screenshot
 - When the user asks for design ideas or mock-ups, always start separate verifying agents (look and behaviour, wording, feasibility), fix what they find, and only then show the variants with a recommendation

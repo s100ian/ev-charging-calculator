@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   applyServiceWorkerUpdate,
@@ -9,6 +9,8 @@ import {
   type PwaState,
 } from "../pwa";
 import PwaBanner from "./PwaBanner";
+import { t } from "../test/language";
+import { render } from "../test/render";
 
 vi.mock("../pwa", () => ({
   applyServiceWorkerUpdate: vi.fn(),
@@ -53,8 +55,8 @@ describe("PwaBanner", () => {
     render(<PwaBanner />);
     emit({ updateAvailable: true });
 
-    expect(screen.getByRole("status")).toHaveTextContent("Update available");
-    clickButton("Refresh");
+    expect(screen.getByRole("status")).toHaveTextContent(t.updateTitle);
+    clickButton(t.refresh);
     expect(applyServiceWorkerUpdate).toHaveBeenCalledTimes(1);
   });
 
@@ -62,23 +64,23 @@ describe("PwaBanner", () => {
     render(<PwaBanner />);
     emit({ updateAvailable: true });
 
-    clickButton("Later");
+    clickButton(t.later);
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
     expect(applyServiceWorkerUpdate).not.toHaveBeenCalled();
 
     emit({ updateAvailable: false });
     emit({ updateAvailable: true });
-    expect(screen.getByRole("status")).toHaveTextContent("Update available");
+    expect(screen.getByRole("status")).toHaveTextContent(t.updateTitle);
   });
 
   it("offers to install the app", () => {
     render(<PwaBanner />);
     emit({ installPromptReady: true });
 
-    expect(screen.getByRole("status")).toHaveTextContent("Install EV Charging Calculator");
-    clickButton("Install");
+    expect(screen.getByRole("status")).toHaveTextContent(t.installTitle);
+    clickButton(t.install);
     expect(installApp).toHaveBeenCalledTimes(1);
-    clickButton("Not now");
+    clickButton(t.notNow);
     expect(dismissInstallPrompt).toHaveBeenCalledTimes(1);
   });
 
@@ -86,21 +88,21 @@ describe("PwaBanner", () => {
     render(<PwaBanner />);
     emit({ offlineReady: true });
 
-    expect(screen.getByRole("status")).toHaveTextContent("Ready offline");
-    clickButton("Got it");
+    expect(screen.getByRole("status")).toHaveTextContent(t.offlineTitle);
+    clickButton(t.gotIt);
     expect(dismissOfflineReady).toHaveBeenCalledTimes(1);
   });
 
   it("shows one message at a time: update, then install, then offline", () => {
     render(<PwaBanner />);
     emit({ updateAvailable: true, installPromptReady: true, offlineReady: true });
-    expect(screen.getByRole("status")).toHaveTextContent("Update available");
+    expect(screen.getByRole("status")).toHaveTextContent(t.updateTitle);
 
-    clickButton("Later");
-    expect(screen.getByRole("status")).toHaveTextContent("Install EV Charging Calculator");
+    clickButton(t.later);
+    expect(screen.getByRole("status")).toHaveTextContent(t.installTitle);
 
     emit({ offlineReady: true });
-    expect(screen.getByRole("status")).toHaveTextContent("Ready offline");
+    expect(screen.getByRole("status")).toHaveTextContent(t.offlineTitle);
   });
 
   it("unsubscribes when removed", () => {

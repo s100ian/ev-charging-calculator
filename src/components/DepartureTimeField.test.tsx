@@ -1,7 +1,9 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { StrictMode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import DepartureTimeField from "./DepartureTimeField";
+import { t } from "../test/language";
+import { render } from "../test/render";
 
 const renderField = (departureTime = "") => {
   const setDepartureTime = vi.fn();
@@ -19,8 +21,8 @@ const renderField = (departureTime = "") => {
 };
 
 const openDialog = () => {
-  fireEvent.click(screen.getByRole("button", { name: "Other" }));
-  return within(screen.getByRole("dialog", { name: "Departure time" }));
+  fireEvent.click(screen.getByRole("button", { name: t.otherTime }));
+  return within(screen.getByRole("dialog", { name: t.departureTime }));
 };
 
 const selected = (wheel: HTMLElement) =>
@@ -29,31 +31,31 @@ const selected = (wheel: HTMLElement) =>
 describe("DepartureTimeField", () => {
   it("offers the recent times in clock order and marks the selected one", () => {
     renderField("07:00");
-    const buttons = within(screen.getByRole("group", { name: "Departure time" })).getAllByRole(
+    const buttons = within(screen.getByRole("group", { name: t.departureTime })).getAllByRole(
       "button"
     );
 
     expect(buttons.map((button) => button.textContent)).toEqual([
-      "No departure time",
+      t.noDepartureTime,
       "06:35",
       "07:00",
       "08:00",
-      "Other",
+      t.otherTime,
     ]);
     expect(screen.getAllByRole("button", { pressed: true })).toEqual([buttons[2]]);
-    expect(screen.getByTestId("departure-hint")).toHaveTextContent("You leave tomorrow at 07:00.");
+    expect(screen.getByTestId("departure-hint")).toHaveTextContent(t.youLeave("tomorrow", "07:00"));
   });
 
   it("sets a recent time and clears it", () => {
     const setDepartureTime = renderField();
-    expect(screen.getByRole("button", { name: "No departure time" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: t.noDepartureTime })).toHaveAttribute(
       "aria-pressed",
       "true"
     );
 
     fireEvent.click(screen.getByRole("button", { name: "06:35" }));
     expect(setDepartureTime).toHaveBeenLastCalledWith("06:35");
-    fireEvent.click(screen.getByRole("button", { name: "No departure time" }));
+    fireEvent.click(screen.getByRole("button", { name: t.noDepartureTime }));
     expect(setDepartureTime).toHaveBeenLastCalledWith("");
   });
 
@@ -69,13 +71,13 @@ describe("DepartureTimeField", () => {
     renderField(departureTime);
     const dialog = openDialog();
 
-    expect(selected(dialog.getByRole("listbox", { name: "Hour" }))).toBe(hour);
-    expect(selected(dialog.getByRole("listbox", { name: "Minutes" }))).toBe(minute);
+    expect(selected(dialog.getByRole("listbox", { name: t.hour }))).toBe(hour);
+    expect(selected(dialog.getByRole("listbox", { name: t.minutes }))).toBe(minute);
   });
 
   it("offers minutes in 5-minute steps", () => {
     renderField();
-    const minutes = within(openDialog().getByRole("listbox", { name: "Minutes" }));
+    const minutes = within(openDialog().getByRole("listbox", { name: t.minutes }));
 
     expect(minutes.getAllByRole("option").map((option) => option.textContent)).toEqual([
       "00", "05", "10", "15", "20", "25", "30", "35", "40", "45", "50", "55",
@@ -85,18 +87,18 @@ describe("DepartureTimeField", () => {
   it("sets the time chosen by scrolling and tapping", () => {
     const setDepartureTime = renderField("07:00");
     const dialog = openDialog();
-    const hour = dialog.getByRole("listbox", { name: "Hour" });
+    const hour = dialog.getByRole("listbox", { name: t.hour });
     expect(hour.scrollTop).toBe(7 * 44);
 
     fireEvent.scroll(hour, { target: { scrollTop: 5 * 44 + 10 } });
     expect(selected(hour)).toBe("05");
-    expect(dialog.getByText(/^Too early to reach 80%/)).toHaveClass("departure-hint--warning");
+    expect(dialog.getByText(t.tooEarly("80%", "tomorrow", "05:35"))).toHaveClass("departure-hint--warning");
 
     fireEvent.click(dialog.getByRole("option", { name: "35" }));
-    expect(dialog.getByRole("listbox", { name: "Minutes" }).scrollTop).toBe(7 * 44);
+    expect(dialog.getByRole("listbox", { name: t.minutes }).scrollTop).toBe(7 * 44);
     expect(setDepartureTime).not.toHaveBeenCalled();
 
-    fireEvent.click(dialog.getByRole("button", { name: "Done" }));
+    fireEvent.click(dialog.getByRole("button", { name: t.done }));
     expect(setDepartureTime).toHaveBeenCalledExactlyOnceWith("05:35");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
@@ -122,7 +124,7 @@ describe("DepartureTimeField", () => {
 
   it("can be used with the keyboard", () => {
     const setDepartureTime = renderField("07:00");
-    const hour = openDialog().getByRole("listbox", { name: "Hour" });
+    const hour = openDialog().getByRole("listbox", { name: t.hour });
 
     for (const [key, expected] of [
       ["ArrowDown", "08"],
@@ -151,7 +153,7 @@ describe("DepartureTimeField", () => {
     const setDepartureTime = renderField("07:00");
     let dialog = openDialog();
     fireEvent.click(dialog.getByRole("option", { name: "09" }));
-    fireEvent.click(dialog.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(dialog.getByRole("button", { name: t.cancel }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
     dialog = openDialog();

@@ -46,7 +46,6 @@ export const bg: Messages = {
   appTitle: "Калкулатор за зареждане",
   language: "Език",
   languageButton: "Език: български. Смени езика",
-  close: "Затвори",
 
   carInformation: "Данни за автомобила",
   battery: "Батерия",
@@ -139,7 +138,7 @@ export const bg: Messages = {
   timeToTarget: "Време до целта",
   chargingSpeed: "Скорост",
   currentRange: "Текущ обхват",
-  rangeAtTarget: "Обхват при целта",
+  rangeAtTarget: "Целеви обхват",
   energyNeeded: "Нужна енергия",
   costToTarget: "Цена до целта",
   averagePrice: (price) => `ср. ${price}/kWh`,

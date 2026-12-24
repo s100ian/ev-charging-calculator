@@ -4,50 +4,87 @@ import { en, type Messages } from "./en";
 
 const DAY_27 = new Date("2026-12-27T00:00:00").getTime();
 
-describe("Bulgarian messages", () => {
-  it.each<[string, string]>([
-    [bg.planStartsNow("80%", "today", "21:23"), "Зареждането започва сега и достига 80% в 21:23."],
+describe("messages", () => {
+  it.each<[(t: Messages) => string, string, string]>([
     [
-      bg.planStartsLater("today", "21:36", "80%", "tomorrow", "07:00"),
+      (t) => t.planStartsNow("80%", "today", "21:23"),
+      "Charging starts now and reaches 80% at 21:23.",
+      "Зареждането започва сега и достига 80% в 21:23.",
+    ],
+    [
+      (t) => t.planStartsLater("today", "21:36", "80%", "tomorrow", "07:00"),
+      "Charging starts at 21:36 and reaches 80% tomorrow at 07:00.",
       "Зареждането започва в 21:36 и достига 80% утре в 07:00.",
     ],
     [
-      bg.planStartsLater("tomorrow", "22:00", "100%", DAY_27, "06:00"),
+      (t) => t.planStartsLater("tomorrow", "22:00", "100%", DAY_27, "06:00"),
+      "Charging starts tomorrow at 22:00 and reaches 100% on 27 Dec at 06:00.",
       "Зареждането започва утре в 22:00 и достига 100% на 27 дек в 06:00.",
     ],
-    [bg.planAlreadyThere("80%"), "Батерията вече е на 80%, няма нужда от зареждане."],
-    [bg.planShort("92%", "8%"), "При тръгване ще имате около 92%, с 8% под целта."],
     [
-      bg.slowPhase(bg.duration(0, 38)),
+      (t) => t.planAlreadyThere("80%"),
+      "Already at 80%, no charging needed.",
+      "Батерията вече е на 80%, няма нужда от зареждане.",
+    ],
+    [
+      (t) => t.planShort("92%", "8%"),
+      "At departure, you'll reach about 92% and remain 8% short of your target.",
+      "При тръгване ще имате около 92%, с 8% под целта.",
+    ],
+    [
+      (t) => t.slowPhase(t.duration(0, 38)),
+      "The last 1% charges slowly and takes about 38m.",
       "Последният 1% се зарежда бавно и отнема около 38\u00a0мин.",
     ],
     [
-      bg.nightLength(bg.duration(8, 0)),
+      (t) => t.nightLength(t.duration(8, 0)),
+      "Night lasts 8h, the rest is day.",
       "Нощната тарифа трае 8\u00a0ч, през останалото време е дневна.",
     ],
-    [bg.nightLengthUntil(bg.duration(8, 0), "06:00"), "Нощната тарифа трае 8\u00a0ч, до 06:00."],
-    [bg.nightLengthFrom(bg.duration(8, 0), "22:00"), "Нощната тарифа трае 8\u00a0ч, от 22:00."],
-    [bg.dayNightSummary("0,25 €", "0,10 €"), "Дневна 0,25 € · Нощна 0,10 €"],
-    [bg.averagePrice(bg.money("0.122", "€")), "ср. 0,122\u00a0€/kWh"],
-    [bg.dayPrice("4,50 €"), "4,50 € дневна"],
-    [bg.nightPrice("1,80 €"), "1,80 € нощна"],
-    [bg.consumptionValue(18), "18 kWh/100 km"],
-    [bg.fixedTariffLabel("€"), "Цена (€/kWh)"],
-    [bg.priceLabel("€"), "Цена (€/kWh)"],
-    [bg.timelineUntil("07:00"), "до 07:00"],
-    [bg.timelineTarget("80%"), "Цел 80%"],
-    [bg.timelineStart("21:36"), "Начало 21:36"],
-    [bg.timelineDepart("07:00"), "Тръгване 07:00"],
-    [bg.timelineReady("07:00"), "Готово 07:00"],
-    [bg.timelineNightHours("22:00", "06:00"), "Нощна 22:00–06:00"],
-    [bg.timelineRange("320"), "320 km обхват"],
-    [bg.date(DAY_27), "27 дек"],
-    [bg.number(21.6, 1), "21,6"],
-  ])("reads %j", (text, expected) => {
-    expect(text).toBe(expected);
+    [
+      (t) => t.nightLengthUntil(t.duration(6, 30), "06:00"),
+      "Night lasts 6h 30m, until 06:00.",
+      "Нощната тарифа трае 6\u00a0ч 30\u00a0мин, до 06:00.",
+    ],
+    [
+      (t) => t.nightLengthFrom(t.duration(8, 0), "22:00"),
+      "Night lasts 8h, from 22:00.",
+      "Нощната тарифа трае 8\u00a0ч, от 22:00.",
+    ],
+    [
+      (t) => t.dayNightSummary(t.money("0.25", "€"), t.money("0.10", "€")),
+      "Day €0.25 · Night €0.10",
+      "Дневна 0,25\u00a0€ · Нощна 0,10\u00a0€",
+    ],
+    [
+      (t) => t.averagePrice(t.money("0.122", "€")),
+      "avg €0.122/kWh",
+      "ср. 0,122\u00a0€/kWh",
+    ],
+    [(t) => t.dayPrice(t.money("4.50", "€")), "€4.50 day", "4,50\u00a0€ дневна"],
+    [(t) => t.nightPrice(t.money("1.80", "€")), "€1.80 night", "1,80\u00a0€ нощна"],
+    [(t) => t.consumptionValue(18), "18 kWh/100km", "18 kWh/100 km"],
+    [(t) => t.fixedTariffLabel("€"), "Fixed tariff (€/kWh)", "Цена (€/kWh)"],
+    [(t) => t.priceLabel("€"), "Price (€/kWh)", "Цена (€/kWh)"],
+    [(t) => t.timelineUntil("07:00"), "until 07:00", "до 07:00"],
+    [(t) => t.timelineTarget("80%"), "Target 80%", "Цел 80%"],
+    [(t) => t.timelineStart("21:36"), "Start 21:36", "Начало 21:36"],
+    [(t) => t.timelineDepart("07:00"), "Depart 07:00", "Тръгване 07:00"],
+    [(t) => t.timelineReady("07:00"), "Ready 07:00", "Готово 07:00"],
+    [
+      (t) => t.timelineNightHours("22:00", "06:00"),
+      "Night 22:00–06:00",
+      "Нощна 22:00–06:00",
+    ],
+    [(t) => t.timelineRange("320"), "320 km range", "320 km обхват"],
+    [(t) => t.date(DAY_27), "27 Dec", "27 дек"],
+    [(t) => t.number(21.6, 1), "21.6", "21,6"],
+  ])("writes %# in both languages", (getText, english, bulgarian) => {
+    expect(getText(en)).toBe(english);
+    expect(getText(bg)).toBe(bulgarian);
   });
 
-  it("leaves no text in English", () => {
+  it("has no Bulgarian text left in English", () => {
     const collect = (value: unknown): string[] =>
       typeof value === "string"
         ? [value]

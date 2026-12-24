@@ -1,4 +1,12 @@
-import { test, expect, type Page } from "@playwright/test";
+import type { Messages } from "../src/i18n/en";
+import { test, expect, type Page } from "./test";
+
+const CLOCK_TIME = "\\d{2}:\\d{2}";
+const dayPrice = (page: Page, t: Messages) => page.getByLabel(`${t.day} ${t.pricePerKwh}`);
+const nightPrice = (page: Page, t: Messages) => page.getByLabel(`${t.night} ${t.pricePerKwh}`);
+/** Matches a whole text; the time in it can be today or tomorrow. */
+const anyDay = (text: (day: "today" | "tomorrow") => string) =>
+  new RegExp(`^(${text("today")}|${text("tomorrow")})$`);
 
 const resultTile = (page: Page, label: string) =>
   page.locator(".result-tile", { has: page.getByText(label, { exact: true }) });
@@ -8,17 +16,17 @@ const powerValue = (page: Page) =>
   page.getByTestId("charging-power-group").locator(".slider-value");
 const departureButton = (page: Page, name: string) =>
   page.getByTestId("departure-time-group").getByRole("button", { name, exact: true });
-const setSinglePrice = async (page: Page, price: string) => {
-  await page.getByRole("button", { name: "Single price" }).click();
-  await page.getByLabel(/^Fixed tariff/).fill(price);
+const setSinglePrice = async (page: Page, t: Messages, price: string) => {
+  await page.getByRole("button", { name: t.singlePrice }).click();
+  await page.locator("#price-per-kwh-input").fill(price);
 };
-const pickDepartureTime = async (page: Page, hour: string, minute: string) => {
-  await departureButton(page, "Other").click();
-  const dialog = page.getByRole("dialog", { name: "Departure time" });
-  await dialog.getByRole("listbox", { name: "Hour" }).getByText(hour).click();
-  await dialog.getByRole("listbox", { name: "Minutes" }).getByText(minute).click();
+const pickDepartureTime = async (page: Page, t: Messages, hour: string, minute: string) => {
+  await departureButton(page, t.otherTime).click();
+  const dialog = page.getByRole("dialog", { name: t.departureTime });
+  await dialog.getByRole("listbox", { name: t.hour }).getByText(hour).click();
+  await dialog.getByRole("listbox", { name: t.minutes }).getByText(minute).click();
   await expect(dialog.getByText(`${hour}:${minute}`, { exact: true })).toBeVisible();
-  await dialog.getByRole("button", { name: "Done" }).click();
+  await dialog.getByRole("button", { name: t.done }).click();
   await expect(dialog).toBeHidden();
 };
 
@@ -29,42 +37,44 @@ test.describe("EV Charging Calculator", () => {
     await page.reload();
   });
 
-  test("default state renders correctly", async ({ page }) => {
-    await expect(page.locator("h1")).toHaveText("EV Charging Calculator");
+  test("default state renders correctly", async ({ page, t }) => {
+    await expect(page.locator("h1")).toHaveText(t.appTitle);
 
-    await expect(page.locator(".results-section h2")).toHaveText(["Results"]);
+    await expect(page.locator(".results-section h2")).toHaveText([t.results]);
     await expect(page.getByTestId("results").locator(".result-tile > span")).toHaveText([
-      "Start charging",
-      "Ready at",
-      "Time to target",
-      "Charging speed",
-      "Current range",
-      "Range at target",
-      "Energy needed",
-      "Cost to target",
+      t.startCharging,
+      t.readyAt,
+      t.timeToTarget,
+      t.chargingSpeed,
+      t.currentRange,
+      t.rangeAtTarget,
+      t.energyNeeded,
+      t.costToTarget,
     ]);
-    await expect(resultValue(page, "Start charging")).toHaveText("Now");
-    await expect(resultValue(page, "Ready at")).toHaveText(/^\d{2}:\d{2}$/);
-    await expect(resultValue(page, "Time to target")).toHaveText("9h 23m");
-    await expect(resultValue(page, "Charging speed")).toHaveText("3.2 %/h");
-    await expect(resultTile(page, "Charging speed")).toContainText("12.8 km/h");
-    await expect(resultValue(page, "Current range")).toHaveText("200 km");
-    await expect(resultValue(page, "Range at target")).toHaveText("320 km");
-    await expect(resultTile(page, "Range at target")).toContainText("+120 km");
-    await expect(resultValue(page, "Energy needed")).toHaveText("21.6 kWh");
+    await expect(resultValue(page, t.startCharging)).toHaveText(t.now);
+    await expect(resultValue(page, t.readyAt)).toHaveText(/^\d{2}:\d{2}$/);
+    await expect(resultValue(page, t.timeToTarget)).toHaveText(t.duration(9, 23));
+    await expect(resultValue(page, t.chargingSpeed)).toHaveText(`${t.decimal("3.2")} %/h`);
+    await expect(resultTile(page, t.chargingSpeed)).toContainText(`${t.decimal("12.8")} km/h`);
+    await expect(resultValue(page, t.currentRange)).toHaveText("200 km");
+    await expect(resultValue(page, t.rangeAtTarget)).toHaveText("320 km");
+    await expect(resultTile(page, t.rangeAtTarget)).toContainText("+120 km");
+    await expect(resultValue(page, t.energyNeeded)).toHaveText(`${t.decimal("21.6")} kWh`);
     await expect(page.getByTestId("total-range")).toContainText("400 km");
     await expect(page.getByTestId("soc-timeline")).toBeVisible();
     await expect(page.locator(".planning-summary")).toHaveText(
-      /^Charging starts now and reaches 80% (tomorrow )?at \d{2}:\d{2}\.$/
+      anyDay((day) => t.planStartsNow("80%", day, CLOCK_TIME))
     );
-    await expect(page.getByLabel("Day price per kWh")).toHaveValue("0.15458");
-    await expect(page.getByLabel("Night price per kWh")).toHaveValue("0.09226");
-    await expect(resultValue(page, "Cost to target")).toHaveText(/^€\d\.\d{2}$/);
-    await expect(page.getByTestId("cost-per-100-km")).toContainText("€2.78");
-    await expect(page.getByTestId("cost-per-100-km")).toContainText("€1.66");
+    await expect(dayPrice(page, t)).toHaveValue(t.decimal("0.15458"));
+    await expect(nightPrice(page, t)).toHaveValue(t.decimal("0.09226"));
+    await expect(resultValue(page, t.costToTarget)).toHaveText(
+      new RegExp(`^${t.money("\\d.\\d{2}", "€").replace(" ", "\\s")}$`)
+    );
+    await expect(page.getByTestId("cost-per-100-km")).toContainText(t.money("2.78", "€"));
+    await expect(page.getByTestId("cost-per-100-km")).toContainText(t.money("1.66", "€"));
   });
 
-  test("default prices fill in for a visitor without prices, but never replace set ones", async ({ page }) => {
+  test("default prices fill in for a visitor without prices, but never replace set ones", async ({ page, t }) => {
     // Saved by a version without default prices
     await page.evaluate(() => {
       localStorage.clear();
@@ -72,25 +82,25 @@ test.describe("EV Charging Calculator", () => {
       localStorage.setItem("currencySymbol", "€");
     });
     await page.reload();
-    await expect(page.getByLabel("Day price per kWh")).toHaveValue("0.15458");
-    await expect(page.getByLabel("Night price per kWh")).toHaveValue("0.09226");
+    await expect(dayPrice(page, t)).toHaveValue(t.decimal("0.15458"));
+    await expect(nightPrice(page, t)).toHaveValue(t.decimal("0.09226"));
 
-    await setSinglePrice(page, "0.25");
+    await setSinglePrice(page, t, "0.25");
     await page.reload();
-    await expect(page.getByLabel("Fixed tariff (€/kWh)")).toHaveValue("0.25");
-    await expect(resultValue(page, "Cost to target")).toHaveText("€5.40");
+    await expect(page.getByLabel(t.fixedTariffLabel("€"))).toHaveValue(t.decimal("0.25"));
+    await expect(resultValue(page, t.costToTarget)).toHaveText(t.money("5.40", "€"));
   });
 
-  test("input sections appear in order, starting with the car", async ({ page }) => {
+  test("input sections appear in order, starting with the car", async ({ page, t }) => {
     await expect(page.locator(".input-section h2")).toHaveText([
-      "Car Information",
-      "Charging Details",
-      "Charge Planning",
+      t.carInformation,
+      t.chargingDetails,
+      t.chargePlanning,
     ]);
 
     const planning = page.locator(".charge-planning-container");
-    await expect(planning.getByLabel("Current SoC (%)")).toBeVisible();
-    await expect(planning.getByLabel("Target SoC (%)")).toBeVisible();
+    await expect(planning.getByLabel(t.currentSoC)).toBeVisible();
+    await expect(planning.getByLabel(t.targetSoC)).toBeVisible();
   });
 
   for (const width of [390, 768, 1280]) {
@@ -105,8 +115,8 @@ test.describe("EV Charging Calculator", () => {
     });
   }
 
-  test("car information collapses to one row and stays collapsed after reload", async ({ page }) => {
-    const toggle = page.getByRole("button", { name: "Car Information" });
+  test("car information collapses to one row and stays collapsed after reload", async ({ page, t }) => {
+    const toggle = page.getByRole("button", { name: t.carInformation });
     const summary = page.getByTestId("car-info-summary");
     const capacitySlider = page.getByTestId("usable-capacity-slider");
 
@@ -118,7 +128,7 @@ test.describe("EV Charging Calculator", () => {
     await toggle.click();
     await expect(capacitySlider).toBeHidden();
     await expect(summary).toContainText("60 kWh");
-    await expect(summary).toContainText("18 kWh/100km");
+    await expect(summary).toContainText(t.consumptionValue(18));
 
     const [battery, consumption] = await Promise.all([
       summary.locator("> span").nth(0).boundingBox(),
@@ -137,7 +147,7 @@ test.describe("EV Charging Calculator", () => {
     await expect(capacitySlider).toBeVisible();
   });
 
-  test("charging details collapse on their own and stay collapsed after reload", async ({ page }) => {
+  test("charging details collapse on their own and stay collapsed after reload", async ({ page, t }) => {
     const summary = page.getByTestId("charging-details-summary");
     const powerSlider = page.getByTestId("charging-power-slider");
 
@@ -146,10 +156,10 @@ test.describe("EV Charging Calculator", () => {
     await expect(summary).toHaveCount(0);
 
     await powerSlider.fill("7.4");
-    await page.getByRole("button", { name: "Charging Details" }).click();
+    await page.getByRole("button", { name: t.chargingDetails }).click();
     await expect(powerSlider).toBeHidden();
-    await expect(summary).toContainText("7.4 kW (32 A)");
-    await expect(summary).toContainText("Day €0.15458 · Night €0.09226");
+    await expect(summary).toContainText(`${t.decimal("7.4")} kW (32 A)`);
+    await expect(summary).toContainText(t.dayNightSummary(t.money("0.15458", "€"), t.money("0.09226", "€")));
     await expect(page.getByTestId("usable-capacity-slider")).toBeVisible();
 
     await page.reload();
@@ -159,71 +169,71 @@ test.describe("EV Charging Calculator", () => {
     // The whole collapsed card opens it again, not only the heading
     await page.locator(".charging-details-container").click({ position: { x: 40, y: 70 } });
     await expect(powerSlider).toHaveValue("7.4");
-    await setSinglePrice(page, "0.25");
-    await page.getByRole("button", { name: "Charging Details" }).click();
-    await expect(summary).toContainText("€0.25/kWh");
+    await setSinglePrice(page, t, "0.25");
+    await page.getByRole("button", { name: t.chargingDetails }).click();
+    await expect(summary).toContainText(`${t.money("0.25", "€")}/kWh`);
   });
 
-  test("entering a tariff shows charging cost results", async ({ page }) => {
-    await setSinglePrice(page, "0.25");
+  test("entering a tariff shows charging cost results", async ({ page, t }) => {
+    await setSinglePrice(page, t, "0.25");
     await page.getByRole("button", { name: "€" }).click();
 
-    await expect(resultValue(page, "Cost to target")).toHaveText("€5.40");
-    await expect(page.getByTestId("cost-per-100-km")).toContainText("€4.50");
+    await expect(resultValue(page, t.costToTarget)).toHaveText(t.money("5.40", "€"));
+    await expect(page.getByTestId("cost-per-100-km")).toContainText(t.money("4.50", "€"));
   });
 
-  test("currency buttons update displayed charging costs", async ({ page }) => {
-    await setSinglePrice(page, "0.25");
+  test("currency buttons update displayed charging costs", async ({ page, t }) => {
+    await setSinglePrice(page, t, "0.25");
     await page.getByRole("button", { name: "$" }).click();
 
     await expect(page.getByRole("button", { name: "$" })).toHaveAttribute(
       "aria-pressed",
       "true"
     );
-    await expect(resultValue(page, "Cost to target")).toHaveText("$5.40");
-    await expect(page.getByTestId("cost-per-100-km")).toContainText("$4.50");
+    await expect(resultValue(page, t.costToTarget)).toHaveText(t.money("5.40", "$"));
+    await expect(page.getByTestId("cost-per-100-km")).toContainText(t.money("4.50", "$"));
   });
 
-  test("cost to target updates from the current SoC", async ({ page }) => {
-    await setSinglePrice(page, "0.25");
+  test("cost to target updates from the current SoC", async ({ page, t }) => {
+    await setSinglePrice(page, t, "0.25");
     await page.getByRole("button", { name: "€" }).click();
     await page.locator('[data-testid="current-soc-slider"]').fill("60");
 
-    await expect(resultValue(page, "Cost to target")).toHaveText("€3.60");
+    await expect(resultValue(page, t.costToTarget)).toHaveText(t.money("3.60", "€"));
   });
 
-  test("charging cost settings persist after reload", async ({ page }) => {
-    await setSinglePrice(page, "0.25");
+  test("charging cost settings persist after reload", async ({ page, t }) => {
+    await setSinglePrice(page, t, "0.25");
     await page.getByRole("button", { name: "£" }).click();
 
     await page.reload();
 
-    await expect(page.locator("#price-per-kwh-input")).toHaveValue("0.25");
+    await expect(page.locator("#price-per-kwh-input")).toHaveValue(t.decimal("0.25"));
     await expect(page.getByRole("button", { name: "£" })).toHaveAttribute(
       "aria-pressed",
       "true"
     );
-    await expect(resultValue(page, "Cost to target")).toHaveText("£5.40");
+    await expect(resultValue(page, t.costToTarget)).toHaveText(t.money("5.40", "£"));
   });
 
-  test("planner inputs update planning results", async ({ page }) => {
+  test("planner inputs update planning results", async ({ page, t }) => {
     await page.locator('[data-testid="target-soc-slider"]').fill("90");
 
-    await expect(resultValue(page, "Time to target")).toHaveText("12h 31m");
-    await expect(resultValue(page, "Energy needed")).toHaveText("28.8 kWh");
-    await expect(resultValue(page, "Range at target")).toHaveText("360 km");
-    await expect(resultTile(page, "Range at target")).toContainText("+160 km");
+    await expect(resultValue(page, t.timeToTarget)).toHaveText(t.duration(12, 31));
+    await expect(resultValue(page, t.energyNeeded)).toHaveText(`${t.decimal("28.8")} kWh`);
+    await expect(resultValue(page, t.rangeAtTarget)).toHaveText("360 km");
+    await expect(resultTile(page, t.rangeAtTarget)).toContainText("+160 km");
   });
 
-  test("planner cost to target updates from target SoC", async ({ page }) => {
-    await setSinglePrice(page, "0.25");
+  test("planner cost to target updates from target SoC", async ({ page, t }) => {
+    await setSinglePrice(page, t, "0.25");
     await page.getByRole("button", { name: "€" }).click();
     await page.locator('[data-testid="target-soc-slider"]').fill("90");
 
-    await expect(resultValue(page, "Cost to target")).toHaveText("€7.20");
+    await expect(resultValue(page, t.costToTarget)).toHaveText(t.money("7.20", "€"));
   });
 
-  test("departure time shows readiness and planner settings persist after reload", async ({ page }) => {
+  test("departure time shows readiness and planner settings persist after reload", async ({ page, t }) => {
     const [departureHour, departureMinute] = await page.evaluate(() => {
       const future = new Date(Date.now() + 60 * 60 * 1000);
       const hours = String(future.getHours()).padStart(2, "0");
@@ -233,11 +243,11 @@ test.describe("EV Charging Calculator", () => {
     });
 
     await page.locator('[data-testid="target-soc-slider"]').fill("90");
-    await pickDepartureTime(page, departureHour, departureMinute);
+    await pickDepartureTime(page, t, departureHour, departureMinute);
 
     const summary = page.locator(".planning-summary");
-    await expect(summary).toHaveText(/^At departure, you'll reach about \d+% and remain \d+% short/);
-    await expect(resultValue(page, "Start charging")).toHaveText("Now");
+    await expect(summary).toHaveText(new RegExp(`^${t.planShort("\\d+%", "\\d+%")}$`));
+    await expect(resultValue(page, t.startCharging)).toHaveText(t.now);
 
     await page.reload();
 
@@ -248,14 +258,14 @@ test.describe("EV Charging Calculator", () => {
       "aria-pressed",
       "true"
     );
-    await expect(summary).toHaveText(/short of your target\.$/);
+    await expect(summary).toHaveText(new RegExp(`^${t.planShort("\\d+%", "\\d+%")}$`));
   });
 
-  test("scroll wheels set a departure time and close without a change", async ({ page }) => {
+  test("scroll wheels set a departure time and close without a change", async ({ page, t }) => {
     await departureButton(page, "07:00").click();
-    await departureButton(page, "Other").click();
-    const dialog = page.getByRole("dialog", { name: "Departure time" });
-    const hour = dialog.getByRole("listbox", { name: "Hour" });
+    await departureButton(page, t.otherTime).click();
+    const dialog = page.getByRole("dialog", { name: t.departureTime });
+    const hour = dialog.getByRole("listbox", { name: t.hour });
     await expect(hour).toBeFocused();
     await expect.poll(() => hour.evaluate((wheel) => wheel.scrollTop)).toBe(7 * 44);
 
@@ -264,14 +274,14 @@ test.describe("EV Charging Calculator", () => {
     await expect(dialog.getByText("09:00", { exact: true })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
-    await expect(departureButton(page, "Other")).toBeFocused();
+    await expect(departureButton(page, t.otherTime)).toBeFocused();
     await expect(departureButton(page, "07:00")).toHaveAttribute("aria-pressed", "true");
 
-    await departureButton(page, "Other").click();
+    await departureButton(page, t.otherTime).click();
     await page.mouse.click(5, 5);
     await expect(dialog).toBeHidden();
 
-    await departureButton(page, "Other").click();
+    await departureButton(page, t.otherTime).click();
     await page.keyboard.press("ArrowUp");
     await page.keyboard.press("Tab");
     await page.keyboard.press("End");
@@ -290,16 +300,16 @@ test.describe("EV Charging Calculator", () => {
     [390, 844],
     [320, 460],
   ]) {
-    test(`departure time popup keeps its buttons in view at ${width}x${height}`, async ({ page }) => {
+    test(`departure time popup keeps its buttons in view at ${width}x${height}`, async ({ page, t }) => {
       await page.setViewportSize({ width, height });
-      await departureButton(page, "Other").click();
+      await departureButton(page, t.otherTime).click();
       const dialog = page.getByRole("dialog");
-      await expect(dialog.getByRole("button", { name: "Done" })).toBeInViewport({ ratio: 1 });
+      await expect(dialog.getByRole("button", { name: t.done })).toBeInViewport({ ratio: 1 });
       expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
     });
   }
 
-  test("departure time with enough time schedules charging and shows it on the SoC timeline", async ({ page }) => {
+  test("departure time with enough time schedules charging and shows it on the SoC timeline", async ({ page, t }) => {
     const [departureHour, departureMinute] = await page.evaluate(() => {
       const future = new Date(Date.now() + 20 * 60 * 60 * 1000);
       const hours = String(future.getHours()).padStart(2, "0");
@@ -309,18 +319,26 @@ test.describe("EV Charging Calculator", () => {
     });
 
     const timeline = page.locator('[data-testid="soc-timeline"]');
-    await expect(timeline.getByText(/^Ready \d{2}:\d{2} · 80%$/)).toBeVisible();
-    await expect(page.getByText("Departure time", { exact: true })).toBeVisible();
+    await expect(timeline.getByText(new RegExp(`^${t.timelineReady(CLOCK_TIME)} · 80%$`))).toBeVisible();
+    await expect(page.getByText(t.departureTime, { exact: true })).toBeVisible();
 
-    await pickDepartureTime(page, departureHour, departureMinute);
+    await pickDepartureTime(page, t, departureHour, departureMinute);
 
     await expect(timeline).toBeVisible();
     await expect(page.locator(".planning-summary")).toHaveText(
-      new RegExp(`^Charging starts (tomorrow )?at \\d{2}:\\d{2} and reaches 80% (tomorrow )?at ${departureHour}:${departureMinute}\\.$`)
+      new RegExp(
+        `^(${(["today", "tomorrow"] as const)
+          .flatMap((startDay) =>
+            (["today", "tomorrow"] as const).map((readyDay) =>
+              t.planStartsLater(startDay, CLOCK_TIME, "80%", readyDay, `${departureHour}:${departureMinute}`)
+            )
+          )
+          .join("|")})$`
+      )
     );
-    await expect(resultValue(page, "Start charging")).toHaveText(/^\d{2}:\d{2}$/);
-    await expect(resultValue(page, "Ready at")).toHaveText(`${departureHour}:${departureMinute}`);
-    await expect(timeline.getByText(`Depart ${departureHour}:${departureMinute} · 80%`)).toBeVisible();
+    await expect(resultValue(page, t.startCharging)).toHaveText(/^\d{2}:\d{2}$/);
+    await expect(resultValue(page, t.readyAt)).toHaveText(`${departureHour}:${departureMinute}`);
+    await expect(timeline.getByText(`${t.timelineDepart(`${departureHour}:${departureMinute}`)} · 80%`)).toBeVisible();
 
     const chart = timeline.locator("svg");
     await chart.scrollIntoViewIfNeeded();
@@ -330,33 +348,33 @@ test.describe("EV Charging Calculator", () => {
     // Hover at the right edge of the plot: departure, when the target is reached.
     await chart.hover({ position: { x: box.width - 22, y: box.height / 2 } });
     await expect(page.locator('[data-testid="soc-timeline-readout"]')).toContainText("80%");
-    await expect(page.locator('[data-testid="soc-timeline-readout"]')).toContainText("320 km range");
+    await expect(page.locator('[data-testid="soc-timeline-readout"]')).toContainText(t.timelineRange("320"));
   });
 
-  test("names the day when charging finishes after today", async ({ page }) => {
+  test("names the day when charging finishes after today", async ({ page, t }) => {
     await page.clock.setFixedTime(new Date("2026-12-24T20:00:00"));
     await page.reload();
 
     await expect(page.locator(".planning-summary")).toHaveText(
-      "Charging starts now and reaches 80% tomorrow at 05:23."
+      t.planStartsNow("80%", "tomorrow", "05:23")
     );
-    await expect(resultTile(page, "Ready at")).toContainText("Tomorrow");
-    await expect(resultTile(page, "Start charging").locator(".result-detail")).toHaveCount(0);
+    await expect(resultTile(page, t.readyAt)).toContainText(t.dayLabel("tomorrow")!);
+    await expect(resultTile(page, t.startCharging).locator(".result-detail")).toHaveCount(0);
   });
 
-  test("a message replaces the chart when there is nothing to charge", async ({ page }) => {
+  test("a message replaces the chart when there is nothing to charge", async ({ page, t }) => {
     const summary = page.locator(".planning-summary");
     const timeline = page.getByTestId("soc-timeline");
 
     await page.getByTestId("current-soc-slider").fill("85");
-    await expect(summary).toHaveText("Already at 85%, no charging needed.");
+    await expect(summary).toHaveText(t.planAlreadyThere("85%"));
     await expect(timeline).toHaveCount(0);
 
     await page.getByTestId("current-soc-slider").fill("50");
     await expect(timeline).toBeVisible();
 
     await page.getByTestId("charging-power-slider").fill("0");
-    await expect(summary).toHaveText("Set a charging power above 0 to see when the car is ready.");
+    await expect(summary).toHaveText(t.planNoPower);
     await expect(timeline).toHaveCount(0);
   });
 
@@ -376,12 +394,12 @@ test.describe("EV Charging Calculator", () => {
     await expect(targetSoCSlider).toHaveValue("80");
   });
 
-  test("slider interaction updates results", async ({ page }) => {
+  test("slider interaction updates results", async ({ page, t }) => {
     const chargingPowerSlider = page.locator('[data-testid="charging-power-slider"]');
     await chargingPowerSlider.fill("3.7");
 
-    await expect(powerValue(page)).toContainText("3.7 kW");
-    await expect(resultValue(page, "Charging speed")).toHaveText("5.1 %/h");
+    await expect(powerValue(page)).toContainText(`${t.decimal("3.7")} kW`);
+    await expect(resultValue(page, t.chargingSpeed)).toHaveText(`${t.decimal("5.1")} %/h`);
   });
 
   test("button interaction updates results", async ({ page }) => {
@@ -396,18 +414,18 @@ test.describe("EV Charging Calculator", () => {
     await expect(totalRange).toContainText("406 km");
   });
 
-  test("localStorage persistence", async ({ page }) => {
+  test("localStorage persistence", async ({ page, t }) => {
     // Change charging power via slider.
     const chargingPowerSlider = page.locator('[data-testid="charging-power-slider"]');
     await chargingPowerSlider.fill("4.6");
 
     // Verify the value took effect
     const chargingPower = powerValue(page);
-    await expect(chargingPower).toContainText("4.6 kW");
+    await expect(chargingPower).toContainText(`${t.decimal("4.6")} kW`);
 
     // Reload and verify persistence
     await page.reload();
-    await expect(chargingPower).toContainText("4.6 kW");
+    await expect(chargingPower).toContainText(`${t.decimal("4.6")} kW`);
   });
 
   test("theme follows the device color scheme", async ({ page }) => {
@@ -422,32 +440,32 @@ test.describe("EV Charging Calculator", () => {
     await expect(page.locator(".theme-toggle")).toHaveCount(0);
   });
 
-  test("current SoC slider change updates current range and range added", async ({ page }) => {
+  test("current SoC slider change updates current range and range added", async ({ page, t }) => {
     await page.locator('[data-testid="current-soc-slider"]').fill("70");
 
     // (72 / 18) * 100 = 400 km total → 280 km now, 40 km more to reach 80%
-    await expect(resultValue(page, "Current range")).toHaveText("280 km");
-    await expect(resultTile(page, "Range at target")).toContainText("+40 km");
+    await expect(resultValue(page, t.currentRange)).toHaveText("280 km");
+    await expect(resultTile(page, t.rangeAtTarget)).toContainText("+40 km");
   });
 
-  test("charging speed reflects trickle charging at the current SoC", async ({ page }) => {
+  test("charging speed reflects trickle charging at the current SoC", async ({ page, t }) => {
     const socSlider = page.locator('[data-testid="current-soc-slider"]');
-    const speed = resultValue(page, "Charging speed");
-    const speedDetail = resultTile(page, "Charging speed").locator(".result-detail");
+    const speed = resultValue(page, t.chargingSpeed);
+    const speedDetail = resultTile(page, t.chargingSpeed).locator(".result-detail");
 
     await socSlider.fill("98");
-    await expect(speed).toHaveText("3.2 %/h");
-    await expect(speedDetail).toHaveText("12.8 km/h");
+    await expect(speed).toHaveText(`${t.decimal("3.2")} %/h`);
+    await expect(speedDetail).toHaveText(`${t.decimal("12.8")} km/h`);
 
     // From 99% the car charges at 1.15 kW; the configured power is unchanged.
     await socSlider.fill("99");
-    await expect(powerValue(page)).toContainText("2.3 kW");
-    await expect(speed).toHaveText("1.6 %/h");
-    await expect(speedDetail).toHaveText("6.4 km/h");
+    await expect(powerValue(page)).toContainText(`${t.decimal("2.3")} kW`);
+    await expect(speed).toHaveText(`${t.decimal("1.6")} %/h`);
+    await expect(speedDetail).toHaveText(`${t.decimal("6.4")} km/h`);
 
     await socSlider.fill("100");
-    await expect(speed).toHaveText("0.0 %/h");
-    await expect(speedDetail).toHaveText("0.0 km/h");
+    await expect(speed).toHaveText(`${t.decimal("0.0")} %/h`);
+    await expect(speedDetail).toHaveText(`${t.decimal("0.0")} km/h`);
   });
 
   // Values have to fit with wide system fonts too, whatever fonts this machine has
@@ -455,7 +473,7 @@ test.describe("EV Charging Calculator", () => {
     [size, "default"] as const,
     [size, "DejaVu Sans"] as const,
   ])) {
-    test(`result tiles line up in every row at ${width}px (${font} font)`, async ({ page }) => {
+    test(`result tiles line up in every row at ${width}px (${font} font)`, async ({ page, t }) => {
       await page.setViewportSize({ width, height: 900 });
       if (font !== "default") {
         await page.addStyleTag({ content: `:root { font-family: "${font}", Verdana !important; }` });
@@ -490,18 +508,18 @@ test.describe("EV Charging Calculator", () => {
         expect(new Set(row.map((tile) => tile.height)).size).toBe(1);
       }
 
-      const results = tiles.filter((tile) => tile.section === "Results");
+      const results = tiles.filter((tile) => tile.section === t.results);
       expect(results.map((tile) => tile.labelLines)).toEqual(Array(8).fill(1));
       expect(results.map((tile) => tile.valueLines)).toEqual(Array(8).fill(1));
       expect(new Set(results.map((tile) => tile.top)).size).toBe(width < 700 ? 4 : 2);
     });
   }
 
-  test("explains the slow last 1% only when charging past 99%", async ({ page }) => {
+  test("explains the slow last 1% only when charging past 99%", async ({ page, t }) => {
     const note = page.getByTestId("slow-phase-note");
     const targetSlider = page.getByTestId("target-soc-slider");
 
-    await expect(page.getByText("Charging speed", { exact: true })).toHaveCount(1);
+    await expect(page.getByText(t.chargingSpeed, { exact: true })).toHaveCount(1);
     await expect(note).toHaveCount(0);
 
     await targetSlider.fill("99");
@@ -509,7 +527,7 @@ test.describe("EV Charging Calculator", () => {
 
     // 1% of 72 kWh at 1.15 kW
     await targetSlider.fill("100");
-    await expect(note).toHaveText("The last 1% charges slowly and takes about 38m.");
+    await expect(note).toHaveText(t.slowPhase(t.duration(0, 38)));
   });
 
   test("consumption slider change updates total range", async ({ page }) => {
@@ -548,11 +566,11 @@ test.describe("EV Charging Calculator", () => {
     });
   }
 
-  test("quick-set charging power updates charging power", async ({ page }) => {
-    await page.getByRole("button", { name: "7.4" }).click();
+  test("quick-set charging power updates charging power", async ({ page, t }) => {
+    await page.getByRole("button", { name: t.decimal("7.4") }).click();
 
     const chargingPower = powerValue(page);
-    await expect(chargingPower).toContainText("7.4 kW");
+    await expect(chargingPower).toContainText(`${t.decimal("7.4")} kW`);
   });
 
   test("capacity - button decreases total range", async ({ page }) => {
@@ -574,70 +592,70 @@ test.describe("EV Charging Calculator", () => {
   });
 
   test.describe("day and night tariff", () => {
-    test.beforeEach(async ({ page }) => {
+    test.beforeEach(async ({ page, t }) => {
       await page.clock.setFixedTime(new Date("2026-03-08T18:30:00"));
       await page.evaluate(() => localStorage.setItem("departureTime", "07:30"));
       await page.reload();
       await page.locator("#price-per-kwh-input").fill("0.15");
-      await page.getByRole("button", { name: "Day and night" }).click();
+      await page.getByRole("button", { name: t.dayAndNight }).click();
     });
 
-    test("splits the cost by the hours of the charge and persists after reload", async ({ page }) => {
-      await expect(page.getByLabel("Day price per kWh")).toHaveValue("0.15");
-      await page.getByLabel("Night price per kWh").fill("");
-      await expect(page.getByText("Add the night price to see the cost.")).toBeVisible();
-      await expect(resultTile(page, "Cost to target")).toContainText("No night price");
+    test("splits the cost by the hours of the charge and persists after reload", async ({ page, t }) => {
+      await expect(dayPrice(page, t)).toHaveValue(t.decimal("0.15"));
+      await nightPrice(page, t).fill("");
+      await expect(page.getByText(t.missingPriceHints.noNightPrice)).toBeVisible();
+      await expect(resultTile(page, t.costToTarget)).toContainText(t.costProblems.noNightPrice);
 
-      await page.getByLabel("Night price per kWh").fill("0,09");
-      await expect(resultValue(page, "Cost to target")).toHaveText("€2.15");
-      await expect(resultTile(page, "Cost to target")).toContainText("avg €0.100/kWh");
-      await expect(page.getByTestId("cost-by-tariff").getByRole("row", { name: /Night/ })).toContainText("€1.63");
-      await expect(page.getByTestId("cost-by-tariff").getByRole("row", { name: /Day/ })).toContainText("€0.52");
-      await expect(page.getByTestId("soc-timeline").getByText("Night 22:00–06:00")).toBeVisible();
+      await nightPrice(page, t).fill("0,09");
+      await expect(resultValue(page, t.costToTarget)).toHaveText(t.money("2.15", "€"));
+      await expect(resultTile(page, t.costToTarget)).toContainText(t.averagePrice(t.money("0.100", "€")));
+      await expect(page.getByTestId("cost-by-tariff").getByRole("row", { name: t.night })).toContainText(t.money("1.63", "€"));
+      await expect(page.getByTestId("cost-by-tariff").getByRole("row", { name: t.day })).toContainText(t.money("0.52", "€"));
+      await expect(page.getByTestId("soc-timeline").getByText(t.timelineNightHours("22:00", "06:00"))).toBeVisible();
 
       await page.reload();
-      await expect(resultValue(page, "Cost to target")).toHaveText("€2.15");
+      await expect(resultValue(page, t.costToTarget)).toHaveText(t.money("2.15", "€"));
 
-      await page.getByRole("button", { name: "Single price" }).click();
-      await expect(resultValue(page, "Cost to target")).toHaveText("€3.24");
+      await page.getByRole("button", { name: t.singlePrice }).click();
+      await expect(resultValue(page, t.costToTarget)).toHaveText(t.money("3.24", "€"));
       await expect(page.getByTestId("cost-by-tariff")).toBeHidden();
     });
 
-    test("night hours are set with the scroll wheels", async ({ page }) => {
-      await page.getByLabel("Night price per kWh").fill("0.09");
-      await page.getByRole("button", { name: "From 22:00" }).click();
-      const dialog = page.getByRole("dialog", { name: "Night starts" });
-      await expect(dialog.getByText("Night lasts 8h, until 06:00.")).toBeVisible();
-      await dialog.getByRole("listbox", { name: "Hour" }).getByText("23").click();
-      await expect(dialog.getByText("Night lasts 7h, until 06:00.")).toBeVisible();
-      await dialog.getByRole("button", { name: "Done" }).click();
+    test("night hours are set with the scroll wheels", async ({ page, t }) => {
+      await nightPrice(page, t).fill("0.09");
+      await page.getByRole("button", { name: `${t.from} 22:00` }).click();
+      const dialog = page.getByRole("dialog", { name: t.nightStarts });
+      await expect(dialog.getByText(t.nightLengthUntil(t.duration(8, 0), "06:00"))).toBeVisible();
+      await dialog.getByRole("listbox", { name: t.hour }).getByText("23").click();
+      await expect(dialog.getByText(t.nightLengthUntil(t.duration(7, 0), "06:00"))).toBeVisible();
+      await dialog.getByRole("button", { name: t.done }).click();
 
       await expect(dialog).toBeHidden();
-      await expect(page.getByRole("button", { name: "From 23:00" })).toBeFocused();
-      await expect(resultValue(page, "Cost to target")).toHaveText("€2.27");
+      await expect(page.getByRole("button", { name: `${t.from} 23:00` })).toBeFocused();
+      await expect(resultValue(page, t.costToTarget)).toHaveText(t.money("2.27", "€"));
     });
 
     for (const width of [320, 390]) {
-      test(`prices sit side by side without overflow at ${width}px`, async ({ page }) => {
+      test(`prices sit side by side without overflow at ${width}px`, async ({ page, t }) => {
         await page.setViewportSize({ width, height: 844 });
-        await page.getByLabel("Night price per kWh").fill("0.09");
-        const day = await page.getByLabel("Day price per kWh").boundingBox();
-        const night = await page.getByLabel("Night price per kWh").boundingBox();
+        await nightPrice(page, t).fill("0.09");
+        const day = await dayPrice(page, t).boundingBox();
+        const night = await nightPrice(page, t).boundingBox();
 
         expect(night!.y).toBeCloseTo(day!.y, 0);
         expect(night!.x).toBeGreaterThanOrEqual(day!.x + day!.width);
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
       });
 
-      test(`night hours line up with the prices at ${width}px`, async ({ page }) => {
+      test(`night hours line up with the prices at ${width}px`, async ({ page, t }) => {
         await page.setViewportSize({ width, height: 844 });
         // Devices without Inter fall back to other fonts, some of them wider
         await page.addStyleTag({ content: ":root { font-family: Verdana, 'DejaVu Sans' }" });
         const priceInset = await page
-          .getByLabel("Night price per kWh")
+          .locator("#night-price-per-kwh-input")
           .evaluate((input) => parseFloat(getComputedStyle(input).paddingLeft));
 
-        for (const name of ["From 22:00", "To 06:00"]) {
+        for (const name of [`${t.from} 22:00`, `${t.to} 06:00`]) {
           const insets = await page.getByRole("button", { name }).evaluate((button) => {
             const text = document.createRange();
             text.selectNodeContents(button);
@@ -664,7 +682,7 @@ test.describe("EV Charging Calculator", () => {
       expect(await fontOf("#night-price-per-kwh-input")).toBe(pageFont);
     });
 
-    test("tariff controls have the same height in both modes", async ({ page }) => {
+    test("tariff controls have the same height in both modes", async ({ page, t }) => {
       const heights = (testIds: string[]) =>
         page.evaluate(
           (ids) =>
@@ -681,7 +699,7 @@ test.describe("EV Charging Calculator", () => {
       // The currency group, two prices and two night hours
       expect(await heights(["day-night-prices-group", "night-hours-group"])).toEqual([44, 44, 44, 44, 44]);
 
-      const mode = page.getByRole("button", { name: "Single price" });
+      const mode = page.getByRole("button", { name: t.singlePrice });
       expect((await mode.boundingBox())!.height).toBe(44);
       await mode.click();
       expect(await heights(["price-per-kwh-group"])).toEqual([44]);
