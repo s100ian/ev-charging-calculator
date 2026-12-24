@@ -131,7 +131,7 @@ const ChargePlanning: React.FC<ChargePlanningProps> = ({
           className="field-label"
           htmlFor="departure-hour-select"
         >
-          Departure time (optional)
+          Departure time
         </label>
         <div className="time-select-row">
           <select
