@@ -39,20 +39,25 @@ const getMinutes = (time: string): number => {
 export const getNightLengthHours = (nightStart: string, nightEnd: string): number =>
   ((getMinutes(nightEnd) - getMinutes(nightStart) + 24 * 60) % (24 * 60)) / 60;
 
-/** Says why no cost can be shown; null when every price is set. */
+export type TariffProblem = "noTariff" | "noDayPrice" | "noNightPrice";
+
+/** Why there is no cost to show. */
+export type CostProblem = TariffProblem | "noPower";
+
+/** Null when every price is set. */
 export const getTariffProblem = (
   pricePerKwh: string,
   dayNight: DayNightTariff
-): string | null => {
+): TariffProblem | null => {
   const hasDayPrice = parseFixedTariffPricing(pricePerKwh) !== null;
 
-  if (!dayNight.isEnabled) return hasDayPrice ? null : "No tariff set";
+  if (!dayNight.isEnabled) return hasDayPrice ? null : "noTariff";
 
   const hasNightPrice = parseFixedTariffPricing(dayNight.nightPricePerKwh) !== null;
 
-  if (!hasDayPrice) return hasNightPrice ? "No day price" : "No tariff set";
+  if (!hasDayPrice) return hasNightPrice ? "noDayPrice" : "noTariff";
 
-  return hasNightPrice ? null : "No night price";
+  return hasNightPrice ? null : "noNightPrice";
 };
 
 export interface TimePeriod {

@@ -59,7 +59,7 @@ describe("ResultsDisplay", () => {
     expect(tile?.querySelector(".result-value")).toHaveTextContent("£7.20");
     expect(tile?.querySelector(".result-detail")).not.toBeInTheDocument();
 
-    rerender(<ResultsDisplay {...defaultProps} targetCost={null} costProblem="No tariff set" />);
+    rerender(<ResultsDisplay {...defaultProps} targetCost={null} costProblem="noTariff" />);
     expect(tile?.querySelector(".result-value")).toHaveTextContent("—");
     expect(tile?.querySelector(".result-detail")).toHaveTextContent("No tariff set");
   });

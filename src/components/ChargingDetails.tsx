@@ -2,7 +2,8 @@ import React, { useState } from "react";
 import ChargingCost from "./ChargingCost";
 import CollapsibleSection from "./CollapsibleSection";
 import SliderField from "./SliderField";
-import type { DayNightTariff } from "../utils/tariff";
+import { useLanguage } from "../context/LanguageContext";
+import type { DayNightTariff, TariffProblem } from "../utils/tariff";
 import { SupportedCurrencySymbol } from "../utils/currency";
 
 // Charging power and current are two views of the same value. The app models
@@ -35,7 +36,7 @@ interface ChargingDetailsProps {
   dayNight: DayNightTariff;
   setDayNight: (value: DayNightTariff) => void;
   /** Why there is no cost; null when every price is set. */
-  tariffProblem: string | null;
+  tariffProblem: TariffProblem | null;
   currencySymbol: SupportedCurrencySymbol;
   setCurrencySymbol: (value: SupportedCurrencySymbol) => void;
   isExpanded: boolean;
@@ -55,6 +56,7 @@ const ChargingDetails: React.FC<ChargingDetailsProps> = ({
   isExpanded,
   setIsExpanded,
 }) => {
+  const { t } = useLanguage();
   const [unit, setUnit] = useState<ChargingPowerUnit>(getInitialUnit);
 
   const handleUnitChange = (nextUnit: ChargingPowerUnit) => {
@@ -102,9 +104,11 @@ const ChargingDetails: React.FC<ChargingDetailsProps> = ({
     setChargingPowerFromAmps(amps + 1);
   };
 
+  const powerKwText = t.number(chargingPowerKw, 1);
+
   const powerKwDisplay = (
     <>
-      {`${chargingPowerKw.toFixed(1)} kW`}
+      {`${powerKwText} kW`}
       <span className="slider-value-hint">≈ {amps} A</span>
     </>
   );
@@ -112,7 +116,7 @@ const ChargingDetails: React.FC<ChargingDetailsProps> = ({
   const ampsDisplay = (
     <>
       {`${amps} A`}
-      <span className="slider-value-hint">≈ {chargingPowerKw.toFixed(1)} kW</span>
+      <span className="slider-value-hint">≈ {powerKwText} kW</span>
     </>
   );
 
@@ -120,7 +124,7 @@ const ChargingDetails: React.FC<ChargingDetailsProps> = ({
     <div
       className="unit-toggle"
       role="group"
-      aria-label="Charging power unit"
+      aria-label={t.chargingPowerUnit}
       data-testid="charging-power-unit-toggle"
     >
       {(["kW", "A"] as const).map((option) => (
@@ -140,7 +144,7 @@ const ChargingDetails: React.FC<ChargingDetailsProps> = ({
   const chargingPowerSliderProps =
     unit === "A"
       ? {
-          label: "Charging current",
+          label: t.chargingCurrent,
           value: amps,
           displayValue: ampsDisplay,
           min: 0,
@@ -149,14 +153,14 @@ const ChargingDetails: React.FC<ChargingDetailsProps> = ({
           onSliderChange: handleAmpsChange,
           onDecrement: handleAmpsDecrement,
           onIncrement: handleAmpsIncrement,
-          quickSetAriaLabel: "Charging current quick set",
+          quickSetAriaLabel: t.chargingCurrentQuickSet,
           quickSetOptions: quickSetPowerOptionsAmps.map((option) => ({
             label: `${option}`,
             value: option,
           })),
         }
       : {
-          label: "Charging power",
+          label: t.chargingPower,
           value: chargingPowerKw,
           displayValue: powerKwDisplay,
           min: 0,
@@ -165,33 +169,38 @@ const ChargingDetails: React.FC<ChargingDetailsProps> = ({
           onSliderChange: handleChargingPowerChange,
           onDecrement: handleChargingPowerDecrement,
           onIncrement: handleChargingPowerIncrement,
-          quickSetAriaLabel: "Charging power quick set",
+          quickSetAriaLabel: t.chargingPowerQuickSet,
           quickSetOptions: quickSetPowerOptionsKw.map((option) => ({
-            label: option.toFixed(1),
+            label: t.number(option, 1),
             value: option,
           })),
         };
 
   const powerSummary =
     unit === "A"
-      ? `${amps} A (${chargingPowerKw.toFixed(1)} kW)`
-      : `${chargingPowerKw.toFixed(1)} kW (${amps} A)`;
+      ? `${amps} A (${powerKwText} kW)`
+      : `${powerKwText} kW (${amps} A)`;
   const getTariffSummary = () => {
-    if (tariffProblem !== null) return { value: tariffProblem };
+    if (tariffProblem !== null) return { value: t.costProblems[tariffProblem] };
+
+    const dayPrice = t.money(pricePerKwh, currencySymbol);
 
     return dayNight.isEnabled
       ? {
-          value: `Day ${currencySymbol}${pricePerKwh} · Night ${currencySymbol}${dayNight.nightPricePerKwh}`,
+          value: t.dayNightSummary(
+            dayPrice,
+            t.money(dayNight.nightPricePerKwh, currencySymbol)
+          ),
         }
-      : { label: "Tariff", value: `${currencySymbol}${pricePerKwh}/kWh` };
+      : { label: t.tariff, value: `${dayPrice}/kWh` };
   };
 
   return (
     <CollapsibleSection
-      title="Charging Details"
+      title={t.chargingDetails}
       name="charging-details"
       summary={[
-        { label: "Power", value: powerSummary },
+        { label: t.power, value: powerSummary },
         getTariffSummary(),
       ]}
       isExpanded={isExpanded}

@@ -61,7 +61,7 @@ describe("ChargingDetails", () => {
     const summary = screen.getByTestId("charging-details-summary");
     expect(summary).toHaveTextContent("Power 2.3 kW (10 A)Day €0.25 · Night €0.09");
 
-    rerender(<ChargingDetails {...props} tariffProblem="No night price" />);
+    rerender(<ChargingDetails {...props} tariffProblem="noNightPrice" />);
     expect(summary).toHaveTextContent("Power 2.3 kW (10 A)No night price");
   });
 

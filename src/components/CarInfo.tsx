@@ -1,5 +1,6 @@
 import React from "react";
-import { formatCurrency } from "../utils/currency";
+import { useLanguage } from "../context/LanguageContext";
+import type { TariffProblem } from "../utils/tariff";
 import CollapsibleSection from "./CollapsibleSection";
 import SliderField from "./SliderField";
 
@@ -14,7 +15,7 @@ interface CarInfoProps {
   /** Null with a single price. */
   nightCostPer100Km: number | null;
   /** Why there is no cost. */
-  tariffProblem: string | null;
+  tariffProblem: TariffProblem | null;
   currencySymbol: string;
   isExpanded: boolean;
   setIsExpanded: (value: boolean) => void;
@@ -33,6 +34,9 @@ const CarInfo: React.FC<CarInfoProps> = ({
   isExpanded,
   setIsExpanded,
 }) => {
+  const { t } = useLanguage();
+  const formatPrice = (value: number) => t.money(value.toFixed(2), currencySymbol);
+
   const handleDecrement = (
     setter: (value: number) => void,
     value: number,
@@ -51,18 +55,18 @@ const CarInfo: React.FC<CarInfoProps> = ({
 
   return (
     <CollapsibleSection
-      title="Car Information"
+      title={t.carInformation}
       name="car-info"
       summary={[
-        { label: "Battery", value: `${usableCapacity} kWh` },
-        { label: "Consumption", value: `${consumption} kWh/100km` },
+        { label: t.battery, value: `${usableCapacity} kWh` },
+        { label: t.consumption, value: t.consumptionValue(consumption) },
       ]}
       isExpanded={isExpanded}
       setIsExpanded={setIsExpanded}
     >
       <SliderField
         groupTestId="usable-capacity-group"
-        label="Usable battery capacity (kWh)"
+        label={t.usableCapacityLabel}
         value={usableCapacity}
         sliderId="usable-capacity-slider"
         sliderTestId="usable-capacity-slider"
@@ -74,7 +78,7 @@ const CarInfo: React.FC<CarInfoProps> = ({
       />
       <SliderField
         groupTestId="consumption-group"
-        label="Consumption (kWh/100km)"
+        label={t.consumptionLabel}
         value={consumption}
         sliderId="consumption-slider"
         sliderTestId="consumption-slider"
@@ -85,19 +89,19 @@ const CarInfo: React.FC<CarInfoProps> = ({
         onIncrement={() => handleIncrement(setConsumption, consumption, 50)}
       />
       <p className="car-info-result" data-testid="total-range">
-        <span>Total range</span>
+        <span>{t.totalRange}</span>
         <strong>{totalRange.toFixed(0)} km</strong>
       </p>
       <p className="car-info-result" data-testid="cost-per-100-km">
-        <span>Cost per 100 km</span>
+        <span>{t.costPer100Km}</span>
         {costPer100Km === null ? (
-          <span>{tariffProblem}</span>
+          <span>{tariffProblem && t.costProblems[tariffProblem]}</span>
         ) : nightCostPer100Km === null ? (
-          <strong>{formatCurrency(costPer100Km, currencySymbol)}</strong>
+          <strong>{formatPrice(costPer100Km)}</strong>
         ) : (
           <strong className="car-info-result-lines">
-            <span>{formatCurrency(costPer100Km, currencySymbol)} day</span>{" "}
-            <span>{formatCurrency(nightCostPer100Km, currencySymbol)} night</span>
+            <span>{t.dayPrice(formatPrice(costPer100Km))}</span>{" "}
+            <span>{t.nightPrice(formatPrice(nightCostPer100Km))}</span>
           </strong>
         )}
       </p>

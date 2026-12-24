@@ -299,11 +299,11 @@ describe("useChargePlan", () => {
         dayNight: { ...dayAndNight, nightPricePerKwh: "" },
       });
       expect(withoutNightPrice.targetCost).toBeNull();
-      expect(withoutNightPrice.costProblem).toBe("No night price");
+      expect(withoutNightPrice.costProblem).toBe("noNightPrice");
 
       const withoutPower = renderDayAndNight({ chargingPowerKw: 0 });
       expect(withoutPower.targetCost).toBeNull();
-      expect(withoutPower.costProblem).toBe("No charging power");
+      expect(withoutPower.costProblem).toBe("noPower");
     });
 
     it("costs nothing when the target is already reached", () => {

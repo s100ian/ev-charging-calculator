@@ -179,10 +179,10 @@ describe("ChargingCost", () => {
     });
 
     it.each([
-      ["No tariff set", "Add both prices to see the cost."],
-      ["No day price", "Add the day price to see the cost."],
-      ["No night price", "Add the night price to see the cost."],
-    ])("explains %j next to the prices", (tariffProblem, hint) => {
+      ["noTariff", "Add both prices to see the cost."],
+      ["noDayPrice", "Add the day price to see the cost."],
+      ["noNightPrice", "Add the night price to see the cost."],
+    ] as const)("explains %j next to the prices", (tariffProblem, hint) => {
       renderCost({ tariffProblem });
       expect(screen.getByRole("status")).toHaveTextContent(hint);
       expect(screen.getByLabelText("Day price per kWh")).toHaveAccessibleDescription(hint);

@@ -25,6 +25,3 @@ export const getInitialCurrencySymbol = (): SupportedCurrencySymbol => {
     return "€";
   }
 };
-
-export const formatCurrency = (value: number, currencySymbol: string): string =>
-  `${currencySymbol}${value.toFixed(2)}`;

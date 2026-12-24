@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { bg } from "../i18n/bg";
+import { en } from "../i18n/en";
 import {
   addRecentDepartureTime,
   describeDeparture,
@@ -90,6 +92,16 @@ describe("describeDeparture", () => {
       true,
     ],
   ])("describes %j when charging takes %d hours", (time, hours, text, isWarning) => {
-    expect(describeDeparture(time, now, hours, 80)).toEqual({ text, isWarning });
+    expect(describeDeparture(time, now, hours, 80, en)).toEqual({ text, isWarning });
+  });
+  it.each([
+    ["07:00", 9.39, "Тръгвате утре в 07:00."],
+    ["23:00", 1, "Тръгвате днес в 23:00."],
+    ["", 9.39, "Зареждането започва сега, колата ще е готова утре в 05:33."],
+    ["", 40, "Зареждането започва сега, колата ще е готова на 26 дек в 12:10."],
+    ["21:00", 1, "Твърде рано за 80%. Най-ранният възможен час е днес в 21:10."],
+    ["07:00", 28.5, "Твърде рано за 80%. Зареждането няма да приключи в следващите 24 часа."],
+  ])("describes %j in Bulgarian when charging takes %d hours", (time, hours, text) => {
+    expect(describeDeparture(time, now, hours, 80, bg).text).toBe(text);
   });
 });

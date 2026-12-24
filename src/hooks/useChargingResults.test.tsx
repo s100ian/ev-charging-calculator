@@ -58,6 +58,6 @@ describe("useChargingResults", () => {
 
     expect(results.costPer100Km).toBeNull();
     expect(results.nightCostPer100Km).toBeNull();
-    expect(results.tariffProblem).toBe("No day price");
+    expect(results.tariffProblem).toBe("noDayPrice");
   });
 });

@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useLanguage } from "../context/LanguageContext";
 import { describeDeparture } from "../utils/departure";
 import TimeWheelDialog from "./TimeWheelDialog";
 
@@ -19,9 +20,10 @@ const DepartureTimeField: React.FC<DepartureTimeFieldProps> = ({
   timeToTargetHours,
   targetSoC,
 }) => {
+  const { t } = useLanguage();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const describeTime = (time: string) =>
-    describeDeparture(time, nowMs, timeToTargetHours, targetSoC);
+    describeDeparture(time, nowMs, timeToTargetHours, targetSoC, t);
   const message = describeTime(departureTime);
 
   const renderChoice = (time: string, label: string, className = "") => {
@@ -48,10 +50,10 @@ const DepartureTimeField: React.FC<DepartureTimeFieldProps> = ({
       aria-labelledby="departure-time-label"
     >
       <span id="departure-time-label" className="field-label">
-        Departure time
+        {t.departureTime}
       </span>
       <div className="departure-buttons">
-        {renderChoice("", "No departure time", " departure-button--wide")}
+        {renderChoice("", t.noDepartureTime, " departure-button--wide")}
         {/* In clock order, so the buttons do not swap places when one is used */}
         {[...recentDepartureTimes].sort().map((time) => renderChoice(time, time))}
         <button
@@ -60,7 +62,7 @@ const DepartureTimeField: React.FC<DepartureTimeFieldProps> = ({
           aria-haspopup="dialog"
           onClick={() => setIsDialogOpen(true)}
         >
-          Other
+          {t.otherTime}
         </button>
       </div>
       <p
@@ -72,7 +74,7 @@ const DepartureTimeField: React.FC<DepartureTimeFieldProps> = ({
       </p>
       {isDialogOpen && (
         <TimeWheelDialog
-          title="Departure time"
+          title={t.departureTime}
           initialTime={departureTime || recentDepartureTimes[0]}
           describeTime={describeTime}
           onConfirm={setDepartureTime}

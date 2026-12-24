@@ -1,7 +1,8 @@
 import React, { useEffect, useId, useRef, useState } from "react";
+import { useLanguage } from "../context/LanguageContext";
 import { getSocAtElapsedHours, type SocTimeline } from "../utils/calculations";
 import { type DayNightTariff, getNightPeriods } from "../utils/tariff";
-import { formatClockTime, formatDate, HOUR_MS } from "../utils/time";
+import { formatClockTime, HOUR_MS } from "../utils/time";
 
 interface SocTimelineChartProps {
   timeline: SocTimeline;
@@ -24,9 +25,6 @@ const PLOT_BOTTOM = 180;
 const KEYBOARD_STEP_HOURS = 0.25;
 const TOOLTIP_WIDTH = 92;
 const NIGHT_LABEL_Y = 34;
-// Room for "Night 22:00–06:00" and for "Night"
-const NIGHT_HOURS_LABEL_WIDTH = 104;
-const NIGHT_LABEL_WIDTH = 36;
 
 // Past this, clock times would crowd the axis and repeat, so it shows dates.
 const MAX_CLOCK_TICK_HOURS = 36;
@@ -58,6 +56,7 @@ const SocTimelineChart: React.FC<SocTimelineChartProps> = ({
   consumption,
   nightHours,
 }) => {
+  const { t } = useLanguage();
   const gradientId = useId();
   const containerRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -111,7 +110,7 @@ const SocTimelineChart: React.FC<SocTimelineChartProps> = ({
       if (!showsDates) {
         ticks.push({ x, label: formatClockTime(tickMs) });
       } else if (midnights++ % daysPerTick === 0) {
-        ticks.push({ x, label: formatDate(tickMs) });
+        ticks.push({ x, label: t.date(tickMs) });
       }
     }
   }
@@ -131,8 +130,11 @@ const SocTimelineChart: React.FC<SocTimelineChartProps> = ({
   const isShort = !timeline.isTargetReachedByDeparture;
   const waitingWidth = startX - PLOT_LEFT;
   const startLabelBelow = startY + 19 <= PLOT_BOTTOM + 4;
-  const startLabelX = clamp(startX, PLOT_LEFT + 30, plotRight - 34);
-  const endLabel = `${hasDepartureTime ? "Depart" : "Ready"} ${formatClockTime(nowMs + totalHours * HOUR_MS)} · ${socAtDeparture.toFixed(0)}%`;
+  const startLabelX = clamp(startX, PLOT_LEFT + 38, plotRight - 38);
+  const endTime = formatClockTime(nowMs + totalHours * HOUR_MS);
+  const endLabel = `${
+    hasDepartureTime ? t.timelineDepart(endTime) : t.timelineReady(endTime)
+  } · ${socAtDeparture.toFixed(0)}%`;
 
   const nights = (
     nightHours ? getNightPeriods(nowMs, nowMs + totalHours * HOUR_MS, nightHours) : []
@@ -153,7 +155,7 @@ const SocTimelineChart: React.FC<SocTimelineChartProps> = ({
     return {
       time: formatClockTime(nowMs + hours * HOUR_MS),
       soc: `${soc.toFixed(0)}%`,
-      range: rangeKm === null ? null : `${rangeKm.toFixed(0)} km range`,
+      range: rangeKm === null ? null : t.timelineRange(rangeKm.toFixed(0)),
       x: xFor(hours),
       y: yFor(soc),
     };
@@ -225,15 +227,15 @@ const SocTimelineChart: React.FC<SocTimelineChartProps> = ({
   return (
     <div className="soc-timeline" data-testid="soc-timeline">
       <div className="soc-timeline-header">
-        <h3>SoC timeline</h3>
-        <span>{isShort ? "charging starts now" : `until ${formatClockTime(nowMs + totalHours * HOUR_MS)}`}</span>
+        <h3>{t.timeline}</h3>
+        <span>{isShort ? t.timelineStartsNow : t.timelineUntil(endTime)}</span>
       </div>
       <div
         ref={containerRef}
         className="soc-timeline-chart"
         role="slider"
         tabIndex={0}
-        aria-label="SoC timeline. Use arrow keys to read SoC and range over time."
+        aria-label={t.timelineAria}
         aria-valuemin={0}
         aria-valuemax={Math.round(totalHours * 60)}
         aria-valuenow={Math.round(keyboardValue * 60)}
@@ -285,7 +287,7 @@ const SocTimelineChart: React.FC<SocTimelineChartProps> = ({
           </g>
           <line className="soc-timeline-target" x1={PLOT_LEFT} y1={targetY} x2={plotRight} y2={targetY} />
           <text className="soc-timeline-label soc-timeline-label--target" x={PLOT_LEFT + 4} y={targetY - 5}>
-            Target {targetSoC.toFixed(0)}%
+            {t.timelineTarget(`${targetSoC.toFixed(0)}%`)}
           </text>
           {areaPath && <path d={areaPath} fill={`url(#${gradientId})`} />}
           {timeline.isScheduled && (
@@ -299,19 +301,19 @@ const SocTimelineChart: React.FC<SocTimelineChartProps> = ({
           )}
           {timeline.isScheduled && waitingWidth >= 60 && startLabelBelow && (
             <text className="soc-timeline-label" x={PLOT_LEFT + waitingWidth / 2} y={startY - 7} textAnchor="middle">
-              Waiting
+              {t.timelineWaiting}
             </text>
           )}
-          {nightHours && widestNight && widestNight.width >= NIGHT_LABEL_WIDTH && (
+          {nightHours && widestNight && widestNight.width >= t.timelineNightWidths.short && (
             <text
               className="soc-timeline-label soc-timeline-label--night"
               x={widestNight.x + widestNight.width / 2}
               y={nightLabelY}
               textAnchor="middle"
             >
-              {widestNight.width >= NIGHT_HOURS_LABEL_WIDTH
-                ? `Night ${nightHours.nightStart}–${nightHours.nightEnd}`
-                : "Night"}
+              {widestNight.width >= t.timelineNightWidths.long
+                ? t.timelineNightHours(nightHours.nightStart, nightHours.nightEnd)
+                : t.timelineNight}
             </text>
           )}
           <circle className="soc-timeline-now" cx={PLOT_LEFT} cy={startY} r={4} />
@@ -324,7 +326,7 @@ const SocTimelineChart: React.FC<SocTimelineChartProps> = ({
                 y={startLabelBelow ? startY + 19 : startY - 9}
                 textAnchor="middle"
               >
-                Start {formatClockTime(nowMs + startDelayHours * HOUR_MS)}
+                {t.timelineStart(formatClockTime(nowMs + startDelayHours * HOUR_MS))}
               </text>
             </>
           )}
@@ -362,7 +364,7 @@ const SocTimelineChart: React.FC<SocTimelineChartProps> = ({
           )}
         </svg>
       </div>
-      <p className="soc-timeline-hint">Tap or drag on the chart to see SoC and range at any time.</p>
+      <p className="soc-timeline-hint">{t.timelineHint}</p>
     </div>
   );
 };

@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useLanguage } from "../context/LanguageContext";
 import type { PlanMessage } from "../utils/departure";
 import { getNightLengthHours, type DayNightTariff } from "../utils/tariff";
 import { formatDuration } from "../utils/time";
@@ -10,29 +11,34 @@ interface NightHoursFieldProps {
 }
 
 const edges = [
-  { key: "nightStart", label: "From", title: "Night starts" },
-  { key: "nightEnd", label: "To", title: "Night ends" },
+  { key: "nightStart", label: "from", title: "nightStarts" },
+  { key: "nightEnd", label: "to", title: "nightEnds" },
 ] as const;
 
 const NightHoursField: React.FC<NightHoursFieldProps> = ({ dayNight, setDayNight }) => {
+  const { t } = useLanguage();
   const [openKey, setOpenKey] = useState<"nightStart" | "nightEnd" | null>(null);
   const openEdge = edges.find(({ key }) => key === openKey);
   const { nightStart, nightEnd } = dayNight;
+
+  // The length is always finite, so there is always a text
+  const formatNightLength = (start: string, end: string) =>
+    formatDuration(getNightLengthHours(start, end), t)!;
 
   const describeTime = (time: string): PlanMessage => {
     const night = { nightStart, nightEnd, [openKey!]: time };
 
     if (night.nightStart === night.nightEnd) {
-      return { text: "Night would start and end at the same time.", isWarning: true };
+      return { text: t.nightIsEmpty, isWarning: true };
     }
 
-    const length = formatDuration(getNightLengthHours(night.nightStart, night.nightEnd));
+    const length = formatNightLength(night.nightStart, night.nightEnd);
 
     return {
       text:
         openKey === "nightStart"
-          ? `Night lasts ${length}, until ${nightEnd}.`
-          : `Night lasts ${length}, from ${nightStart}.`,
+          ? t.nightLengthUntil(length, nightEnd)
+          : t.nightLengthFrom(length, nightStart),
       isWarning: false,
     };
   };
@@ -45,7 +51,7 @@ const NightHoursField: React.FC<NightHoursFieldProps> = ({ dayNight, setDayNight
       aria-labelledby="night-hours-label"
     >
       <span id="night-hours-label" className="field-label">
-        Night hours
+        {t.nightHours}
       </span>
       <div className="two-columns">
         {edges.map(({ key, label }) => (
@@ -56,16 +62,16 @@ const NightHoursField: React.FC<NightHoursFieldProps> = ({ dayNight, setDayNight
             aria-haspopup="dialog"
             onClick={() => setOpenKey(key)}
           >
-            <span>{label}</span> {dayNight[key]}
+            <span>{t[label]}</span> {dayNight[key]}
           </button>
         ))}
       </div>
       <p className="tariff-hint" aria-live="polite">
-        Night lasts {formatDuration(getNightLengthHours(nightStart, nightEnd))}, the rest is day.
+        {t.nightLength(formatNightLength(nightStart, nightEnd))}
       </p>
       {openEdge && (
         <TimeWheelDialog
-          title={openEdge.title}
+          title={t[openEdge.title]}
           initialTime={dayNight[openEdge.key]}
           describeTime={describeTime}
           isTimeAllowed={(time) =>

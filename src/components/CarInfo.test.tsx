@@ -45,7 +45,7 @@ describe("CarInfo", () => {
     const { rerender } = render(<CarInfo {...defaultProps} />);
     expect(screen.getByTestId("cost-per-100-km")).toHaveTextContent("Cost per 100 km€4.50");
 
-    rerender(<CarInfo {...defaultProps} costPer100Km={null} tariffProblem="No tariff set" />);
+    rerender(<CarInfo {...defaultProps} costPer100Km={null} tariffProblem="noTariff" />);
     expect(screen.getByTestId("cost-per-100-km")).toHaveTextContent("Cost per 100 kmNo tariff set");
   });
 

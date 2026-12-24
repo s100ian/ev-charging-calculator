@@ -1,4 +1,5 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
+import { useLanguage } from "../context/LanguageContext";
 import { MINUTE_STEP, type PlanMessage } from "../utils/departure";
 import TimeWheel from "./TimeWheel";
 
@@ -26,6 +27,7 @@ const TimeWheelDialog: React.FC<TimeWheelDialogProps> = ({
   onConfirm,
   onClose,
 }) => {
+  const { t } = useLanguage();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [initialHour, initialMinute] = initialTime.split(":");
   const [hour, setHour] = useState(initialHour);
@@ -77,14 +79,14 @@ const TimeWheelDialog: React.FC<TimeWheelDialogProps> = ({
         </p>
         <div className="time-wheels">
           <TimeWheel
-            label="Hour"
+            label={t.hour}
             values={hourValues}
             value={hour}
             onChange={setHour}
             onConfirm={confirm}
           />
           <TimeWheel
-            label="Minutes"
+            label={t.minutes}
             values={minuteValues}
             value={minute}
             onChange={setMinute}
@@ -93,7 +95,7 @@ const TimeWheelDialog: React.FC<TimeWheelDialogProps> = ({
         </div>
         <div className="time-dialog-actions">
           <button type="button" className="departure-button" onClick={close}>
-            Cancel
+            {t.cancel}
           </button>
           <button
             type="button"
@@ -101,7 +103,7 @@ const TimeWheelDialog: React.FC<TimeWheelDialogProps> = ({
             disabled={!isAllowed}
             onClick={confirm}
           >
-            Done
+            {t.done}
           </button>
         </div>
       </div>

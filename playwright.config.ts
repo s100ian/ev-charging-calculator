@@ -6,6 +6,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   use: {
+    locale: "en-US",
     baseURL: "http://localhost:5173/ev-charging-calculator/",
   },
   webServer: {

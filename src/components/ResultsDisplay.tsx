@@ -1,9 +1,9 @@
 import React from "react";
+import { useLanguage } from "../context/LanguageContext";
 import type { PlanMessage } from "../utils/departure";
 import type { SocTimeline } from "../utils/calculations";
-import { formatCurrency } from "../utils/currency";
 import { formatDuration } from "../utils/time";
-import type { CostBreakdown, DayNightTariff } from "../utils/tariff";
+import type { CostBreakdown, CostProblem, DayNightTariff } from "../utils/tariff";
 import CostByTariff from "./CostByTariff";
 import SocTimelineChart from "./SocTimelineChart";
 import Tile from "./Tile";
@@ -18,7 +18,7 @@ interface ResultsDisplayProps {
   /** Null when it cannot be calculated. */
   targetCost: number | null;
   /** Why there is no cost. */
-  costProblem: string | null;
+  costProblem: CostProblem | null;
   /** Null with a single price, or when there is no cost to split. */
   costBreakdown: CostBreakdown | null;
   /** Null with a single price. */
@@ -74,7 +74,8 @@ const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
   usableCapacity,
   consumption,
 }) => {
-  const timeToTarget = formatDuration(timeToTargetHours);
+  const { t } = useLanguage();
+  const timeToTarget = formatDuration(timeToTargetHours, t);
 
   const header = (
     <>
@@ -97,7 +98,7 @@ const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
       )}
       {slowPhaseHours > 0 && Number.isFinite(slowPhaseHours) && (
         <p className="planning-note" data-testid="slow-phase-note">
-          The last 1% charges slowly and takes about {formatDuration(slowPhaseHours)}.
+          {t.slowPhase(formatDuration(slowPhaseHours, t))}
         </p>
       )}
     </>
@@ -105,7 +106,7 @@ const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
 
   return (
     <TileGrid
-      title="Results"
+      title={t.results}
       testId="results"
       header={header}
       footer={
@@ -115,28 +116,28 @@ const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
       }
     >
       <Tile
-        label="Start charging"
+        label={t.startCharging}
         value={startChargingLabel ?? "—"}
         placeholder={startChargingLabel === null}
       >
         {startChargingDay}
       </Tile>
       <Tile
-        label="Ready at"
+        label={t.readyAt}
         value={readyAtLabel ?? "—"}
         placeholder={readyAtLabel === null}
       >
         {readyAtDay}
       </Tile>
       <Tile
-        label="Time to target"
+        label={t.timeToTarget}
         value={timeToTarget ?? "—"}
         placeholder={timeToTarget === null}
       />
-      <Tile label="Charging speed" value={`${chargingSpeedPercent.toFixed(1)} %/h`}>
-        {`${chargingSpeedKm.toFixed(1)} km/h`}
+      <Tile label={t.chargingSpeed} value={`${t.number(chargingSpeedPercent, 1)} %/h`}>
+        {`${t.number(chargingSpeedKm, 1)} km/h`}
       </Tile>
-      <Tile label="Current range" value={`${currentRange.toFixed(0)} km`}>
+      <Tile label={t.currentRange} value={`${currentRange.toFixed(0)} km`}>
         <div className="battery-container">
           <div
             className="battery-level"
@@ -148,22 +149,24 @@ const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
         </div>
       </Tile>
       <Tile
-        label="Range at target"
+        label={t.rangeAtTarget}
         value={rangeAtTargetKm === null ? "—" : `${rangeAtTargetKm.toFixed(0)} km`}
         placeholder={rangeAtTargetKm === null}
       >
         {rangeAddedKm !== null && `+${rangeAddedKm.toFixed(0)} km`}
       </Tile>
-      <Tile label="Energy needed" value={`${energyToTargetKwh.toFixed(1)} kWh`} />
+      <Tile label={t.energyNeeded} value={`${t.number(energyToTargetKwh, 1)} kWh`} />
       <Tile
-        label="Cost to target"
-        value={targetCost === null ? "—" : formatCurrency(targetCost, currencySymbol)}
+        label={t.costToTarget}
+        value={targetCost === null ? "—" : t.money(targetCost.toFixed(2), currencySymbol)}
         placeholder={targetCost === null}
       >
         {targetCost === null
-          ? costProblem
+          ? costProblem && t.costProblems[costProblem]
           : costBreakdown &&
-            `avg ${currencySymbol}${costBreakdown.averagePricePerKwh.toFixed(3)}/kWh`}
+            t.averagePrice(
+              t.money(costBreakdown.averagePricePerKwh.toFixed(3), currencySymbol)
+            )}
       </Tile>
     </TileGrid>
   );
