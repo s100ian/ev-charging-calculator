@@ -59,6 +59,18 @@ describe("App", () => {
     expect(localStorage.getItem("targetSoC")).toBe(limited);
   });
 
+  it("replaces corrupt stored numbers with the defaults", () => {
+    ["usableCapacity", "consumption", "currentSoC", "targetSoC"].forEach((key) =>
+      localStorage.setItem(key, "NaN")
+    );
+    const { container } = render(<App />);
+
+    expect(container).not.toHaveTextContent("NaN");
+    expect(screen.getByTestId("results")).toHaveTextContent("200 km");
+    expect(localStorage.getItem("usableCapacity")).toBe("72");
+    expect(localStorage.getItem("targetSoC")).toBe("80");
+  });
+
   it("updates every result section and saves when an input changes", () => {
     localStorage.setItem("pricePerKwh", "0.25");
     render(<App />);

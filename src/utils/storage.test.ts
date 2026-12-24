@@ -49,6 +49,11 @@ describe("getInitialState", () => {
     expect(getInitialState("currentSoC", 50)).toBe(0);
   });
 
+  it.each(["", "abc", "NaN", "Infinity"])("returns the default for the corrupt value %j", (stored) => {
+    localStorage.setItem("currentSoC", stored);
+    expect(getInitialState("currentSoC", 50)).toBe(50);
+  });
+
   it("returns the default when storage throws", () => {
     makeStorageThrow("getItem");
     expect(getInitialState("currentSoC", 50)).toBe(50);

@@ -1,12 +1,3 @@
-export const getInitialState = (key: string, defaultValue: number): number => {
-  try {
-    const storedValue = localStorage.getItem(key);
-    return storedValue ? parseFloat(storedValue) : defaultValue;
-  } catch {
-    return defaultValue;
-  }
-};
-
 const getStoredNumber = (key: string): number | null => {
   try {
     const storedValue = localStorage.getItem(key);
@@ -22,6 +13,9 @@ const getStoredNumber = (key: string): number | null => {
     return null;
   }
 };
+
+export const getInitialState = (key: string, defaultValue: number): number =>
+  getStoredNumber(key) ?? defaultValue;
 
 export const getInitialChargingPowerKw = (defaultValue: number): number => {
   const storedChargingPowerKw = getStoredNumber("chargingPowerKw");
