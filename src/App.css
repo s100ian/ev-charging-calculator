@@ -880,7 +880,16 @@
   }
 }
 
+/* Leaves room for one-line titles in wide system fonts too */
 @media (max-width: 359px) {
+  .results-grid {
+    column-gap: 0.5rem;
+  }
+
+  .result-tile {
+    padding-inline: 0.25rem;
+  }
+
   .result-tile span {
     font-size: 0.8em;
   }
