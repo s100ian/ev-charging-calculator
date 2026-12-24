@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dayAndNight, singlePrice } from "../test/tariff";
 import {
   calculateCostBreakdown,
@@ -125,6 +125,146 @@ describe("calculateCostBreakdown", () => {
       energyKwh: 8.55,
     })!;
     expect(slowAtNight.nightCost).toBe(0.1);
+  });
+
+  it("prices a charge that runs from the day into the night", () => {
+    // 20:00–22:00 by day and 22:00–00:00 at night
+    const breakdown = calculateCostBreakdown({
+      ...input,
+      startMs: at("2026-03-08T20:00"),
+      chargingHours: 4,
+      chargingPowerKw: 2.5,
+      energyKwh: 10,
+    });
+
+    expect(breakdown).toMatchObject({
+      dayEnergyKwh: 5,
+      nightEnergyKwh: 5,
+      dayCost: 0.75,
+      nightCost: 0.45,
+      totalCost: 1.2,
+    });
+  });
+
+  it("prices a charge that changes tariff several times", () => {
+    // From 20:00 to midnight a day later: 2 h day, 8 h night, 16 h day, 2 h night
+    const breakdown = calculateCostBreakdown({
+      ...input,
+      startMs: at("2026-03-08T20:00"),
+      chargingHours: 28,
+      chargingPowerKw: 2,
+      energyKwh: 56,
+    });
+
+    expect(breakdown).toMatchObject({
+      dayEnergyKwh: 36,
+      nightEnergyKwh: 20,
+      dayCost: 5.4,
+      nightCost: 1.8,
+      totalCost: 7.2,
+    });
+  });
+
+  describe("edge cases", () => {
+    // 2 kW, so each hour costs 0.30 by day and 0.18 at night
+    const price = (
+      start: string,
+      chargingHours: number,
+      dayNight: Partial<typeof dayAndNight> = {}
+    ) =>
+      calculateCostBreakdown({
+        ...input,
+        startMs: at(start),
+        chargingHours,
+        chargingPowerKw: 2,
+        energyKwh: chargingHours * 2,
+        dayNight: { ...dayAndNight, ...dayNight },
+      });
+
+    it.each([
+      ["exactly the night", "2026-03-10T22:00", 8, 0, 1.44],
+      ["the hours after midnight only", "2026-03-10T01:00", 3, 0, 0.54],
+      ["exactly the day", "2026-03-10T06:00", 16, 4.8, 0],
+      ["one minute on each side of the night start", "2026-03-10T21:59", 1 / 30, 0.01, 0],
+      ["a night across the new year", "2026-12-31T21:00", 10, 0.6, 1.44],
+      ["a night across a leap day", "2028-02-28T21:00", 34, 5.4, 2.88],
+    ])("prices %s", (_, start, chargingHours, dayCost, nightCost) => {
+      expect(price(start, chargingHours)).toMatchObject({ dayCost, nightCost });
+    });
+
+    it("prices a night within one day", () => {
+      const dayNight = { nightStart: "13:00", nightEnd: "15:00" };
+
+      expect(price("2026-03-10T12:00", 4, dayNight)).toMatchObject({ dayCost: 0.6, nightCost: 0.36 });
+    });
+
+    it("prices a day that is only one hour long", () => {
+      const dayNight = { nightStart: "06:00", nightEnd: "05:00" };
+
+      expect(price("2026-03-10T04:00", 3, dayNight)).toMatchObject({ dayCost: 0.3, nightCost: 0.36 });
+    });
+
+    it.each([
+      ["free", "0", 0, 0.6],
+      ["the same as the day", "0.15", 0.6, 1.2],
+      ["higher than the day", "0.30", 1.2, 1.8],
+    ])("prices a night that is %s", (_, nightPricePerKwh, nightCost, totalCost) => {
+      expect(price("2026-03-10T20:00", 4, { nightPricePerKwh })).toMatchObject({
+        dayCost: 0.6,
+        nightCost,
+        totalCost,
+      });
+    });
+
+    it("splits the slow last 1% when the tariff changes during it", () => {
+      // 20:00–21:00 at 7.4 kW, then 21:00–23:00 at 1 kW
+      const breakdown = calculateCostBreakdown({
+        ...input,
+        startMs: at("2026-03-10T20:00"),
+        chargingHours: 3,
+        slowPhaseHours: 2,
+        chargingPowerKw: 7.4,
+        energyKwh: 9.4,
+      });
+
+      expect(breakdown).toMatchObject({
+        dayEnergyKwh: 8.4,
+        nightEnergyKwh: 1,
+        dayCost: 1.26,
+        nightCost: 0.09,
+        totalCost: 1.35,
+      });
+    });
+  });
+
+  describe("when the clocks change", () => {
+    beforeEach(() => {
+      vi.stubEnv("TZ", "Europe/Sofia");
+    });
+
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    // Each charge starts at 22:00 and ends at 07:00, an hour after the night
+    it.each([
+      ["spring", "a 7-hour", "2026-03-28T22:00", 8, { nightEnergyKwh: 14, nightCost: 1.26, totalCost: 1.56 }],
+      ["autumn", "a 9-hour", "2026-10-24T22:00", 10, { nightEnergyKwh: 18, nightCost: 1.62, totalCost: 1.92 }],
+    ])("in %s, prices %s night", (_season, _length, start, chargingHours, expected) => {
+      const startMs = at(start);
+      // Fails if the time zone was not applied
+      expect(formatClockTime(startMs + chargingHours * HOUR_MS)).toBe("07:00");
+
+      expect(
+        calculateCostBreakdown({
+          ...input,
+          startMs,
+          chargingHours,
+          chargingPowerKw: 2,
+          energyKwh: chargingHours * 2,
+        })
+      ).toMatchObject({ ...expected, dayEnergyKwh: 2, dayCost: 0.3 });
+    });
   });
 
   it("always shows parts that add up to the total", () => {
