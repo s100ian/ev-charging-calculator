@@ -8,6 +8,8 @@ const defaultProps = {
   consumption: 18,
   setConsumption: vi.fn(),
   totalRange: 400,
+  costPer100Km: 4.5,
+  currencySymbol: "€",
   isExpanded: true,
   setIsExpanded: vi.fn(),
 };
@@ -35,6 +37,14 @@ describe("CarInfo", () => {
   it("shows the total range, rounded to a whole km", () => {
     render(<CarInfo {...defaultProps} totalRange={405.6} />);
     expect(screen.getByTestId("total-range")).toHaveTextContent("Total range406 km");
+  });
+
+  it("shows the cost per 100 km, or that no tariff is set", () => {
+    const { rerender } = render(<CarInfo {...defaultProps} />);
+    expect(screen.getByTestId("cost-per-100-km")).toHaveTextContent("Cost per 100 km€4.50");
+
+    rerender(<CarInfo {...defaultProps} costPer100Km={null} />);
+    expect(screen.getByTestId("cost-per-100-km")).toHaveTextContent("Cost per 100 kmNo tariff set");
   });
 
   it("shows the fields and no summary when expanded", () => {

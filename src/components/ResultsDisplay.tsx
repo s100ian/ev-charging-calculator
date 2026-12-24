@@ -1,6 +1,7 @@
 import React from "react";
 import type { PlanSummary } from "../hooks/useChargePlan";
 import type { SocTimeline } from "../utils/calculations";
+import { formatCurrency } from "../utils/currency";
 import SocTimelineChart from "./SocTimelineChart";
 import Tile from "./Tile";
 import TileGrid from "./TileGrid";
@@ -11,6 +12,9 @@ interface ResultsDisplayProps {
   chargingSpeedPercent: number;
   chargingSpeedKm: number;
   energyToTargetKwh: number;
+  /** Null when no tariff is set. */
+  targetCost: number | null;
+  currencySymbol: string;
   timeToTargetHours: number;
   slowPhaseHours: number;
   /** Days are null when they are today. */
@@ -61,6 +65,8 @@ const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
   chargingSpeedPercent,
   chargingSpeedKm,
   energyToTargetKwh,
+  targetCost,
+  currencySymbol,
   timeToTargetHours,
   slowPhaseHours,
   startChargingDay,
@@ -105,7 +111,7 @@ const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
   );
 
   return (
-    <TileGrid title="Results" testId="results" header={header} hasDetails>
+    <TileGrid title="Results" testId="results" header={header}>
       <Tile
         label="Start charging"
         value={startChargingLabel ?? "—"}
@@ -147,6 +153,13 @@ const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
         {rangeAddedKm !== null && `+${rangeAddedKm.toFixed(0)} km`}
       </Tile>
       <Tile label="Energy needed" value={`${energyToTargetKwh.toFixed(1)} kWh`} />
+      <Tile
+        label="Cost to target"
+        value={targetCost === null ? "—" : formatCurrency(targetCost, currencySymbol)}
+        placeholder={targetCost === null}
+      >
+        {targetCost === null && "No tariff set"}
+      </Tile>
     </TileGrid>
   );
 };

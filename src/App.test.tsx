@@ -47,8 +47,8 @@ describe("App", () => {
     expect(screen.getByTestId("target-soc-slider")).toHaveValue("90");
     expect(screen.getByTestId("results")).toHaveTextContent("120 km");
     // 50% of 60 kWh at £0.50
-    expect(screen.getByTestId("cost-results")).toHaveTextContent("£15.00");
-    expect(screen.getByTestId("cost-results")).toHaveTextContent("£10.00 / 100 km");
+    expect(screen.getByTestId("results")).toHaveTextContent("£15.00");
+    expect(screen.getByTestId("cost-per-100-km")).toHaveTextContent("£10.00");
   });
 
   it.each([
@@ -75,13 +75,13 @@ describe("App", () => {
   it("updates every result section and saves when an input changes", () => {
     localStorage.setItem("pricePerKwh", "0.25");
     render(<App />);
-    expect(screen.getByTestId("cost-results")).toHaveTextContent("€5.40");
+    expect(screen.getByTestId("results")).toHaveTextContent("€5.40");
 
     setSlider("current-soc-slider", "70");
 
     expect(screen.getByTestId("results")).toHaveTextContent("280 km");
     expect(screen.getByTestId("results")).toHaveTextContent("7.2 kWh");
-    expect(screen.getByTestId("cost-results")).toHaveTextContent("€1.80");
+    expect(screen.getByTestId("results")).toHaveTextContent("€1.80");
     expect(localStorage.getItem("currentSoC")).toBe("70");
   });
 

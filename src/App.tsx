@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import ChargePlanning from "./components/ChargePlanning";
-import CostResults from "./components/CostResults";
 import "./App.css";
 import CarInfo from "./components/CarInfo";
 import ChargingDetails from "./components/ChargingDetails";
@@ -137,6 +136,8 @@ function AppContent() {
         consumption={consumption}
         setConsumption={setConsumption}
         totalRange={totalRange}
+        costPer100Km={costPer100Km}
+        currencySymbol={displayCurrencySymbol}
         isExpanded={isCarInfoExpanded}
         setIsExpanded={setIsCarInfoExpanded}
       />
@@ -164,6 +165,8 @@ function AppContent() {
         chargingSpeedPercent={chargingSpeedPercent}
         chargingSpeedKm={chargingSpeedKm}
         energyToTargetKwh={chargePlan.batteryEnergyToTargetKwh}
+        targetCost={targetCost}
+        currencySymbol={displayCurrencySymbol}
         timeToTargetHours={chargePlan.timeToTargetHours}
         slowPhaseHours={slowPhaseHours}
         startChargingDay={startChargingDay}
@@ -178,11 +181,6 @@ function AppContent() {
         nowMs={nowMs}
         usableCapacity={usableCapacity}
         consumption={consumption}
-      />
-      <CostResults
-        currencySymbol={displayCurrencySymbol}
-        targetCost={targetCost}
-        costPer100Km={costPer100Km}
       />
       <PwaBanner />
       <footer className="app-version">v{__APP_VERSION__}</footer>

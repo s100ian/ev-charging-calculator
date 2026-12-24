@@ -9,6 +9,8 @@ const defaultProps = {
   chargingSpeedPercent: 12.5,
   chargingSpeedKm: 45.3,
   energyToTargetKwh: 21.6,
+  targetCost: 7.2,
+  currencySymbol: "£",
   timeToTargetHours: 2.5,
   slowPhaseHours: 0,
   startChargingDay: null,
@@ -45,6 +47,17 @@ describe("ResultsDisplay", () => {
     expect(tileValue("Ready at")).toHaveTextContent("18:40");
     expect(tileValue("Time to target")).toHaveTextContent("2h 30m");
     expect(tileValue("Energy needed")).toHaveTextContent("21.6 kWh");
+  });
+
+  it("shows the cost to target, or that no tariff is set", () => {
+    const { rerender } = render(<ResultsDisplay {...defaultProps} />);
+    const tile = screen.getByText("Cost to target").closest(".result-tile");
+    expect(tile?.querySelector(".result-value")).toHaveTextContent("£7.20");
+    expect(tile?.querySelector(".result-detail")).not.toBeInTheDocument();
+
+    rerender(<ResultsDisplay {...defaultProps} targetCost={null} />);
+    expect(tile?.querySelector(".result-value")).toHaveTextContent("—");
+    expect(tile?.querySelector(".result-detail")).toHaveTextContent("No tariff set");
   });
 
   it("shows the day under times that are not today", () => {
@@ -118,7 +131,7 @@ describe("ResultsDisplay", () => {
 
   it("adds no detail to tiles without one", () => {
     const { container } = render(<ResultsDisplay {...defaultProps} />);
-    expect(container.querySelectorAll(".result-tile")).toHaveLength(7);
+    expect(container.querySelectorAll(".result-tile")).toHaveLength(8);
     expect(container.querySelectorAll(".result-detail")).toHaveLength(3);
   });
 
