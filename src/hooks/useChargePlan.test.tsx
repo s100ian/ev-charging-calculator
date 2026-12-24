@@ -1,7 +1,11 @@
-import { act, renderHook } from "@testing-library/react";
+import { act } from "@testing-library/react";
 import { describe, expect, it, vi, afterEach } from "vitest";
 import { dayAndNight, singlePrice } from "../test/tariff";
 import { useChargePlan } from "./useChargePlan";
+import { t } from "../test/language";
+import { renderHook } from "../test/render";
+
+const MARCH_11 = new Date("2026-03-11T00:00:00").getTime();
 
 describe("useChargePlan", () => {
   afterEach(() => {
@@ -31,7 +35,7 @@ describe("useChargePlan", () => {
     expect(result.current.rangeAddedKm).toBeCloseTo(120, 3);
     expect(result.current.targetCost).toBeCloseTo(5.4, 3);
     expect(result.current.planningSummary).toEqual({
-      text: "Charging starts now and reaches 80% at 21:23.",
+      text: t.planStartsNow("80%", "today", "21:23"),
       isWarning: false,
     });
     expect(result.current.readyAtLabel).toBe("21:23");
@@ -78,7 +82,7 @@ describe("useChargePlan", () => {
     expect(result.current.socTimeline?.isScheduled).toBe(true);
     expect(result.current.readyAtLabel).toBe("22:00");
     expect(result.current.planningSummary).toEqual({
-      text: "Charging starts tomorrow at 12:36 and reaches 80% at 22:00.",
+      text: t.planStartsLater("tomorrow", "12:36", "80%", "today", "22:00"),
       isWarning: false,
     });
   });
@@ -103,7 +107,7 @@ describe("useChargePlan", () => {
     expect(result.current.hasDepartureTime).toBe(false);
     expect(result.current.socTimeline?.isScheduled).toBe(false);
     expect(result.current.socTimeline?.totalHours).toBeCloseTo(21.6 / 2.3, 6);
-    expect(result.current.startChargingLabel).toBe("Now");
+    expect(result.current.startChargingLabel).toBe(t.now);
   });
 
   it("refreshes time-based results every minute", () => {
@@ -152,12 +156,12 @@ describe("useChargePlan", () => {
     );
 
     expect(result.current.chargePlan.isReachableByDeparture).toBe(false);
-    expect(result.current.startChargingLabel).toBe("Now");
+    expect(result.current.startChargingLabel).toBe(t.now);
     // 28.8 kWh at 2.3 kW takes 12h 31m, well past departure
     expect(result.current.readyAtLabel).toBe("00:31");
     expect(result.current.socTimeline?.startDelayHours).toBe(0);
     expect(result.current.planningSummary).toEqual({
-      text: "At departure, you'll reach about 53% and remain 37% short of your target.",
+      text: t.planShort("53%", "37%"),
       isWarning: true,
     });
     expect(result.current.targetCost).toBeCloseTo(7.2, 3);
@@ -175,11 +179,15 @@ describe("useChargePlan", () => {
   };
 
   it.each(["24:00", "12:60", "-1:00", "soon"])("ignores the invalid departure time %s", (departureTime) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-03-08T20:00:00"));
     const { result } = renderHook(() => useChargePlan({ ...defaultOptions, departureTime }));
 
     expect(result.current.availableDurationHours).toBeNull();
     expect(result.current.hasDepartureTime).toBe(false);
-    expect(result.current.planningSummary.text).toMatch(/^Charging starts now and reaches 80%/);
+    expect(result.current.planningSummary.text).toBe(
+      t.planStartsNow("80%", "tomorrow", "05:23")
+    );
   });
 
   it.each(["", "07:30"])("asks for charging power when it is 0 (departure %j)", (departureTime) => {
@@ -191,7 +199,7 @@ describe("useChargePlan", () => {
     expect(result.current.startChargingLabel).toBeNull();
     expect(result.current.readyAtLabel).toBeNull();
     expect(result.current.planningSummary).toEqual({
-      text: "Set a charging power above 0 to see when the car is ready.",
+      text: t.planNoPower,
       isWarning: true,
     });
   });
@@ -203,29 +211,29 @@ describe("useChargePlan", () => {
 
     expect(result.current.socTimeline).toBeNull();
     expect(result.current.startChargingLabel).toBeNull();
-    expect(result.current.readyAtLabel).toBe("Now");
+    expect(result.current.readyAtLabel).toBe(t.now);
     expect(result.current.planningSummary).toEqual({
-      text: "Already at 85%, no charging needed.",
+      text: t.planAlreadyThere("85%"),
       isWarning: false,
     });
   });
 
   it.each([
     // 21.6 kWh at 2.3 kW takes 9h 23m
-    ["20:00", {}, "Charging starts now and reaches 80% tomorrow at 05:23.", null, "Tomorrow"],
+    ["20:00", {}, t.planStartsNow("80%", "tomorrow", "05:23"), null, t.dayLabel("tomorrow")],
     [
       "20:00",
       { departureTime: "07:00" },
-      "Charging starts at 21:36 and reaches 80% tomorrow at 07:00.",
+      t.planStartsLater("today", "21:36", "80%", "tomorrow", "07:00"),
       null,
-      "Tomorrow",
+      t.dayLabel("tomorrow"),
     ],
     [
       "20:00",
       { currentSoC: 0, targetSoC: 90, chargingPowerKw: 1 },
-      "Charging starts now and reaches 90% on 11 Mar at 12:48.",
+      t.planStartsNow("90%", MARCH_11, "12:48"),
       null,
-      "11 Mar",
+      t.date(MARCH_11),
     ],
   ])("names the day when it is not today (%#)", (time, options, text, startDay, readyDay) => {
     vi.useFakeTimers();
@@ -299,11 +307,11 @@ describe("useChargePlan", () => {
         dayNight: { ...dayAndNight, nightPricePerKwh: "" },
       });
       expect(withoutNightPrice.targetCost).toBeNull();
-      expect(withoutNightPrice.costProblem).toBe("No night price");
+      expect(withoutNightPrice.costProblem).toBe("noNightPrice");
 
       const withoutPower = renderDayAndNight({ chargingPowerKw: 0 });
       expect(withoutPower.targetCost).toBeNull();
-      expect(withoutPower.costProblem).toBe("No charging power");
+      expect(withoutPower.costProblem).toBe("noPower");
     });
 
     it("costs nothing when the target is already reached", () => {

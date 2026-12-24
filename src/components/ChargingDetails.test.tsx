@@ -1,7 +1,9 @@
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { screen, fireEvent, within } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { dayAndNight, singlePrice } from "../test/tariff";
 import ChargingDetails from "./ChargingDetails";
+import { t } from "../test/language";
+import { render } from "../test/render";
 
 const defaultProps = {
   chargingPowerKw: 2.3,
@@ -25,12 +27,12 @@ describe("ChargingDetails", () => {
 
   it("renders the Charging Details heading", () => {
     render(<ChargingDetails {...defaultProps} />);
-    expect(screen.getByText("Charging Details")).toBeInTheDocument();
+    expect(screen.getByText(t.chargingDetails)).toBeInTheDocument();
   });
 
   it("shows the fields and no summary when expanded", () => {
     render(<ChargingDetails {...defaultProps} />);
-    expect(screen.getByRole("button", { name: "Charging Details" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: t.chargingDetails })).toHaveAttribute(
       "aria-expanded",
       "true"
     );
@@ -41,9 +43,9 @@ describe("ChargingDetails", () => {
   it("hides the fields and shows power and tariff when collapsed", () => {
     render(<ChargingDetails {...defaultProps} isExpanded={false} />);
     expect(screen.getByTestId("charging-power-slider")).not.toBeVisible();
-    expect(screen.getByLabelText("Fixed tariff (€/kWh)")).not.toBeVisible();
+    expect(screen.getByLabelText(t.fixedTariffLabel("€"))).not.toBeVisible();
     expect(screen.getByTestId("charging-details-summary")).toHaveTextContent(
-      "Power 2.3 kW (10 A)Tariff €0.25/kWh"
+      `${t.power} ${t.decimal("2.3")} kW (10 A)${t.tariff} ${t.money("0.25", "€")}/kWh`
     );
   });
 
@@ -51,7 +53,7 @@ describe("ChargingDetails", () => {
     localStorage.setItem("chargingPowerUnit", "A");
     render(<ChargingDetails {...defaultProps} isExpanded={false} />);
     expect(screen.getByTestId("charging-details-summary")).toHaveTextContent(
-      "Power 10 A (2.3 kW)"
+      `${t.power} 10 A (${t.decimal("2.3")} kW)`
     );
   });
 
@@ -59,10 +61,10 @@ describe("ChargingDetails", () => {
     const props = { ...defaultProps, dayNight: dayAndNight, isExpanded: false };
     const { rerender } = render(<ChargingDetails {...props} />);
     const summary = screen.getByTestId("charging-details-summary");
-    expect(summary).toHaveTextContent("Power 2.3 kW (10 A)Day €0.25 · Night €0.09");
+    expect(summary).toHaveTextContent(`${t.power} ${t.decimal("2.3")} kW (10 A)${t.dayNightSummary(t.money("0.25", "€"), t.money("0.09", "€"))}`);
 
-    rerender(<ChargingDetails {...props} tariffProblem="No night price" />);
-    expect(summary).toHaveTextContent("Power 2.3 kW (10 A)No night price");
+    rerender(<ChargingDetails {...props} tariffProblem="noNightPrice" />);
+    expect(summary).toHaveTextContent(`${t.power} ${t.decimal("2.3")} kW (10 A)${t.costProblems.noNightPrice}`);
   });
 
   it.each([true, false])("heading click toggles from expanded=%s", (isExpanded) => {
@@ -74,18 +76,18 @@ describe("ChargingDetails", () => {
         setIsExpanded={setIsExpanded}
       />
     );
-    fireEvent.click(screen.getByRole("button", { name: "Charging Details" }));
+    fireEvent.click(screen.getByRole("button", { name: t.chargingDetails }));
     expect(setIsExpanded).toHaveBeenCalledWith(!isExpanded);
   });
 
   it("displays current charging power value", () => {
     render(<ChargingDetails {...defaultProps} />);
-    expect(screen.getByTestId("charging-power-group")).toHaveTextContent("2.3");
+    expect(screen.getByTestId("charging-power-group")).toHaveTextContent(t.decimal("2.3"));
   });
 
   it("renders charging cost inputs inside Charging Details", () => {
     render(<ChargingDetails {...defaultProps} />);
-    expect(screen.getByLabelText("Fixed tariff (€/kWh)")).toHaveValue("0.25");
+    expect(screen.getByLabelText(t.fixedTariffLabel("€"))).toHaveValue(t.decimal("0.25"));
     expect(screen.getByRole("button", { name: "€" })).toHaveAttribute(
       "aria-pressed",
       "true"
@@ -107,12 +109,12 @@ describe("ChargingDetails", () => {
   it("renders the charging power quick-set buttons", () => {
     render(<ChargingDetails {...defaultProps} />);
 
-    expect(screen.getByRole("button", { name: "2.3" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: t.decimal("2.3") })).toHaveAttribute(
       "aria-pressed",
       "true"
     );
-    expect(screen.getByRole("button", { name: "4.6" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "7.4" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: t.decimal("4.6") })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: t.decimal("7.4") })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "11.0" })).not.toBeInTheDocument();
   });
 
@@ -121,7 +123,7 @@ describe("ChargingDetails", () => {
 
     render(<ChargingDetails {...defaultProps} setChargingPowerKw={setChargingPowerKw} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "7.4" }));
+    fireEvent.click(screen.getByRole("button", { name: t.decimal("7.4") }));
 
     expect(setChargingPowerKw).toHaveBeenCalledWith(7.4);
   });
@@ -146,7 +148,7 @@ describe("ChargingDetails", () => {
       <ChargingDetails {...defaultProps} pricePerKwh="" setPricePerKwh={setPricePerKwh} />
     );
 
-    fireEvent.change(screen.getByLabelText("Fixed tariff (€/kWh)"), {
+    fireEvent.change(screen.getByLabelText(t.fixedTariffLabel("€")), {
       target: { value: "0.31" },
     });
 
@@ -174,7 +176,7 @@ describe("ChargingDetails", () => {
     render(<ChargingDetails {...defaultProps} chargingPowerKw={2.3} />);
 
     const group = screen.getByTestId("charging-power-group");
-    expect(group).toHaveTextContent("2.3 kW");
+    expect(group).toHaveTextContent(`${t.decimal("2.3")} kW`);
     expect(group).toHaveTextContent("10 A"); // 2.3 kW ÷ 230 V
     expect(
       screen.getByRole("button", { name: "kW" })
@@ -188,7 +190,7 @@ describe("ChargingDetails", () => {
 
     const group = screen.getByTestId("charging-power-group");
     expect(group).toHaveTextContent("16 A"); // 3.68 kW ÷ 230 V
-    expect(group).toHaveTextContent("3.7 kW");
+    expect(group).toHaveTextContent(`${t.decimal("3.7")} kW`);
     expect(screen.getByTestId("charging-power-slider")).toHaveValue("16");
   });
 

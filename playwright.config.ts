@@ -13,10 +13,15 @@ export default defineConfig({
     url: "http://localhost:5173/ev-charging-calculator/",
     reuseExistingServer: !process.env.CI,
   },
+  // Every test runs once per language, see e2e/test.ts
   projects: [
     {
-      name: "chromium",
-      use: { browserName: "chromium" },
+      name: "English",
+      use: { browserName: "chromium", locale: "en-US" },
+    },
+    {
+      name: "Bulgarian",
+      use: { browserName: "chromium", locale: "bg-BG" },
     },
   ],
 });

@@ -1,4 +1,5 @@
 import React from "react";
+import { useLanguage } from "../context/LanguageContext";
 import DepartureTimeField from "./DepartureTimeField";
 import SliderField from "./SliderField";
 
@@ -27,6 +28,7 @@ const ChargePlanning: React.FC<ChargePlanningProps> = ({
   nowMs,
   timeToTargetHours,
 }) => {
+  const { t } = useLanguage();
   const minTargetSoC = Math.min(100, Math.max(0, Math.ceil(currentSoC)));
 
   const clampTargetSoC = (value: number) => {
@@ -55,10 +57,10 @@ const ChargePlanning: React.FC<ChargePlanningProps> = ({
 
   return (
     <div className="input-section charge-planning-container">
-      <h2>Charge Planning</h2>
+      <h2>{t.chargePlanning}</h2>
       <SliderField
         groupTestId="current-soc-group"
-        label="Current SoC (%)"
+        label={t.currentSoC}
         value={currentSoC}
         sliderId="current-soc-slider"
         sliderTestId="current-soc-slider"
@@ -70,7 +72,7 @@ const ChargePlanning: React.FC<ChargePlanningProps> = ({
       />
       <SliderField
         groupTestId="target-soc-group"
-        label="Target SoC (%)"
+        label={t.targetSoC}
         value={targetSoC}
         sliderId="target-soc-slider"
         sliderTestId="target-soc-slider"
@@ -80,7 +82,7 @@ const ChargePlanning: React.FC<ChargePlanningProps> = ({
         onDecrement={handleTargetSoCDecrement}
         onIncrement={handleTargetSoCIncrement}
         quickSetGroupTestId="target-presets-group"
-        quickSetAriaLabel="Quick target SoC presets"
+        quickSetAriaLabel={t.targetPresets}
         quickSetOptions={presetTargets.map((preset) => ({
           label: `${preset}`,
           value: clampTargetSoC(preset),
@@ -96,7 +98,7 @@ const ChargePlanning: React.FC<ChargePlanningProps> = ({
         targetSoC={targetSoC}
       />
       <p className="planner-helper-text">
-        See how long it takes to reach your target and whether it will be ready before departure.
+        {t.planningHelp}
       </p>
     </div>
   );

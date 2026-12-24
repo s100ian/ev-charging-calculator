@@ -106,6 +106,123 @@
   text-align: center;
 }
 
+/* The title makes room for the language button on phones, and stays centered on wider screens */
+@media (max-width: 899px) {
+  .header-container {
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .header-container h1 {
+    text-align: left;
+  }
+}
+
+.language-switcher {
+  position: relative;
+  flex: none;
+  /* Keeps the button from being taller than a one-line title */
+  margin-block: -0.5rem;
+}
+
+@media (min-width: 900px) {
+  .language-switcher {
+    position: absolute;
+    right: 0;
+  }
+}
+
+.language-switcher svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.language-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 44px;
+  padding: 0 0.8rem;
+  border: none;
+  border-radius: 11px;
+  background: var(--input-bg);
+  color: var(--text-color);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+/* Wins over the ring index.css gives every focused button, also after a tap */
+.language-button:focus,
+.language-option:focus {
+  outline: none;
+}
+
+.language-button:focus-visible,
+.language-option:focus-visible {
+  outline: 2px solid var(--accent-color);
+}
+
+.language-button:focus-visible {
+  outline-offset: 2px;
+}
+
+.language-option:focus-visible {
+  outline-offset: -2px;
+}
+
+.language-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+}
+
+.language-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 11;
+  display: grid;
+  width: max-content;
+  min-width: 192px;
+  padding: 0.375rem;
+  border-radius: 14px;
+  background: var(--section-bg);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--text-color) 12%, transparent),
+    0 12px 32px rgba(0, 0, 0, 0.3);
+}
+
+.language-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 48px;
+  padding: 0.4rem 0.75rem;
+  border: none;
+  border-radius: 9px;
+  background: none;
+  color: var(--text-color);
+  font-weight: 600;
+  text-align: left;
+}
+
+.language-option svg {
+  color: var(--accent-color);
+}
+
+@media (hover: hover) {
+  .language-option:hover {
+    background: var(--input-bg);
+  }
+}
+
 /* Section styles */
 .input-section,
 .results-section {
@@ -1572,3 +1689,47 @@ body {
     flex: 1;
   }
  }
+
+/* Bulgarian durations, such as "15 ч 39 мин", are longer and must stay on one line */
+html[lang="bg"] .result-value {
+  white-space: nowrap;
+}
+
+/* The sizes fit wide system fonts too, on devices without Inter */
+@media (max-width: 479px) {
+  html[lang="bg"] .result-value {
+    font-size: 1.4rem;
+  }
+}
+
+@media (max-width: 429px) {
+  html[lang="bg"] .result-value {
+    font-size: 1.25rem;
+  }
+}
+
+@media (max-width: 385px) {
+  html[lang="bg"] .result-value {
+    font-size: 1.1rem;
+  }
+
+  html[lang="bg"] .result-detail {
+    font-size: 0.72rem;
+  }
+
+  html[lang="bg"] .soc-timeline-header {
+    font-size: 0.8rem;
+  }
+}
+
+@media (max-width: 359px) {
+  html[lang="bg"] .result-value {
+    font-size: 1rem;
+  }
+}
+
+@media (min-width: 700px) and (max-width: 899px) {
+  html[lang="bg"] .result-value {
+    font-size: 1.1rem;
+  }
+}

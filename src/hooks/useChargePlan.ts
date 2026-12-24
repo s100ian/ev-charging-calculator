@@ -7,9 +7,16 @@ import {
   type SocTimeline,
   parseFixedTariffPricing,
 } from "../utils/calculations";
-import { calculateCostBreakdown, type DayNightTariff, getTariffProblem } from "../utils/tariff";
+import { useLanguage } from "../context/LanguageContext";
+import type { Messages } from "../i18n/en";
+import {
+  calculateCostBreakdown,
+  type CostProblem,
+  type DayNightTariff,
+  getTariffProblem,
+} from "../utils/tariff";
 import { getDepartureMs, type PlanMessage } from "../utils/departure";
-import { formatClockTime, formatDayAndTime, getDayLabel, HOUR_MS } from "../utils/time";
+import { formatClockTime, getDay, HOUR_MS } from "../utils/time";
 
 interface UseChargePlanOptions {
   chargingPowerKw: number;
@@ -68,7 +75,8 @@ const describePlan = (
   isTargetReachable: boolean,
   timeToTargetHours: number,
   targetSoC: number,
-  nowMs: number
+  nowMs: number,
+  t: Messages
 ): {
   planningSummary: PlanMessage;
   readyAtDay: string | null;
@@ -81,7 +89,7 @@ const describePlan = (
   if (!isTargetReachable) {
     return {
       planningSummary: {
-        text: "Set a charging power above 0 to see when the car is ready.",
+        text: t.planNoPower,
         isWarning: true,
       },
       readyAtDay: null,
@@ -93,9 +101,9 @@ const describePlan = (
 
   if (socTimeline === null) {
     return {
-      planningSummary: { text: `Already at ${target}, no charging needed.`, isWarning: false },
+      planningSummary: { text: t.planAlreadyThere(target), isWarning: false },
       readyAtDay: null,
-      readyAtLabel: "Now",
+      readyAtLabel: t.now,
       startChargingDay: null,
       startChargingLabel: null,
     };
@@ -103,11 +111,13 @@ const describePlan = (
 
   const startMs = nowMs + socTimeline.startDelayHours * HOUR_MS;
   const readyMs = startMs + timeToTargetHours * HOUR_MS;
+  const startDay = getDay(startMs, nowMs);
+  const readyDay = getDay(readyMs, nowMs);
   const times = {
-    readyAtDay: getDayLabel(readyMs, nowMs),
+    readyAtDay: t.dayLabel(readyDay),
     readyAtLabel: formatClockTime(readyMs),
-    startChargingDay: getDayLabel(startMs, nowMs),
-    startChargingLabel: socTimeline.isScheduled ? formatClockTime(startMs) : "Now",
+    startChargingDay: t.dayLabel(startDay),
+    startChargingLabel: socTimeline.isScheduled ? formatClockTime(startMs) : t.now,
   };
 
   if (hasDepartureTime && !socTimeline.isTargetReachedByDeparture) {
@@ -115,25 +125,24 @@ const describePlan = (
 
     return {
       planningSummary: {
-        text: `At departure, you'll reach about ${socTimeline.socAtDeparture.toFixed(0)}% and remain ${shortfall.toFixed(0)}% short of your target.`,
+        text: t.planShort(
+          `${socTimeline.socAtDeparture.toFixed(0)}%`,
+          `${shortfall.toFixed(0)}%`
+        ),
         isWarning: true,
       },
       ...times,
     };
   }
 
-  const start = socTimeline.isScheduled
-    ? formatDayAndTime(times.startChargingDay, times.startChargingLabel)
-    : "now";
   // Name the day only once when charging starts and ends on the same one
-  const ready = formatDayAndTime(
-    times.readyAtDay === times.startChargingDay ? null : times.readyAtDay,
-    times.readyAtLabel
-  );
+  const ready = [readyDay === startDay ? "today" : readyDay, times.readyAtLabel] as const;
 
   return {
     planningSummary: {
-      text: `Charging starts ${start} and reaches ${target} ${ready}.`,
+      text: socTimeline.isScheduled
+        ? t.planStartsLater(startDay, times.startChargingLabel, target, ...ready)
+        : t.planStartsNow(target, ...ready),
       isWarning: false,
     },
     ...times,
@@ -150,6 +159,7 @@ export const useChargePlan = ({
   targetSoC,
   usableCapacity,
 }: UseChargePlanOptions) => {
+  const { t } = useLanguage();
   const now = useCurrentTime();
   const normalizedTargetSoC = Math.min(100, Math.max(currentSoC, targetSoC));
   const availableDurationHours = useMemo(() => {
@@ -216,7 +226,8 @@ export const useChargePlan = ({
     chargePlan.isTargetReachable,
     chargePlan.timeToTargetHours,
     chargePlan.targetSoC,
-    now
+    now,
+    t
   );
   const fixedTariffPricing = useMemo(() => {
     return parseFixedTariffPricing(pricePerKwh);
@@ -251,13 +262,14 @@ export const useChargePlan = ({
     tariffProblem === null && fixedTariffPricing
       ? calculateEnergyCost(chargePlan.wallEnergyToTargetKwh, fixedTariffPricing)
       : null;
+  const costProblem: CostProblem = tariffProblem ?? "noPower";
   const targetCost = needsBreakdown ? costBreakdown?.totalCost ?? null : singlePriceCost;
   return {
     ...plan,
     availableDurationHours,
     chargePlan,
     costBreakdown,
-    costProblem: tariffProblem ?? "No charging power",
+    costProblem,
     hasDepartureTime,
     normalizedTargetSoC,
     nowMs: now,

@@ -35,6 +35,11 @@ export default defineConfig({
     globals: true,
     include: ["src/**/*.{test,spec}.{ts,tsx}"],
     exclude: ["e2e/**", "node_modules/**"],
+    // Every test runs once per language, see src/test/language.ts
+    projects: ["en", "bg"].map((language) => ({
+      extends: true as const,
+      test: { name: language, env: { TEST_LANGUAGE: language } },
+    })),
     coverage: {
       provider: "v8",
       reporter: ["text", "html", "lcov"],

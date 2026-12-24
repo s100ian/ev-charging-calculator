@@ -34,8 +34,9 @@ EV Charging Calculator — a React SPA that models electric vehicle charging ses
 ```
 src/
 ├── components/       # React functional components
-├── context/          # ThemeContext (light/dark following the device setting)
+├── context/          # ThemeContext (light/dark following the device), LanguageContext
 ├── hooks/            # useChargePlan, useChargingResults — derived values
+├── i18n/             # en.ts and bg.ts (all texts and formats), language.ts (detection)
 ├── utils/            # calculations.ts (charging model), storage.ts, currency.ts, time.ts
 ├── test/setup.ts     # Vitest setup
 ├── App.tsx           # Root component — owns all calculator input state
@@ -76,13 +77,16 @@ docs/ideas/           # Feature proposals, one file per idea
 - The charging model lives in `src/utils/calculations.ts` as pure functions; test new math there directly
 - Inputs persist to localStorage on change and restore on mount via `src/utils/storage.ts`. Guard localStorage access with try/catch, since it can throw. Legacy `volts`/`amps` values are still read as a fallback for `chargingPowerKw`.
 - Theme follows the device (`prefers-color-scheme`, live) via React Context, setting `data-theme` on `<html>` for CSS variable switching; there is no manual toggle
+- The language follows the browser (`navigator.languages`, first of Bulgarian or English, otherwise English) until the user picks one, which is stored as `language`. Components read texts through `useLanguage()`; pure functions take the messages as a parameter. Put every text and number format in `src/i18n/en.ts` and `bg.ts`, never in a component, and never use a displayed text as a key
 - Charging calculation models two phases: normal charging up to 99% SoC, then trickle charging at `min(normal power, 1.15 kW)`
 
 ## Working Agreements
 
 - Run `npm run verify` before reporting work complete, and `npm run verify:all` when the change affects the UI
+- Unit and Playwright tests run once in English and once in Bulgarian. Take expected texts and numbers from `t` (`src/test/language.ts`, or the `t` fixture of `e2e/test.ts`) and render with `src/test/render.tsx`. The exact sentences are checked in `src/i18n/messages.test.ts`
 - Test each new behavior, not only the calculations: component tests for display, Playwright for what the user does
 - Check visual changes in a browser at phone width (390px), in light and dark mode, and show the user a screenshot
+- When the user asks for design ideas or mock-ups, always start separate verifying agents (look and behaviour, wording, feasibility), fix what they find, and only then show the variants with a recommendation
 - Open one pull request per feature and watch it until it is merged or closed: subscribe to its activity where the session supports it, fix failing checks and merge conflicts, and answer review comments
 - Squash-merge your own pull request, without asking, once every required check has passed on its latest commit and no review comments are open. Never bypass or change the branch rules to do it. Then confirm that the deploy succeeded
 - The weekly scheduled task reviews, tests and merges Dependabot's pull requests. Outside that task, never merge them, or pull requests from other people, unless the user asks. Do not merge from a workflow using `GITHUB_TOKEN`, because such merges do not trigger the deploy

@@ -1,6 +1,8 @@
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { screen, fireEvent, within } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import CarInfo from "./CarInfo";
+import { t } from "../test/language";
+import { render } from "../test/render";
 
 const defaultProps = {
   usableCapacity: 72,
@@ -23,7 +25,7 @@ describe("CarInfo", () => {
 
   it("renders the Car Information heading", () => {
     render(<CarInfo {...defaultProps} />);
-    expect(screen.getByText("Car Information")).toBeInTheDocument();
+    expect(screen.getByText(t.carInformation)).toBeInTheDocument();
   });
 
   it("displays current usable capacity value", () => {
@@ -38,27 +40,27 @@ describe("CarInfo", () => {
 
   it("shows the total range, rounded to a whole km", () => {
     render(<CarInfo {...defaultProps} totalRange={405.6} />);
-    expect(screen.getByTestId("total-range")).toHaveTextContent("Total range406 km");
+    expect(screen.getByTestId("total-range")).toHaveTextContent(`${t.totalRange}406 km`);
   });
 
   it("shows the cost per 100 km, or that no tariff is set", () => {
     const { rerender } = render(<CarInfo {...defaultProps} />);
-    expect(screen.getByTestId("cost-per-100-km")).toHaveTextContent("Cost per 100 km€4.50");
+    expect(screen.getByTestId("cost-per-100-km")).toHaveTextContent(`${t.costPer100Km}${t.money("4.50", "€")}`);
 
-    rerender(<CarInfo {...defaultProps} costPer100Km={null} tariffProblem="No tariff set" />);
-    expect(screen.getByTestId("cost-per-100-km")).toHaveTextContent("Cost per 100 kmNo tariff set");
+    rerender(<CarInfo {...defaultProps} costPer100Km={null} tariffProblem="noTariff" />);
+    expect(screen.getByTestId("cost-per-100-km")).toHaveTextContent(`${t.costPer100Km}${t.costProblems.noTariff}`);
   });
 
   it("shows the cost per 100 km for both the day and the night price", () => {
     render(<CarInfo {...defaultProps} nightCostPer100Km={1.62} />);
     expect(screen.getByTestId("cost-per-100-km")).toHaveTextContent(
-      "Cost per 100 km€4.50 day €1.62 night"
+      `${t.costPer100Km}${t.dayPrice(t.money("4.50", "€"))} ${t.nightPrice(t.money("1.62", "€"))}`
     );
   });
 
   it("shows the fields and no summary when expanded", () => {
     render(<CarInfo {...defaultProps} />);
-    expect(screen.getByRole("button", { name: "Car Information" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: t.carInformation })).toHaveAttribute(
       "aria-expanded",
       "true"
     );
@@ -68,14 +70,14 @@ describe("CarInfo", () => {
 
   it("hides the fields and shows both values when collapsed", () => {
     render(<CarInfo {...defaultProps} isExpanded={false} />);
-    expect(screen.getByRole("button", { name: "Car Information" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: t.carInformation })).toHaveAttribute(
       "aria-expanded",
       "false"
     );
     expect(screen.getByTestId("usable-capacity-slider")).not.toBeVisible();
     expect(screen.getByTestId("consumption-slider")).not.toBeVisible();
     expect(screen.getByTestId("car-info-summary")).toHaveTextContent(
-      "Battery 72 kWhConsumption 18 kWh/100km"
+      `${t.battery} 72 kWh${t.consumption} ${t.consumptionValue(18)}`
     );
   });
 
@@ -84,7 +86,7 @@ describe("CarInfo", () => {
     render(
       <CarInfo {...defaultProps} isExpanded={isExpanded} setIsExpanded={setIsExpanded} />
     );
-    fireEvent.click(screen.getByRole("button", { name: "Car Information" }));
+    fireEvent.click(screen.getByRole("button", { name: t.carInformation }));
     expect(setIsExpanded).toHaveBeenCalledWith(!isExpanded);
   });
 

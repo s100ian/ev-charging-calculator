@@ -1,4 +1,5 @@
-import { formatClockTime, formatDayAndTime, getDayLabel, HOUR_MS } from "./time";
+import type { Messages } from "../i18n/en";
+import { formatClockTime, getDay, HOUR_MS } from "./time";
 
 export interface PlanMessage {
   text: string;
@@ -54,20 +55,16 @@ export const getDepartureMs = (departureTime: string, nowMs: number): number | n
   return departure.getTime();
 };
 
-const formatMoment = (timestampMs: number, nowMs: number): string => {
-  const day = getDayLabel(timestampMs, nowMs);
-  const moment = formatDayAndTime(day, formatClockTime(timestampMs));
-
-  return day === null ? `today ${moment}` : moment;
-};
-
 /** Says in words what choosing this departure time means. */
 export const describeDeparture = (
   departureTime: string,
   nowMs: number,
   timeToTargetHours: number,
-  targetSoC: number
+  targetSoC: number,
+  t: Messages
 ): PlanMessage => {
+  const getMoment = (timestampMs: number) =>
+    [getDay(timestampMs, nowMs), formatClockTime(timestampMs)] as const;
   const departureMs = getDepartureMs(departureTime, nowMs);
   const readyMs = nowMs + timeToTargetHours * HOUR_MS;
   const canCharge = Number.isFinite(timeToTargetHours);
@@ -76,26 +73,25 @@ export const describeDeparture = (
     return {
       text:
         canCharge && timeToTargetHours > 0
-          ? `Charging starts now, ready ${formatMoment(readyMs, nowMs)}.`
+          ? t.readyIfStartedNow(...getMoment(readyMs))
           : "",
       isWarning: false,
     };
   }
 
   if (!canCharge || readyMs <= departureMs) {
-    return { text: `You leave ${formatMoment(departureMs, nowMs)}.`, isWarning: false };
+    return { text: t.youLeave(...getMoment(departureMs)), isWarning: false };
   }
 
+  const target = `${targetSoC.toFixed(0)}%`;
   const earliestMs = Math.ceil(readyMs / MINUTE_STEP_MS) * MINUTE_STEP_MS;
   const isEarliestSelectable =
     getDepartureMs(formatClockTime(earliestMs), nowMs) === earliestMs;
 
   return {
-    text: `Too early to reach ${targetSoC.toFixed(0)}%. ${
-      isEarliestSelectable
-        ? `The earliest time that works is ${formatMoment(earliestMs, nowMs)}.`
-        : "Charging takes too long for any time in the next 24 hours."
-    }`,
+    text: isEarliestSelectable
+      ? t.tooEarly(target, ...getMoment(earliestMs))
+      : t.tooLong(target),
     isWarning: true,
   };
 };

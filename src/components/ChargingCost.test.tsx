@@ -1,7 +1,9 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { dayAndNight, singlePrice } from "../test/tariff";
 import ChargingCost from "./ChargingCost";
+import { dayPriceLabel, nightPriceLabel, t } from "../test/language";
+import { render } from "../test/render";
 
 describe("ChargingCost", () => {
   it("renders the current price and the available currency buttons", () => {
@@ -17,8 +19,8 @@ describe("ChargingCost", () => {
       />
     );
 
-    expect(screen.getByLabelText("Fixed tariff (€/kWh)")).toBeInTheDocument();
-    expect(screen.getByDisplayValue("0.25")).toBeInTheDocument();
+    expect(screen.getByLabelText(t.fixedTariffLabel("€"))).toBeInTheDocument();
+    expect(screen.getByDisplayValue(t.decimal("0.25"))).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "€" })).toHaveAttribute(
       "aria-pressed",
       "true"
@@ -40,10 +42,10 @@ describe("ChargingCost", () => {
       />
     );
 
-    expect(screen.getByLabelText("Fixed tariff (£/kWh)")).toBeInTheDocument();
+    expect(screen.getByLabelText(t.fixedTariffLabel("£"))).toBeInTheDocument();
     expect(
       within(screen.getByTestId("price-per-kwh-group")).getByRole("group", {
-        name: "Currency symbol",
+        name: t.currencySymbol,
       })
     ).toBeInTheDocument();
   });
@@ -63,7 +65,7 @@ describe("ChargingCost", () => {
       />
     );
 
-    fireEvent.change(screen.getByLabelText("Fixed tariff (€/kWh)"), {
+    fireEvent.change(screen.getByLabelText(t.fixedTariffLabel("€")), {
       target: { value: "0.31" },
     });
 
@@ -85,7 +87,7 @@ describe("ChargingCost", () => {
       />
     );
 
-    fireEvent.change(screen.getByLabelText("Fixed tariff (€/kWh)"), {
+    fireEvent.change(screen.getByLabelText(t.fixedTariffLabel("€")), {
       target: { value: "0,31" },
     });
 
@@ -107,7 +109,7 @@ describe("ChargingCost", () => {
       />
     );
 
-    const input = screen.getByLabelText("Fixed tariff (€/kWh)");
+    const input = screen.getByLabelText(t.fixedTariffLabel("€"));
     fireEvent.change(input, { target: { value: "0.3a" } });
     fireEvent.change(input, { target: { value: "0.3.1" } });
 
@@ -153,24 +155,24 @@ describe("ChargingCost", () => {
 
     it("switches between one price and two, keeping the night values", () => {
       const { setDayNight } = renderCost();
-      expect(screen.getByRole("button", { name: "Day and night" })).toHaveAttribute(
+      expect(screen.getByRole("button", { name: t.dayAndNight })).toHaveAttribute(
         "aria-pressed",
         "true"
       );
-      expect(screen.queryByLabelText("Fixed tariff (€/kWh)")).not.toBeInTheDocument();
+      expect(screen.queryByRole("textbox", { name: t.fixedTariffLabel("€") })).not.toBeInTheDocument();
 
-      fireEvent.click(screen.getByRole("button", { name: "Single price" }));
+      fireEvent.click(screen.getByRole("button", { name: t.singlePrice }));
       expect(setDayNight).toHaveBeenCalledWith({ ...dayAndNight, isEnabled: false });
     });
 
     it("edits each price and the currency", () => {
       const { setCurrencySymbol, setDayNight, setPricePerKwh } = renderCost();
 
-      fireEvent.change(screen.getByLabelText("Day price per kWh"), { target: { value: "0,2" } });
+      fireEvent.change(screen.getByLabelText(dayPriceLabel), { target: { value: "0,2" } });
       expect(setPricePerKwh).toHaveBeenCalledWith("0.2");
 
-      const nightPrice = screen.getByLabelText("Night price per kWh");
-      expect(nightPrice).toHaveValue("0.09");
+      const nightPrice = screen.getByLabelText(nightPriceLabel);
+      expect(nightPrice).toHaveValue(t.decimal("0.09"));
       fireEvent.change(nightPrice, { target: { value: "0,1" } });
       expect(setDayNight).toHaveBeenCalledWith({ ...dayAndNight, nightPricePerKwh: "0.1" });
 
@@ -179,14 +181,14 @@ describe("ChargingCost", () => {
     });
 
     it.each([
-      ["No tariff set", "Add both prices to see the cost."],
-      ["No day price", "Add the day price to see the cost."],
-      ["No night price", "Add the night price to see the cost."],
-    ])("explains %j next to the prices", (tariffProblem, hint) => {
+      ["noTariff", t.missingPriceHints.noTariff],
+      ["noDayPrice", t.missingPriceHints.noDayPrice],
+      ["noNightPrice", t.missingPriceHints.noNightPrice],
+    ] as const)("explains %j next to the prices", (tariffProblem, hint) => {
       renderCost({ tariffProblem });
       expect(screen.getByRole("status")).toHaveTextContent(hint);
-      expect(screen.getByLabelText("Day price per kWh")).toHaveAccessibleDescription(hint);
-      expect(screen.getByLabelText("Night price per kWh")).toHaveAccessibleDescription(hint);
+      expect(screen.getByLabelText(dayPriceLabel)).toHaveAccessibleDescription(hint);
+      expect(screen.getByLabelText(nightPriceLabel)).toHaveAccessibleDescription(hint);
     });
   });
 });

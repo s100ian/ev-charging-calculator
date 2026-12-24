@@ -35,13 +35,13 @@ describe("getNightLengthHours", () => {
 describe("getTariffProblem", () => {
   it.each([
     ["0.15", singlePrice, null],
-    ["", singlePrice, "No tariff set"],
-    [".", singlePrice, "No tariff set"],
+    ["", singlePrice, "noTariff"],
+    [".", singlePrice, "noTariff"],
     ["0.15", dayAndNight, null],
     ["0.15", { ...dayAndNight, nightPricePerKwh: "0" }, null],
-    ["", dayAndNight, "No day price"],
-    ["0.15", { ...dayAndNight, nightPricePerKwh: "" }, "No night price"],
-    ["", { ...dayAndNight, nightPricePerKwh: "" }, "No tariff set"],
+    ["", dayAndNight, "noDayPrice"],
+    ["0.15", { ...dayAndNight, nightPricePerKwh: "" }, "noNightPrice"],
+    ["", { ...dayAndNight, nightPricePerKwh: "" }, "noTariff"],
   ])("for the day price %j and %j is %j", (price, dayNight, problem) => {
     expect(getTariffProblem(price, dayNight)).toBe(problem);
   });

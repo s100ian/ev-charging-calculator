@@ -1,7 +1,7 @@
-import { renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { dayAndNight, singlePrice } from "../test/tariff";
 import { useChargingResults } from "./useChargingResults";
+import { renderHook } from "../test/render";
 
 const defaultOptions = {
   chargingPowerKw: 7.2,
@@ -58,6 +58,6 @@ describe("useChargingResults", () => {
 
     expect(results.costPer100Km).toBeNull();
     expect(results.nightCostPer100Km).toBeNull();
-    expect(results.tariffProblem).toBe("No day price");
+    expect(results.tariffProblem).toBe("noDayPrice");
   });
 });

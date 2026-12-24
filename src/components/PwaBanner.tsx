@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useLanguage } from "../context/LanguageContext";
 import {
   applyServiceWorkerUpdate,
   dismissInstallPrompt,
@@ -15,6 +16,7 @@ const initialState: PwaState = {
 };
 
 function PwaBanner() {
+  const { t } = useLanguage();
   const [pwaState, setPwaState] = useState<PwaState>(initialState);
   const [updateDismissed, setUpdateDismissed] = useState(false);
 
@@ -39,38 +41,38 @@ function PwaBanner() {
     <div className="pwa-banner" role="status" aria-live="polite">
       <div className="pwa-banner__content">
         <strong className="pwa-banner__title">
-          {showUpdate ? "Update available" : showInstall ? "Install EV Charging Calculator" : "Ready offline"}
+          {showUpdate ? t.updateTitle : showInstall ? t.installTitle : t.offlineTitle}
         </strong>
         <span className="pwa-banner__message">
           {showUpdate
-            ? "A new version of EV Charging Calculator is ready to install."
+            ? t.updateMessage
             : showInstall
-            ? "Add to your home screen for quick access, offline use, and a full-screen experience."
-            : "This app can now reopen without a network connection."}
+            ? t.installMessage
+            : t.offlineMessage}
         </span>
       </div>
       <div className="pwa-banner__actions">
         {showUpdate ? (
           <>
             <button className="pwa-banner__button pwa-banner__button--primary" onClick={applyServiceWorkerUpdate}>
-              Refresh
+              {t.refresh}
             </button>
             <button className="pwa-banner__button" onClick={() => setUpdateDismissed(true)}>
-              Later
+              {t.later}
             </button>
           </>
         ) : showInstall ? (
           <>
             <button className="pwa-banner__button pwa-banner__button--primary" onClick={() => void installApp()}>
-              Install
+              {t.install}
             </button>
             <button className="pwa-banner__button" onClick={dismissInstallPrompt}>
-              Not now
+              {t.notNow}
             </button>
           </>
         ) : (
           <button className="pwa-banner__button pwa-banner__button--primary" onClick={dismissOfflineReady}>
-            Got it
+            {t.gotIt}
           </button>
         )}
       </div>

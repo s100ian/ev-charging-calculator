@@ -1,6 +1,8 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import ChargePlanning from "./ChargePlanning";
+import { t } from "../test/language";
+import { render } from "../test/render";
 
 const defaultProps = {
   currentSoC: 50,
@@ -31,7 +33,7 @@ describe("ChargePlanning", () => {
     );
 
     expect(screen.getByTestId("target-soc-slider")).toHaveValue("80");
-    expect(screen.getByRole("group", { name: "Departure time" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: t.departureTime })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "18:30" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "80" })).toHaveAttribute(
       "aria-pressed",

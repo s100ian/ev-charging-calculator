@@ -1,5 +1,5 @@
 import React from "react";
-import { formatCurrency } from "../utils/currency";
+import { useLanguage } from "../context/LanguageContext";
 import type { CostBreakdown } from "../utils/tariff";
 import TariffPeriod from "./TariffPeriod";
 
@@ -9,20 +9,22 @@ interface CostByTariffProps {
 }
 
 const CostByTariff: React.FC<CostByTariffProps> = ({ breakdown, currencySymbol }) => {
+  const { t } = useLanguage();
+
   const renderCells = (energyKwh: number, cost: number) => (
     <>
-      <td>{energyKwh.toFixed(1)} kWh</td>
-      <td>{formatCurrency(cost, currencySymbol)}</td>
+      <td>{t.number(energyKwh, 1)} kWh</td>
+      <td>{t.money(cost.toFixed(2), currencySymbol)}</td>
     </>
   );
 
   return (
     <div className="cost-by-tariff" data-testid="cost-by-tariff">
-      <h3 id="cost-by-tariff-title">Cost by tariff</h3>
+      <h3 id="cost-by-tariff-title">{t.costByTariff}</h3>
       <table aria-labelledby="cost-by-tariff-title">
         <thead>
           <tr>
-            {["Tariff", "Energy", "Cost"].map((heading) => (
+            {[t.tariff, t.energy, t.cost].map((heading) => (
               <th key={heading} scope="col">
                 <span className="visually-hidden">{heading}</span>
               </th>
@@ -47,13 +49,13 @@ const CostByTariff: React.FC<CostByTariffProps> = ({ breakdown, currencySymbol }
             {renderCells(breakdown.dayEnergyKwh, breakdown.dayCost)}
           </tr>
           <tr className="cost-by-tariff-total">
-            <th scope="row">Total</th>
+            <th scope="row">{t.total}</th>
             {renderCells(breakdown.totalEnergyKwh, breakdown.totalCost)}
           </tr>
         </tbody>
       </table>
       {breakdown.nightEnergyKwh === 0 && (
-        <p className="tariff-hint">This charge does not use the night price.</p>
+        <p className="tariff-hint">{t.nightNotUsed}</p>
       )}
     </div>
   );

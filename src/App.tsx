@@ -4,6 +4,8 @@ import "./App.css";
 import CarInfo from "./components/CarInfo";
 import ChargingDetails from "./components/ChargingDetails";
 import ResultsDisplay from "./components/ResultsDisplay";
+import LanguageSwitcher from "./components/LanguageSwitcher";
+import { LanguageProvider, useLanguage } from "./context/LanguageContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { useChargePlan } from "./hooks/useChargePlan";
 import { useChargingResults } from "./hooks/useChargingResults";
@@ -24,6 +26,7 @@ import {
 } from "./utils/storage";
 
 function AppContent() {
+  const { t } = useLanguage();
   // Car Info State - Initialize from localStorage or use defaults
   const [usableCapacity, setUsableCapacity] = useState(() =>
     getInitialState("usableCapacity", 72)
@@ -148,8 +151,9 @@ function AppContent() {
       {/* Wrap components in container */}
       <div className="header-container">
         <h1 style={{ marginBottom: 0 }}>
-          EV Charging Calculator
+          {t.appTitle}
         </h1>
+        <LanguageSwitcher />
       </div>
       <CarInfo
         usableCapacity={usableCapacity}
@@ -223,7 +227,9 @@ function AppContent() {
 function App() {
   return (
     <ThemeProvider>
-      <AppContent />
+      <LanguageProvider>
+        <AppContent />
+      </LanguageProvider>
     </ThemeProvider>
   );
 }
