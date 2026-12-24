@@ -42,10 +42,6 @@ export const en = {
   appTitle: "EV Charging Calculator",
   language: "Language",
   languageButton: "Language: English. Change",
-  languageAuto: "Automatic",
-  languageSameAsBrowser: (name: string) => `Same as your browser: ${name}`,
-  languageNotAvailable: "English, because your browser's language isn't supported",
-  languageNames: { bg: "Bulgarian", en: "English" },
   close: "Close",
 
   // Car information

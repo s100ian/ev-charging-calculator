@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
 const languageButton = (page: Page) => page.locator(".language-button");
-const chooseLanguage = async (page: Page, name: string | RegExp) => {
+const chooseLanguage = async (page: Page, name: string) => {
   await languageButton(page).click();
   await page.getByRole("dialog").getByRole("button", { name }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
@@ -60,7 +60,7 @@ test.describe("in a Bulgarian browser", () => {
     await expect(page.getByTestId("cost-per-100-km")).toContainText("4,50 €");
   });
 
-  test("keeps the chosen language after a reload, until it is automatic again", async ({ page }) => {
+  test("keeps the chosen language and the inputs after a reload", async ({ page }) => {
     await page.goto("/");
     await page.getByTestId("current-soc-slider").fill("30");
     await chooseLanguage(page, "English");
@@ -69,9 +69,7 @@ test.describe("in a Bulgarian browser", () => {
     await expect(page.getByTestId("current-soc-slider")).toHaveValue("30");
     await page.reload();
     await expect(page.locator("h1")).toHaveText("EV Charging Calculator");
-
-    await chooseLanguage(page, /^Automatic/);
-    await expect(page.locator("h1")).toHaveText("Калкулатор за зареждане");
+    await expect(page.getByTestId("current-soc-slider")).toHaveValue("30");
   });
 
   for (const width of [320, 360, 390, 700, 768, 1200]) {
@@ -109,7 +107,9 @@ test.describe("in a browser with another language", () => {
     await expect(page.locator("h1")).toHaveText("EV Charging Calculator");
 
     await languageButton(page).click();
-    await expect(page.getByRole("dialog")).toContainText("your browser's language isn't supported");
+    await expect(
+      page.getByRole("dialog").getByRole("button", { pressed: true })
+    ).toHaveText("English");
     await page.keyboard.press("Escape");
     await chooseLanguage(page, "Български");
     await expect(page.locator("h1")).toHaveText("Калкулатор за зареждане");

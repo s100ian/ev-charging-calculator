@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   findSupportedLanguage,
-  getStoredLanguageChoice,
+  getStoredLanguage,
   messages,
-  storeLanguageChoice,
+  storeLanguage,
 } from "./language";
 
 describe("language", () => {
@@ -23,28 +23,26 @@ describe("language", () => {
     expect(findSupportedLanguage(browserLanguages)).toBe(expected);
   });
 
-  it("follows the browser until a language is stored, and again when it is dropped", () => {
-    expect(getStoredLanguageChoice()).toBe("auto");
-    storeLanguageChoice("bg");
-    expect(getStoredLanguageChoice()).toBe("bg");
-    storeLanguageChoice("auto");
-    expect(localStorage.getItem("language")).toBeNull();
+  it("has no stored language until one is picked", () => {
+    expect(getStoredLanguage()).toBeNull();
+    storeLanguage("bg");
+    expect(getStoredLanguage()).toBe("bg");
   });
 
   it("ignores an unknown stored language", () => {
     localStorage.setItem("language", "de");
-    expect(getStoredLanguageChoice()).toBe("auto");
+    expect(getStoredLanguage()).toBeNull();
   });
 
-  it("follows the browser when localStorage is unavailable", () => {
+  it("has no stored language when localStorage is unavailable", () => {
     const fail = () => {
       throw new Error("storage unavailable");
     };
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(fail);
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(fail);
 
-    expect(() => storeLanguageChoice("bg")).not.toThrow();
-    expect(getStoredLanguageChoice()).toBe("auto");
+    expect(() => storeLanguage("bg")).not.toThrow();
+    expect(getStoredLanguage()).toBeNull();
   });
 
   it("formats prices the way each language writes them", () => {

@@ -46,10 +46,6 @@ export const bg: Messages = {
   appTitle: "Калкулатор за зареждане",
   language: "Език",
   languageButton: "Език: български. Смени езика",
-  languageAuto: "Автоматично",
-  languageSameAsBrowser: (name) => `Както е в браузъра: ${name}`,
-  languageNotAvailable: "Английски, защото езикът на браузъра не се поддържа",
-  languageNames: { bg: "български", en: "английски" },
   close: "Затвори",
 
   carInformation: "Данни за автомобила",

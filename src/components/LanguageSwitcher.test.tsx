@@ -37,32 +37,30 @@ describe("LanguageSwitcher", () => {
     expect(document.documentElement.lang).toBe("bg");
     expect(document.title).toBe("Калкулатор за зареждане");
     const dialog = openDialog();
-    expect(dialog.getByRole("button", { pressed: true })).toHaveTextContent(
-      "АвтоматичноКакто е в браузъра: български"
-    );
+    expect(dialog.getByRole("button", { pressed: true })).toHaveTextContent("Български");
     expect(dialog.getByRole("button", { pressed: true })).toHaveFocus();
   });
 
-  it("falls back to English and says why", () => {
+  it("falls back to English", () => {
     renderSwitcher("de-DE");
 
     expect(document.documentElement.lang).toBe("en");
-    expect(openDialog().getByRole("button", { pressed: true })).toHaveTextContent(
-      "English, because your browser's language isn't supported"
-    );
+    expect(openDialog().getByRole("button", { pressed: true })).toHaveTextContent("English");
   });
 
-  it("switches at once, remembers the choice and can go back to automatic", () => {
+  it("offers only the languages, switches at once and remembers the choice", () => {
     renderSwitcher("en-US");
+    const dialog = openDialog();
 
-    fireEvent.click(openDialog().getByRole("button", { name: "Български" }));
+    expect(dialog.getAllByRole("button").map((button) => button.textContent)).toEqual([
+      "Български",
+      "English",
+      "Close",
+    ]);
+    fireEvent.click(dialog.getByRole("button", { name: "Български" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(document.documentElement.lang).toBe("bg");
     expect(localStorage.getItem("language")).toBe("bg");
-
-    fireEvent.click(openDialog().getByRole("button", { name: /^Автоматично/ }));
-    expect(document.documentElement.lang).toBe("en");
-    expect(localStorage.getItem("language")).toBeNull();
   });
 
   it("opens once in strict mode, and works in English without a provider", () => {
@@ -90,7 +88,7 @@ describe("LanguageSwitcher", () => {
     expect(localStorage.getItem("language")).toBeNull();
   });
 
-  it("follows a change of the browser's language only while automatic", () => {
+  it("follows a change of the browser's language only until the user picks one", () => {
     renderSwitcher("en-US");
     const changeBrowserLanguage = (language: string) =>
       act(() => {

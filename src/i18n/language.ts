@@ -3,9 +3,6 @@ import { en, type Messages } from "./en";
 
 export type Language = "bg" | "en";
 
-/** "auto" follows the browser. */
-export type LanguageChoice = Language | "auto";
-
 export const messages: Record<Language, Messages> = { bg, en };
 
 /** Each language in its own words, so that everyone finds theirs. */
@@ -25,23 +22,20 @@ export const findSupportedLanguage = (browserLanguages: readonly string[]): Lang
     .map((browserLanguage) => browserLanguage.toLowerCase().split("-")[0])
     .find(isLanguage) ?? null;
 
-export const getStoredLanguageChoice = (): LanguageChoice => {
+/** Null until the user picks a language. */
+export const getStoredLanguage = (): Language | null => {
   try {
     const storedValue = localStorage.getItem(STORAGE_KEY);
 
-    return isLanguage(storedValue) ? storedValue : "auto";
+    return isLanguage(storedValue) ? storedValue : null;
   } catch {
-    return "auto";
+    return null;
   }
 };
 
-export const storeLanguageChoice = (choice: LanguageChoice): void => {
+export const storeLanguage = (language: Language): void => {
   try {
-    if (choice === "auto") {
-      localStorage.removeItem(STORAGE_KEY);
-    } else {
-      localStorage.setItem(STORAGE_KEY, choice);
-    }
+    localStorage.setItem(STORAGE_KEY, language);
   } catch {
     // localStorage unavailable (incognito, quota exceeded, disabled)
   }
