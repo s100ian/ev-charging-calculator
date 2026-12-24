@@ -286,6 +286,14 @@ describe("useChargePlan", () => {
       expect(costBreakdown?.nightEnergyKwh).toBe(0);
     });
 
+    it("prices a charge that starts now by day and ends at night", () => {
+      // 3.5 h by day from 18:30, then at night until 03:53
+      const { costBreakdown, targetCost } = renderDayAndNight({ departureTime: "" });
+
+      expect(targetCost).toBe(2.43);
+      expect(costBreakdown).toMatchObject({ dayCost: 1.21, nightCost: 1.22 });
+    });
+
     it("has no cost and says why when a price or the power is missing", () => {
       const withoutNightPrice = renderDayAndNight({
         dayNight: { ...dayAndNight, nightPricePerKwh: "" },
