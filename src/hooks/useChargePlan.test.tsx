@@ -143,4 +143,36 @@ describe("useChargePlan", () => {
     expect(result.current.planningSummary).toContain("remain");
     expect(result.current.targetCost).toBeCloseTo(7.2, 3);
   });
+
+  const defaultOptions = {
+    chargingPowerKw: 2.3,
+    consumption: 18,
+    currentSoC: 50,
+    departureTime: "",
+    pricePerKwh: "",
+    targetSoC: 80,
+    usableCapacity: 72,
+  };
+
+  it.each(["24:00", "12:60", "-1:00", "soon"])("ignores the invalid departure time %s", (departureTime) => {
+    const { result } = renderHook(() => useChargePlan({ ...defaultOptions, departureTime }));
+
+    expect(result.current.availableDurationHours).toBeNull();
+    expect(result.current.socTimeline).toBeNull();
+    expect(result.current.planningSummary).toBeNull();
+  });
+
+  it("has no ready time when the charger delivers no power", () => {
+    const { result } = renderHook(() => useChargePlan({ ...defaultOptions, chargingPowerKw: 0 }));
+
+    expect(result.current.chargePlan.isTargetReachable).toBe(false);
+    expect(result.current.readyAtLabel).toBeNull();
+  });
+
+  it("has no ranges without a consumption", () => {
+    const { result } = renderHook(() => useChargePlan({ ...defaultOptions, consumption: 0 }));
+
+    expect(result.current.rangeAtTargetKm).toBeNull();
+    expect(result.current.rangeAddedKm).toBeNull();
+  });
 });

@@ -124,4 +124,20 @@ describe("ThemeContext", () => {
     unmount();
     expect(changeListeners).toHaveLength(0);
   });
+
+  it("matches the browser's theme color to the theme", () => {
+    const meta = document.createElement("meta");
+    meta.name = "theme-color";
+    document.head.appendChild(meta);
+
+    try {
+      renderWithProvider();
+      expect(meta.content).toBe("#f9fafb");
+
+      emitSystemThemeChange(true);
+      expect(meta.content).toBe("#18181b");
+    } finally {
+      meta.remove();
+    }
+  });
 });

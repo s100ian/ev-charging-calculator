@@ -1,11 +1,11 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { calculateSocTimeline } from "../utils/calculations";
 import SocTimelineChart from "./SocTimelineChart";
 
 const NOW_MS = new Date("2026-03-08T21:40:00").getTime();
 
-const renderChart = (targetSoC: number, availableDurationHours: number) => {
+const renderChart = (targetSoC: number, availableDurationHours: number, consumption = 18) => {
   const timeline = calculateSocTimeline({
     usableCapacity: 72,
     currentSoC: 50,
@@ -19,7 +19,7 @@ const renderChart = (targetSoC: number, availableDurationHours: number) => {
       timeline={timeline}
       nowMs={NOW_MS}
       usableCapacity={72}
-      consumption={18}
+      consumption={consumption}
     />
   );
   const svg = utils.container.querySelector("svg") as SVGSVGElement;
@@ -31,6 +31,10 @@ const renderChart = (targetSoC: number, availableDurationHours: number) => {
 };
 
 describe("SocTimelineChart", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it("labels the scheduled start and departure", () => {
     // Departure 07:30; 14.4 kWh at 2.3 kW takes 6h 15.6m, so charging starts at 01:14.
     renderChart(70, 35 / 6 + 4);
@@ -96,5 +100,76 @@ describe("SocTimelineChart", () => {
 
     fireEvent.keyDown(slider, { key: "Escape" });
     expect(screen.queryByTestId("soc-timeline-readout")).not.toBeInTheDocument();
+  });
+
+  it("jumps to now with Home and stays within the timeline", () => {
+    renderChart(70, 35 / 6 + 4);
+    const slider = screen.getByRole("slider");
+
+    fireEvent.keyDown(slider, { key: "ArrowRight" });
+    expect(slider).toHaveAttribute("aria-valuenow", "15");
+
+    fireEvent.keyDown(slider, { key: "Home" });
+    expect(slider).toHaveAttribute("aria-valuenow", "0");
+
+    fireEvent.keyDown(slider, { key: "ArrowLeft" });
+    expect(slider).toHaveAttribute("aria-valuenow", "0");
+  });
+
+  it("hides the readout when focus leaves the chart", () => {
+    renderChart(70, 35 / 6 + 4);
+    const slider = screen.getByRole("slider");
+
+    fireEvent.keyDown(slider, { key: "End" });
+    expect(screen.getByTestId("soc-timeline-readout")).toBeInTheDocument();
+
+    fireEvent.blur(slider);
+    expect(screen.queryByTestId("soc-timeline-readout")).not.toBeInTheDocument();
+  });
+
+  it("leaves out the range when there is no consumption", () => {
+    renderChart(70, 35 / 6 + 4, 0);
+    const slider = screen.getByRole("slider");
+
+    fireEvent.keyDown(slider, { key: "End" });
+
+    expect(slider).toHaveAttribute("aria-valuetext", "07:30, 70%");
+    expect(screen.getByTestId("soc-timeline-readout")).not.toHaveTextContent("range");
+  });
+
+  it.each([
+    [3, ["22:00", "23:00", "00:00"]],
+    // 22:00 is left out here because it would touch the axis.
+    [10, ["00:00", "02:00", "04:00", "06:00"]],
+    [20, ["00:00", "04:00", "08:00", "12:00", "16:00"]],
+  ])("spaces the time labels to fit a %d-hour timeline", (hours, labels) => {
+    renderChart(60, hours);
+
+    const shown = screen.getAllByText(/^\d{2}:00$/).map((label) => label.textContent);
+    expect(shown).toEqual(labels);
+  });
+
+  it("follows the width of its container, down to a minimum", () => {
+    let resize: (width: number) => void = () => {};
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: (entries: { contentRect: { width: number } }[]) => void) {
+          resize = (width) => callback([{ contentRect: { width } }]);
+        }
+        observe = vi.fn();
+        disconnect = disconnect;
+      }
+    );
+    const { svg, unmount } = renderChart(70, 35 / 6 + 4);
+
+    act(() => resize(500.4));
+    expect(svg).toHaveAttribute("viewBox", "0 0 500 210");
+    act(() => resize(100));
+    expect(svg).toHaveAttribute("viewBox", "0 0 280 210");
+
+    unmount();
+    expect(disconnect).toHaveBeenCalledTimes(1);
   });
 });

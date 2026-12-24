@@ -202,4 +202,29 @@ describe("ChargePlanning", () => {
     fireEvent.change(slider, { target: { value: "75" } });
     expect(setCurrentSoC).toHaveBeenCalledWith(75);
   });
+
+  it("steps the target by 1%", () => {
+    const setTargetSoC = vi.fn();
+    render(<ChargePlanning {...defaultProps} setTargetSoC={setTargetSoC} />);
+    const group = within(screen.getByTestId("target-soc-group"));
+
+    fireEvent.click(group.getByText("+"));
+    expect(setTargetSoC).toHaveBeenLastCalledWith(81);
+    fireEvent.click(group.getByText("-"));
+    expect(setTargetSoC).toHaveBeenLastCalledWith(79);
+  });
+
+  it("keeps the target between the current SoC and 100%", () => {
+    const setTargetSoC = vi.fn();
+    const props = { ...defaultProps, setTargetSoC };
+    const { rerender } = render(<ChargePlanning {...props} targetSoC={50} />);
+    const group = within(screen.getByTestId("target-soc-group"));
+
+    fireEvent.click(group.getByText("-"));
+    expect(setTargetSoC).toHaveBeenLastCalledWith(50);
+
+    rerender(<ChargePlanning {...props} targetSoC={100} />);
+    fireEvent.click(group.getByText("+"));
+    expect(setTargetSoC).toHaveBeenLastCalledWith(100);
+  });
 });
