@@ -6,7 +6,7 @@ EV Charging Calculator — a React SPA that models electric vehicle charging ses
 
 ## Tech Stack
 
-- **React 19** + **TypeScript 5.9** (strict mode)
+- **React 19** + **TypeScript 6.0** (strict mode)
 - **Vite 8** — build tool & dev server
 - **Vitest 5** + **@testing-library/react** — unit/component testing (jsdom)
 - **Playwright** — E2E testing (Chromium only)
