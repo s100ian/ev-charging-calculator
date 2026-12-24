@@ -108,6 +108,7 @@ describe("persistCalculatorState", () => {
     currentSoC: 35,
     departureTime: "07:30",
     isCarInfoExpanded: false,
+    isChargingDetailsExpanded: false,
     pricePerKwh: "0.25",
     targetSoC: 90,
     usableCapacity: 64,
@@ -122,6 +123,7 @@ describe("persistCalculatorState", () => {
     expect(getInitialState("targetSoC", 0)).toBe(90);
     expect(getInitialChargingPowerKw(0)).toBe(7.4);
     expect(getInitialBooleanState("carInfoExpanded", true)).toBe(false);
+    expect(getInitialBooleanState("chargingDetailsExpanded", true)).toBe(false);
     expect(getInitialTextState("pricePerKwh", "")).toBe("0.25");
     expect(getInitialTextState("departureTime", "")).toBe("07:30");
     expect(getInitialTextState("currencySymbol", "")).toBe("£");

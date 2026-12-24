@@ -40,6 +40,9 @@ function AppContent() {
   const [chargingPowerKw, setChargingPowerKw] = useState(() =>
     getInitialChargingPowerKw(2.3)
   );
+  const [isChargingDetailsExpanded, setIsChargingDetailsExpanded] = useState(() =>
+    getInitialBooleanState("chargingDetailsExpanded", true)
+  );
   const [targetSoC, setTargetSoC] = useState(() =>
     Math.min(100, Math.max(0, getInitialState("targetSoC", 80)))
   );
@@ -100,6 +103,7 @@ function AppContent() {
       currentSoC,
       departureTime,
       isCarInfoExpanded,
+      isChargingDetailsExpanded,
       pricePerKwh,
       targetSoC,
       usableCapacity,
@@ -114,6 +118,7 @@ function AppContent() {
     targetSoC,
     departureTime,
     isCarInfoExpanded,
+    isChargingDetailsExpanded,
   ]);
 
   return (
@@ -133,14 +138,6 @@ function AppContent() {
         isExpanded={isCarInfoExpanded}
         setIsExpanded={setIsCarInfoExpanded}
       />
-      <ChargePlanning
-        currentSoC={currentSoC}
-        setCurrentSoC={setCurrentSoC}
-        targetSoC={chargePlan.targetSoC}
-        setTargetSoC={setTargetSoC}
-        departureTime={departureTime}
-        setDepartureTime={setDepartureTime}
-      />
       <ChargingDetails
         chargingPowerKw={chargingPowerKw}
         setChargingPowerKw={setChargingPowerKw}
@@ -148,6 +145,16 @@ function AppContent() {
         setPricePerKwh={setPricePerKwh}
         currencySymbol={currencySymbol}
         setCurrencySymbol={setCurrencySymbol}
+        isExpanded={isChargingDetailsExpanded}
+        setIsExpanded={setIsChargingDetailsExpanded}
+      />
+      <ChargePlanning
+        currentSoC={currentSoC}
+        setCurrentSoC={setCurrentSoC}
+        targetSoC={chargePlan.targetSoC}
+        setTargetSoC={setTargetSoC}
+        departureTime={departureTime}
+        setDepartureTime={setDepartureTime}
       />
       <ResultsDisplay
         currentSoC={currentSoC}

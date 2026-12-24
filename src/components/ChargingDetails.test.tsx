@@ -9,6 +9,8 @@ const defaultProps = {
   setPricePerKwh: vi.fn(),
   currencySymbol: "€" as const,
   setCurrencySymbol: vi.fn(),
+  isExpanded: true,
+  setIsExpanded: vi.fn(),
 };
 
 describe("ChargingDetails", () => {
@@ -20,6 +22,55 @@ describe("ChargingDetails", () => {
   it("renders the Charging Details heading", () => {
     render(<ChargingDetails {...defaultProps} />);
     expect(screen.getByText("Charging Details")).toBeInTheDocument();
+  });
+
+  it("shows the fields and no summary when expanded", () => {
+    render(<ChargingDetails {...defaultProps} />);
+    expect(screen.getByRole("button", { name: "Charging Details" })).toHaveAttribute(
+      "aria-expanded",
+      "true"
+    );
+    expect(screen.getByTestId("charging-power-slider")).toBeVisible();
+    expect(screen.queryByTestId("charging-details-summary")).not.toBeInTheDocument();
+  });
+
+  it("hides the fields and shows power and tariff when collapsed", () => {
+    render(<ChargingDetails {...defaultProps} isExpanded={false} />);
+    expect(screen.getByTestId("charging-power-slider")).not.toBeVisible();
+    expect(screen.getByLabelText("Fixed tariff (€/kWh)")).not.toBeVisible();
+    expect(screen.getByTestId("charging-details-summary")).toHaveTextContent(
+      "Power 2.3 kW (10 A)Tariff €0.25/kWh"
+    );
+  });
+
+  it("leads the summary with amps when that unit is selected", () => {
+    localStorage.setItem("chargingPowerUnit", "A");
+    render(<ChargingDetails {...defaultProps} isExpanded={false} />);
+    expect(screen.getByTestId("charging-details-summary")).toHaveTextContent(
+      "Power 10 A (2.3 kW)"
+    );
+  });
+
+  it.each(["", "."])("says that no tariff is set for the price %j", (pricePerKwh) => {
+    render(
+      <ChargingDetails {...defaultProps} pricePerKwh={pricePerKwh} isExpanded={false} />
+    );
+    expect(screen.getByTestId("charging-details-summary")).toHaveTextContent(
+      "No tariff set"
+    );
+  });
+
+  it.each([true, false])("heading click toggles from expanded=%s", (isExpanded) => {
+    const setIsExpanded = vi.fn();
+    render(
+      <ChargingDetails
+        {...defaultProps}
+        isExpanded={isExpanded}
+        setIsExpanded={setIsExpanded}
+      />
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Charging Details" }));
+    expect(setIsExpanded).toHaveBeenCalledWith(!isExpanded);
   });
 
   it("displays current charging power value", () => {

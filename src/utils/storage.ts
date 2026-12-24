@@ -62,6 +62,7 @@ interface PersistCalculatorStateOptions {
   currentSoC: number;
   departureTime: string;
   isCarInfoExpanded: boolean;
+  isChargingDetailsExpanded: boolean;
   pricePerKwh: string;
   targetSoC: number;
   usableCapacity: number;
@@ -74,6 +75,7 @@ export const persistCalculatorState = ({
   currentSoC,
   departureTime,
   isCarInfoExpanded,
+  isChargingDetailsExpanded,
   pricePerKwh,
   targetSoC,
   usableCapacity,
@@ -85,6 +87,7 @@ export const persistCalculatorState = ({
     localStorage.setItem("currentSoC", currentSoC.toString());
     localStorage.setItem("targetSoC", targetSoC.toString());
     localStorage.setItem("carInfoExpanded", isCarInfoExpanded.toString());
+    localStorage.setItem("chargingDetailsExpanded", isChargingDetailsExpanded.toString());
     localStorage.removeItem("volts");
     localStorage.removeItem("amps");
     localStorage.removeItem("duration");
