@@ -13,7 +13,10 @@ interface ResultsDisplayProps {
   energyToTargetKwh: number;
   timeToTargetHours: number;
   slowPhaseHours: number;
+  /** Days are null when they are today. */
+  startChargingDay: string | null;
   startChargingLabel: string | null;
+  readyAtDay: string | null;
   readyAtLabel: string | null;
   rangeAtTargetKm: number | null;
   rangeAddedKm: number | null;
@@ -60,7 +63,9 @@ const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
   energyToTargetKwh,
   timeToTargetHours,
   slowPhaseHours,
+  startChargingDay,
   startChargingLabel,
+  readyAtDay,
   readyAtLabel,
   rangeAtTargetKm,
   rangeAddedKm,
@@ -105,12 +110,16 @@ const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
         label="Start charging"
         value={startChargingLabel ?? "—"}
         placeholder={startChargingLabel === null}
-      />
+      >
+        {startChargingDay}
+      </Tile>
       <Tile
         label="Ready at"
         value={readyAtLabel ?? "—"}
         placeholder={readyAtLabel === null}
-      />
+      >
+        {readyAtDay}
+      </Tile>
       <Tile
         label="Time to target"
         value={timeToTarget ?? "—"}

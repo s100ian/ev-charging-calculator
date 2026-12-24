@@ -106,7 +106,7 @@ describe("App", () => {
     const hour = screen.getByLabelText("Departure hour");
     fireEvent.change(hour, { target: { value: "07" } });
     expect(
-      results.getByText("Charging starts at 21:36 and reaches 80% at 07:00.")
+      results.getByText("Charging starts at 21:36 and reaches 80% tomorrow at 07:00.")
     ).toBeInTheDocument();
     expect(results.getByText("Depart 07:00 · 80%")).toBeInTheDocument();
     expect(localStorage.getItem("departureTime")).toBe("07:00");

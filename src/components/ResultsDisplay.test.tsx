@@ -11,7 +11,9 @@ const defaultProps = {
   energyToTargetKwh: 21.6,
   timeToTargetHours: 2.5,
   slowPhaseHours: 0,
+  startChargingDay: null,
   startChargingLabel: "Now",
+  readyAtDay: null,
   readyAtLabel: "18:40",
   rangeAtTargetKm: 320,
   rangeAddedKm: 48,
@@ -43,6 +45,21 @@ describe("ResultsDisplay", () => {
     expect(tileValue("Ready at")).toHaveTextContent("18:40");
     expect(tileValue("Time to target")).toHaveTextContent("2h 30m");
     expect(tileValue("Energy needed")).toHaveTextContent("21.6 kWh");
+  });
+
+  it("shows the day under times that are not today", () => {
+    render(
+      <ResultsDisplay
+        {...defaultProps}
+        startChargingDay="Tomorrow"
+        startChargingLabel="22:00"
+        readyAtDay="26 Dec"
+      />
+    );
+    const detail = (label: string) =>
+      screen.getByText(label).closest(".result-tile")?.querySelector(".result-detail");
+    expect(detail("Start charging")).toHaveTextContent("Tomorrow");
+    expect(detail("Ready at")).toHaveTextContent("26 Dec");
   });
 
   it("shows the range added as a detail of the range at target", () => {

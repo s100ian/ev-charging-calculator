@@ -74,7 +74,7 @@ describe("useChargePlan", () => {
     expect(result.current.socTimeline?.isScheduled).toBe(true);
     expect(result.current.readyAtLabel).toBe("22:00");
     expect(result.current.planningSummary).toEqual({
-      text: "Charging starts at 12:36 and reaches 80% at 22:00.",
+      text: "Charging starts tomorrow at 12:36 and reaches 80% at 22:00.",
       isWarning: false,
     });
   });
@@ -200,6 +200,33 @@ describe("useChargePlan", () => {
       text: "Already at 85%, no charging needed.",
       isWarning: false,
     });
+  });
+
+  it.each([
+    // 21.6 kWh at 2.3 kW takes 9h 23m
+    ["20:00", {}, "Charging starts now and reaches 80% tomorrow at 05:23.", null, "Tomorrow"],
+    [
+      "20:00",
+      { departureTime: "07:00" },
+      "Charging starts at 21:36 and reaches 80% tomorrow at 07:00.",
+      null,
+      "Tomorrow",
+    ],
+    [
+      "20:00",
+      { currentSoC: 0, targetSoC: 90, chargingPowerKw: 1 },
+      "Charging starts now and reaches 90% on 11 Mar at 12:48.",
+      null,
+      "11 Mar",
+    ],
+  ])("names the day when it is not today (%#)", (time, options, text, startDay, readyDay) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(`2026-03-08T${time}:00`));
+    const { result } = renderHook(() => useChargePlan({ ...defaultOptions, ...options }));
+
+    expect(result.current.planningSummary.text).toBe(text);
+    expect(result.current.startChargingDay).toBe(startDay);
+    expect(result.current.readyAtDay).toBe(readyDay);
   });
 
   it("has no ranges without a consumption", () => {

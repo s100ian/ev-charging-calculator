@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 import { getSocAtElapsedHours, type SocTimeline } from "../utils/calculations";
-import { formatClockTime, HOUR_MS } from "../utils/time";
+import { formatClockTime, formatDate, HOUR_MS } from "../utils/time";
 
 interface SocTimelineChartProps {
   timeline: SocTimeline;
@@ -34,9 +34,6 @@ const getTickStepHours = (totalHours: number) => {
   if (totalHours <= 24) return 4;
   return 6;
 };
-
-const formatDate = (timestampMs: number) =>
-  new Date(timestampMs).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
 const getRangeKm = (usableCapacity: number, consumption: number, soc: number) => {
   if (consumption <= 0) {

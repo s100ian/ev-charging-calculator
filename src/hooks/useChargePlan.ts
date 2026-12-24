@@ -7,7 +7,7 @@ import {
   type SocTimeline,
   parseFixedTariffPricing,
 } from "../utils/calculations";
-import { formatClockTime, HOUR_MS } from "../utils/time";
+import { formatClockTime, getDayLabel, HOUR_MS } from "../utils/time";
 
 interface UseChargePlanOptions {
   chargingPowerKw: number;
@@ -90,6 +90,13 @@ const calculateRangeAtSoC = (
   return ((usableCapacity * soc) / 100 / consumption) * 100;
 };
 
+const formatDayAndTime = (day: string | null, time: string): string => {
+  if (day === null) return `at ${time}`;
+  if (day === "Tomorrow") return `tomorrow at ${time}`;
+
+  return `on ${day} at ${time}`;
+};
+
 // The start and ready times and the summary all come from the same timeline, so
 // they cannot contradict each other. A null timeline means nothing to charge.
 const describePlan = (
@@ -101,7 +108,9 @@ const describePlan = (
   nowMs: number
 ): {
   planningSummary: PlanSummary;
+  readyAtDay: string | null;
   readyAtLabel: string | null;
+  startChargingDay: string | null;
   startChargingLabel: string | null;
 } => {
   const target = `${targetSoC.toFixed(0)}%`;
@@ -112,7 +121,9 @@ const describePlan = (
         text: "Set a charging power above 0 to see when the car is ready.",
         isWarning: true,
       },
+      readyAtDay: null,
       readyAtLabel: null,
+      startChargingDay: null,
       startChargingLabel: null,
     };
   }
@@ -120,17 +131,21 @@ const describePlan = (
   if (socTimeline === null) {
     return {
       planningSummary: { text: `Already at ${target}, no charging needed.`, isWarning: false },
+      readyAtDay: null,
       readyAtLabel: "Now",
+      startChargingDay: null,
       startChargingLabel: null,
     };
   }
 
-  const startChargingLabel = socTimeline.isScheduled
-    ? formatClockTime(nowMs + socTimeline.startDelayHours * HOUR_MS)
-    : "Now";
-  const readyAtLabel = formatClockTime(
-    nowMs + (socTimeline.startDelayHours + timeToTargetHours) * HOUR_MS
-  );
+  const startMs = nowMs + socTimeline.startDelayHours * HOUR_MS;
+  const readyMs = startMs + timeToTargetHours * HOUR_MS;
+  const times = {
+    readyAtDay: getDayLabel(readyMs, nowMs),
+    readyAtLabel: formatClockTime(readyMs),
+    startChargingDay: getDayLabel(startMs, nowMs),
+    startChargingLabel: socTimeline.isScheduled ? formatClockTime(startMs) : "Now",
+  };
 
   if (hasDepartureTime && !socTimeline.isTargetReachedByDeparture) {
     const shortfall = targetSoC - socTimeline.socAtDeparture;
@@ -140,20 +155,25 @@ const describePlan = (
         text: `At departure, you'll reach about ${socTimeline.socAtDeparture.toFixed(0)}% and remain ${shortfall.toFixed(0)}% short of your target.`,
         isWarning: true,
       },
-      readyAtLabel,
-      startChargingLabel,
+      ...times,
     };
   }
 
-  const start = socTimeline.isScheduled ? `at ${startChargingLabel}` : "now";
+  const start = socTimeline.isScheduled
+    ? formatDayAndTime(times.startChargingDay, times.startChargingLabel)
+    : "now";
+  // Name the day only once when charging starts and ends on the same one
+  const ready = formatDayAndTime(
+    times.readyAtDay === times.startChargingDay ? null : times.readyAtDay,
+    times.readyAtLabel
+  );
 
   return {
     planningSummary: {
-      text: `Charging starts ${start} and reaches ${target} at ${readyAtLabel}.`,
+      text: `Charging starts ${start} and reaches ${target} ${ready}.`,
       isWarning: false,
     },
-    readyAtLabel,
-    startChargingLabel,
+    ...times,
   };
 };
 
@@ -226,7 +246,7 @@ export const useChargePlan = ({
     usableCapacity,
   ]);
   const hasDepartureTime = availableDurationHours !== null;
-  const { planningSummary, readyAtLabel, startChargingLabel } = describePlan(
+  const plan = describePlan(
     socTimeline,
     hasDepartureTime,
     chargePlan.isTargetReachable,
@@ -243,18 +263,16 @@ export const useChargePlan = ({
       : null;
   }, [chargePlan.wallEnergyToTargetKwh, fixedTariffPricing]);
   return {
+    ...plan,
     availableDurationHours,
     chargePlan,
     hasDepartureTime,
     normalizedTargetSoC,
     nowMs: now,
-    planningSummary,
     rangeAddedKm,
     rangeAtTargetKm,
-    readyAtLabel,
     slowPhaseHours,
     socTimeline,
-    startChargingLabel,
     targetCost,
   };
 };

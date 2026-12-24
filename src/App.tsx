@@ -61,9 +61,11 @@ function AppContent() {
     planningSummary,
     rangeAddedKm,
     rangeAtTargetKm,
+    readyAtDay,
     readyAtLabel,
     slowPhaseHours,
     socTimeline,
+    startChargingDay,
     startChargingLabel,
     targetCost,
   } =
@@ -164,7 +166,9 @@ function AppContent() {
         energyToTargetKwh={chargePlan.batteryEnergyToTargetKwh}
         timeToTargetHours={chargePlan.timeToTargetHours}
         slowPhaseHours={slowPhaseHours}
+        startChargingDay={startChargingDay}
         startChargingLabel={startChargingLabel}
+        readyAtDay={readyAtDay}
         readyAtLabel={readyAtLabel}
         rangeAtTargetKm={rangeAtTargetKm}
         rangeAddedKm={rangeAddedKm}

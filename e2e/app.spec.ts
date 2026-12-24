@@ -41,7 +41,7 @@ test.describe("EV Charging Calculator", () => {
     await expect(page.getByTestId("total-range")).toContainText("400 km");
     await expect(page.getByTestId("soc-timeline")).toBeVisible();
     await expect(page.locator(".planning-summary")).toHaveText(
-      /^Charging starts now and reaches 80% at \d{2}:\d{2}\.$/
+      /^Charging starts now and reaches 80% (tomorrow )?at \d{2}:\d{2}\.$/
     );
     await expect(costResultValues.nth(0)).toHaveText("—");
     await expect(costResultValues.nth(1)).toHaveText("—");
@@ -231,7 +231,7 @@ test.describe("EV Charging Calculator", () => {
 
     await expect(timeline).toBeVisible();
     await expect(page.locator(".planning-summary")).toHaveText(
-      new RegExp(`^Charging starts at \\d{2}:\\d{2} and reaches 80% at ${departureHour}:${departureMinute}\\.$`)
+      new RegExp(`^Charging starts (tomorrow )?at \\d{2}:\\d{2} and reaches 80% (tomorrow )?at ${departureHour}:${departureMinute}\\.$`)
     );
     await expect(resultValue(page, "Start charging")).toHaveText(/^\d{2}:\d{2}$/);
     await expect(resultValue(page, "Ready at")).toHaveText(`${departureHour}:${departureMinute}`);
@@ -246,6 +246,17 @@ test.describe("EV Charging Calculator", () => {
     await chart.hover({ position: { x: box.width - 22, y: box.height / 2 } });
     await expect(page.locator('[data-testid="soc-timeline-readout"]')).toContainText("80%");
     await expect(page.locator('[data-testid="soc-timeline-readout"]')).toContainText("320 km range");
+  });
+
+  test("names the day when charging finishes after today", async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2026-12-24T20:00:00"));
+    await page.reload();
+
+    await expect(page.locator(".planning-summary")).toHaveText(
+      "Charging starts now and reaches 80% tomorrow at 05:23."
+    );
+    await expect(resultTile(page, "Ready at")).toContainText("Tomorrow");
+    await expect(resultTile(page, "Start charging").locator(".result-detail")).toHaveCount(0);
   });
 
   test("a message replaces the chart when there is nothing to charge", async ({ page }) => {
