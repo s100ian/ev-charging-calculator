@@ -1,4 +1,11 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
+
+const resultTile = (page: Page, label: string) =>
+  page.locator(".result-tile", { has: page.getByText(label, { exact: true }) });
+const resultValue = (page: Page, label: string) =>
+  resultTile(page, label).locator(".result-value");
+const powerValue = (page: Page) =>
+  page.getByTestId("charging-power-group").locator(".slider-value");
 
 test.describe("EV Charging Calculator", () => {
   test.beforeEach(async ({ page }) => {
@@ -10,25 +17,32 @@ test.describe("EV Charging Calculator", () => {
   test("default state renders correctly", async ({ page }) => {
     await expect(page.locator("h1")).toHaveText("EV Charging Calculator");
 
-    const resultValues = page.locator(".result-value");
-    const speedDetail = page.locator(".result-detail").nth(1);
-    await expect(resultValues).toHaveCount(12);
-    const planningResultValues = page.locator(
-      '[data-testid="planning-results"] .result-value'
-    );
+    await expect(page.locator(".results-section h2")).toHaveText(["Results", "Cost"]);
+    await expect(page.getByTestId("results").locator(".result-tile > span")).toHaveText([
+      "Start charging",
+      "Ready at",
+      "Time to target",
+      "Charging speed",
+      "Current range",
+      "Range at target",
+      "Energy needed",
+    ]);
     const costResultValues = page.locator('[data-testid="cost-results"] .result-value');
 
-    await expect(resultValues.nth(0)).toHaveText("200 km"); // Current range
-    await expect(resultValues.nth(1)).toHaveText("2.30 kW"); // Charging power
-    await expect(resultValues.nth(2)).toHaveText("3.2 %/h"); // Charging speed %
-    await expect(speedDetail).toHaveText("12.8 km/h"); // Charging speed km
-    await expect(resultValues.nth(3)).toHaveText("400 km"); // Total range
-    await expect(planningResultValues.nth(0)).toHaveText("9h 23m");
-    await expect(planningResultValues.nth(2)).toHaveText("21.6 kWh");
-    await expect(planningResultValues.nth(3)).toHaveText("21.6 kWh");
-    await expect(planningResultValues.nth(4)).toHaveText("320 km");
-    await expect(planningResultValues.nth(5)).toHaveText("120 km"); // Range added
-    await expect(planningResultValues.nth(1)).toHaveText(/\d{2}:\d{2}/);
+    await expect(resultValue(page, "Start charging")).toHaveText("Now");
+    await expect(resultValue(page, "Ready at")).toHaveText(/^\d{2}:\d{2}$/);
+    await expect(resultValue(page, "Time to target")).toHaveText("9h 23m");
+    await expect(resultValue(page, "Charging speed")).toHaveText("3.2 %/h");
+    await expect(resultTile(page, "Charging speed")).toContainText("12.8 km/h");
+    await expect(resultValue(page, "Current range")).toHaveText("200 km");
+    await expect(resultValue(page, "Range at target")).toHaveText("320 km");
+    await expect(resultTile(page, "Range at target")).toContainText("+120 km");
+    await expect(resultValue(page, "Energy needed")).toHaveText("21.6 kWh");
+    await expect(page.getByTestId("total-range")).toContainText("400 km");
+    await expect(page.getByTestId("soc-timeline")).toBeVisible();
+    await expect(page.locator(".planning-summary")).toHaveText(
+      /^Charging starts now and reaches 80% at \d{2}:\d{2}\.$/
+    );
     await expect(costResultValues.nth(0)).toHaveText("—");
     await expect(costResultValues.nth(1)).toHaveText("—");
   });
@@ -157,15 +171,10 @@ test.describe("EV Charging Calculator", () => {
   test("planner inputs update planning results", async ({ page }) => {
     await page.locator('[data-testid="target-soc-slider"]').fill("90");
 
-    const planningResultValues = page.locator(
-      '[data-testid="planning-results"] .result-value'
-    );
-
-    await expect(planningResultValues.nth(0)).toHaveText("12h 31m");
-    await expect(planningResultValues.nth(2)).toHaveText("28.8 kWh");
-    await expect(planningResultValues.nth(3)).toHaveText("28.8 kWh");
-    await expect(planningResultValues.nth(4)).toHaveText("360 km");
-    await expect(planningResultValues.nth(5)).toHaveText("160 km");
+    await expect(resultValue(page, "Time to target")).toHaveText("12h 31m");
+    await expect(resultValue(page, "Energy needed")).toHaveText("28.8 kWh");
+    await expect(resultValue(page, "Range at target")).toHaveText("360 km");
+    await expect(resultTile(page, "Range at target")).toContainText("+160 km");
   });
 
   test("planner cost to target updates from target SoC", async ({ page }) => {
@@ -191,13 +200,9 @@ test.describe("EV Charging Calculator", () => {
     await page.locator("#departure-hour-select").selectOption(departureHour);
     await page.locator("#departure-minute-select").selectOption(departureMinute);
 
-    const planningResultValues = page.locator(
-      '[data-testid="planning-results"] .result-value'
-    );
-
-    await expect(planningResultValues.nth(6)).toHaveText("No");
-    await expect(planningResultValues.nth(7)).toHaveText(/\d+ %/);
-    await expect(planningResultValues.nth(8)).toHaveText(/\d+ %/);
+    const summary = page.locator(".planning-summary");
+    await expect(summary).toHaveText(/^At departure, you'll reach about \d+% and remain \d+% short/);
+    await expect(resultValue(page, "Start charging")).toHaveText("Now");
 
     await page.reload();
 
@@ -206,10 +211,10 @@ test.describe("EV Charging Calculator", () => {
     );
     await expect(page.locator("#departure-hour-select")).toHaveValue(departureHour);
     await expect(page.locator("#departure-minute-select")).toHaveValue(departureMinute);
-    await expect(planningResultValues.nth(6)).toHaveText("No");
+    await expect(summary).toHaveText(/short of your target\.$/);
   });
 
-  test("departure time with enough time schedules charging and shows the SoC timeline", async ({ page }) => {
+  test("departure time with enough time schedules charging and shows it on the SoC timeline", async ({ page }) => {
     const [departureHour, departureMinute] = await page.evaluate(() => {
       const future = new Date(Date.now() + 20 * 60 * 60 * 1000);
       const hours = String(future.getHours()).padStart(2, "0");
@@ -219,18 +224,17 @@ test.describe("EV Charging Calculator", () => {
     });
 
     const timeline = page.locator('[data-testid="soc-timeline"]');
-    await expect(timeline).toHaveCount(0);
+    await expect(timeline.getByText(/^Ready \d{2}:\d{2} · 80%$/)).toBeVisible();
 
     await page.locator("#departure-hour-select").selectOption(departureHour);
     await page.locator("#departure-minute-select").selectOption(departureMinute);
 
     await expect(timeline).toBeVisible();
     await expect(page.locator(".planning-summary")).toHaveText(
-      new RegExp(`^Charging starts at \\d{2}:\\d{2} and reaches 80% right at departure, ${departureHour}:${departureMinute}\\.$`)
+      new RegExp(`^Charging starts at \\d{2}:\\d{2} and reaches 80% at ${departureHour}:${departureMinute}\\.$`)
     );
-    await expect(
-      page.locator('[data-testid="planning-results"] .result-tile', { hasText: "Start charging" })
-    ).toBeVisible();
+    await expect(resultValue(page, "Start charging")).toHaveText(/^\d{2}:\d{2}$/);
+    await expect(resultValue(page, "Ready at")).toHaveText(`${departureHour}:${departureMinute}`);
     await expect(timeline.getByText(`Depart ${departureHour}:${departureMinute} · 80%`)).toBeVisible();
 
     const chart = timeline.locator("svg");
@@ -242,6 +246,22 @@ test.describe("EV Charging Calculator", () => {
     await chart.hover({ position: { x: box.width - 22, y: box.height / 2 } });
     await expect(page.locator('[data-testid="soc-timeline-readout"]')).toContainText("80%");
     await expect(page.locator('[data-testid="soc-timeline-readout"]')).toContainText("320 km range");
+  });
+
+  test("a message replaces the chart when there is nothing to charge", async ({ page }) => {
+    const summary = page.locator(".planning-summary");
+    const timeline = page.getByTestId("soc-timeline");
+
+    await page.getByTestId("current-soc-slider").fill("85");
+    await expect(summary).toHaveText("Already at 85%, no charging needed.");
+    await expect(timeline).toHaveCount(0);
+
+    await page.getByTestId("current-soc-slider").fill("50");
+    await expect(timeline).toBeVisible();
+
+    await page.getByTestId("charging-power-slider").fill("0");
+    await expect(summary).toHaveText("Set a charging power above 0 to see when the car is ready.");
+    await expect(timeline).toHaveCount(0);
   });
 
   test("raw planner target persists when current SoC rises above it", async ({ page }) => {
@@ -264,9 +284,8 @@ test.describe("EV Charging Calculator", () => {
     const chargingPowerSlider = page.locator('[data-testid="charging-power-slider"]');
     await chargingPowerSlider.fill("3.7");
 
-    // Charging power should update to the selected kW value.
-    const chargingPower = page.locator(".result-value").nth(1);
-    await expect(chargingPower).toHaveText("3.70 kW");
+    await expect(powerValue(page)).toContainText("3.7 kW");
+    await expect(resultValue(page, "Charging speed")).toHaveText("5.1 %/h");
   });
 
   test("button interaction updates results", async ({ page }) => {
@@ -277,8 +296,8 @@ test.describe("EV Charging Calculator", () => {
     await capacityPlusButton.click();
 
     // Total range should update: (73 / 18) * 100 ≈ 406 km
-    const totalRange = page.locator(".result-value").nth(3);
-    await expect(totalRange).toHaveText("406 km");
+    const totalRange = page.getByTestId("total-range");
+    await expect(totalRange).toContainText("406 km");
   });
 
   test("localStorage persistence", async ({ page }) => {
@@ -287,12 +306,12 @@ test.describe("EV Charging Calculator", () => {
     await chargingPowerSlider.fill("4.6");
 
     // Verify the value took effect
-    const chargingPower = page.locator(".result-value").nth(1);
-    await expect(chargingPower).toHaveText("4.60 kW");
+    const chargingPower = powerValue(page);
+    await expect(chargingPower).toContainText("4.6 kW");
 
     // Reload and verify persistence
     await page.reload();
-    await expect(chargingPower).toHaveText("4.60 kW");
+    await expect(chargingPower).toContainText("4.6 kW");
   });
 
   test("theme follows the device color scheme", async ({ page }) => {
@@ -311,29 +330,27 @@ test.describe("EV Charging Calculator", () => {
     await page.locator('[data-testid="current-soc-slider"]').fill("70");
 
     // (72 / 18) * 100 = 400 km total → 280 km now, 40 km more to reach 80%
-    await expect(page.locator(".result-value").nth(0)).toHaveText("280 km");
-    await expect(
-      page.locator('[data-testid="planning-results"] .result-value').nth(5)
-    ).toHaveText("40 km");
+    await expect(resultValue(page, "Current range")).toHaveText("280 km");
+    await expect(resultTile(page, "Range at target")).toContainText("+40 km");
   });
 
   test("charging speed reflects trickle charging at the current SoC", async ({ page }) => {
     const socSlider = page.locator('[data-testid="current-soc-slider"]');
-    const resultValues = page.locator(".result-value");
-    const speedDetail = page.locator(".result-detail").nth(1);
+    const speed = resultValue(page, "Charging speed");
+    const speedDetail = resultTile(page, "Charging speed").locator(".result-detail");
 
     await socSlider.fill("98");
-    await expect(resultValues.nth(2)).toHaveText("3.2 %/h");
+    await expect(speed).toHaveText("3.2 %/h");
     await expect(speedDetail).toHaveText("12.8 km/h");
 
     // From 99% the car charges at 1.15 kW; the configured power is unchanged.
     await socSlider.fill("99");
-    await expect(resultValues.nth(1)).toHaveText("2.30 kW");
-    await expect(resultValues.nth(2)).toHaveText("1.6 %/h");
+    await expect(powerValue(page)).toContainText("2.3 kW");
+    await expect(speed).toHaveText("1.6 %/h");
     await expect(speedDetail).toHaveText("6.4 km/h");
 
     await socSlider.fill("100");
-    await expect(resultValues.nth(2)).toHaveText("0.0 %/h");
+    await expect(speed).toHaveText("0.0 %/h");
     await expect(speedDetail).toHaveText("0.0 km/h");
   });
 
@@ -351,6 +368,10 @@ test.describe("EV Charging Calculator", () => {
             top: Math.round(box.top),
             height: Math.round(box.height),
             valueTop: Math.round(tile.querySelector("strong")!.getBoundingClientRect().top),
+            valueLines: Math.round(
+              tile.querySelector("strong")!.getBoundingClientRect().height /
+                parseFloat(getComputedStyle(tile.querySelector("strong")!).lineHeight)
+            ),
             labelLines: Math.round(
               label.getBoundingClientRect().height / parseFloat(getComputedStyle(label).lineHeight)
             ),
@@ -359,7 +380,7 @@ test.describe("EV Charging Calculator", () => {
       );
 
       const rowTops = new Set(tiles.map((tile) => tile.top));
-      expect(rowTops.size).toBeGreaterThan(2);
+      expect(rowTops.size).toBeGreaterThan(1);
       for (const top of rowTops) {
         const row = tiles.filter((tile) => tile.top === top);
         expect(new Set(row.map((tile) => tile.valueTop)).size).toBe(1);
@@ -367,8 +388,9 @@ test.describe("EV Charging Calculator", () => {
       }
 
       const results = tiles.filter((tile) => tile.section === "Results");
-      expect(results.map((tile) => tile.labelLines)).toEqual([1, 1, 1, 1]);
-      expect(new Set(results.map((tile) => tile.top)).size).toBe(width < 700 ? 2 : 1);
+      expect(results.map((tile) => tile.labelLines)).toEqual([1, 1, 1, 1, 1, 1, 1]);
+      expect(results.map((tile) => tile.valueLines)).toEqual([1, 1, 1, 1, 1, 1, 1]);
+      expect(new Set(results.map((tile) => tile.top)).size).toBe(width < 700 ? 4 : 2);
     });
   }
 
@@ -392,8 +414,8 @@ test.describe("EV Charging Calculator", () => {
     const consumptionSlider = page.locator('[data-testid="consumption-slider"]');
     await consumptionSlider.fill("20");
 
-    const totalRange = page.locator(".result-value").nth(3);
-    await expect(totalRange).toHaveText("360 km");
+    const totalRange = page.getByTestId("total-range");
+    await expect(totalRange).toContainText("360 km");
   });
 
   for (const width of [320, 360, 390]) {
@@ -426,8 +448,8 @@ test.describe("EV Charging Calculator", () => {
   test("quick-set charging power updates charging power", async ({ page }) => {
     await page.getByRole("button", { name: "7.4" }).click();
 
-    const chargingPower = page.locator(".result-value").nth(1);
-    await expect(chargingPower).toHaveText("7.40 kW");
+    const chargingPower = powerValue(page);
+    await expect(chargingPower).toContainText("7.4 kW");
   });
 
   test("capacity - button decreases total range", async ({ page }) => {
@@ -437,8 +459,8 @@ test.describe("EV Charging Calculator", () => {
       .locator("button", { hasText: "-" });
     await capacityMinusButton.click();
 
-    const totalRange = page.locator(".result-value").nth(3);
-    await expect(totalRange).toHaveText("394 km");
+    const totalRange = page.getByTestId("total-range");
+    await expect(totalRange).toContainText("394 km");
   });
 
   test("charging power slider value updates when changed", async ({ page }) => {

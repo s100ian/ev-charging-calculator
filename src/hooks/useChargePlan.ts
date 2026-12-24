@@ -4,6 +4,7 @@ import {
   calculateSlowPhaseHours,
   calculateSocTimeline,
   calculateEnergyCost,
+  type SocTimeline,
   parseFixedTariffPricing,
 } from "../utils/calculations";
 import { formatClockTime, HOUR_MS } from "../utils/time";
@@ -16,6 +17,11 @@ interface UseChargePlanOptions {
   pricePerKwh: string;
   targetSoC: number;
   usableCapacity: number;
+}
+
+export interface PlanSummary {
+  text: string;
+  isWarning: boolean;
 }
 
 const CLOCK_REFRESH_MS = 60 * 1000;
@@ -72,18 +78,6 @@ const getAvailableDurationHours = (
   return (departureDate.getTime() - now.getTime()) / HOUR_MS;
 };
 
-const getReadyAtLabel = (
-  timeToTargetHours: number,
-  isTargetReachable: boolean,
-  nowMs: number
-) => {
-  if (!isTargetReachable || !Number.isFinite(timeToTargetHours)) {
-    return null;
-  }
-
-  return formatClockTime(nowMs + timeToTargetHours * HOUR_MS);
-};
-
 const calculateRangeAtSoC = (
   usableCapacity: number,
   consumption: number,
@@ -96,35 +90,71 @@ const calculateRangeAtSoC = (
   return ((usableCapacity * soc) / 100 / consumption) * 100;
 };
 
-const getPlanningSummary = (
-  departureTime: string,
-  startChargingLabel: string | null,
+// The start and ready times and the summary all come from the same timeline, so
+// they cannot contradict each other. A null timeline means nothing to charge.
+const describePlan = (
+  socTimeline: SocTimeline | null,
+  hasDepartureTime: boolean,
+  isTargetReachable: boolean,
+  timeToTargetHours: number,
   targetSoC: number,
-  isReachableByDeparture: boolean | null,
-  socAtDeparturePercent: number | null,
-  socShortfallPercent: number | null
-) => {
-  if (departureTime.trim() === "") {
-    return null;
+  nowMs: number
+): {
+  planningSummary: PlanSummary;
+  readyAtLabel: string | null;
+  startChargingLabel: string | null;
+} => {
+  const target = `${targetSoC.toFixed(0)}%`;
+
+  if (!isTargetReachable) {
+    return {
+      planningSummary: {
+        text: "Set a charging power above 0 to see when the car is ready.",
+        isWarning: true,
+      },
+      readyAtLabel: null,
+      startChargingLabel: null,
+    };
   }
 
-  if (isReachableByDeparture === true) {
-    if (startChargingLabel === null) {
-      return "Target should be ready before departure.";
-    }
-
-    return `Charging starts at ${startChargingLabel} and reaches ${targetSoC.toFixed(0)}% right at departure, ${departureTime.trim()}.`;
+  if (socTimeline === null) {
+    return {
+      planningSummary: { text: `Already at ${target}, no charging needed.`, isWarning: false },
+      readyAtLabel: "Now",
+      startChargingLabel: null,
+    };
   }
 
-  if (
-    isReachableByDeparture === false &&
-    socAtDeparturePercent !== null &&
-    socShortfallPercent !== null
-  ) {
-    return `At departure, you'll reach about ${socAtDeparturePercent.toFixed(0)}% and remain ${socShortfallPercent.toFixed(0)}% short of your target.`;
+  const startChargingLabel = socTimeline.isScheduled
+    ? formatClockTime(nowMs + socTimeline.startDelayHours * HOUR_MS)
+    : "Now";
+  const readyAtLabel = formatClockTime(
+    nowMs + (socTimeline.startDelayHours + timeToTargetHours) * HOUR_MS
+  );
+
+  if (hasDepartureTime && !socTimeline.isTargetReachedByDeparture) {
+    const shortfall = targetSoC - socTimeline.socAtDeparture;
+
+    return {
+      planningSummary: {
+        text: `At departure, you'll reach about ${socTimeline.socAtDeparture.toFixed(0)}% and remain ${shortfall.toFixed(0)}% short of your target.`,
+        isWarning: true,
+      },
+      readyAtLabel,
+      startChargingLabel,
+    };
   }
 
-  return null;
+  const start = socTimeline.isScheduled ? `at ${startChargingLabel}` : "now";
+
+  return {
+    planningSummary: {
+      text: `Charging starts ${start} and reaches ${target} at ${readyAtLabel}.`,
+      isWarning: false,
+    },
+    readyAtLabel,
+    startChargingLabel,
+  };
 };
 
 export const useChargePlan = ({
@@ -174,15 +204,8 @@ export const useChargePlan = ({
       chargePlan.targetSoC - currentSoC
     );
   }, [chargePlan.targetSoC, consumption, currentSoC, usableCapacity]);
-  const readyAtLabel = useMemo(() => {
-    return getReadyAtLabel(
-      chargePlan.timeToTargetHours,
-      chargePlan.isTargetReachable,
-      now
-    );
-  }, [chargePlan.isTargetReachable, chargePlan.timeToTargetHours, now]);
   const socTimeline = useMemo(() => {
-    if (availableDurationHours === null) {
+    if (!chargePlan.isTargetReachable || chargePlan.timeToTargetHours <= 0) {
       return null;
     }
 
@@ -195,18 +218,22 @@ export const useChargePlan = ({
     });
   }, [
     availableDurationHours,
+    chargePlan.isTargetReachable,
+    chargePlan.timeToTargetHours,
     chargingPowerKw,
     currentSoC,
     normalizedTargetSoC,
     usableCapacity,
   ]);
-  const startChargingLabel = useMemo(() => {
-    if (socTimeline === null || !socTimeline.isTargetReachedByDeparture) {
-      return null;
-    }
-
-    return formatClockTime(now + socTimeline.startDelayHours * HOUR_MS);
-  }, [now, socTimeline]);
+  const hasDepartureTime = availableDurationHours !== null;
+  const { planningSummary, readyAtLabel, startChargingLabel } = describePlan(
+    socTimeline,
+    hasDepartureTime,
+    chargePlan.isTargetReachable,
+    chargePlan.timeToTargetHours,
+    chargePlan.targetSoC,
+    now
+  );
   const fixedTariffPricing = useMemo(() => {
     return parseFixedTariffPricing(pricePerKwh);
   }, [pricePerKwh]);
@@ -215,27 +242,10 @@ export const useChargePlan = ({
       ? calculateEnergyCost(chargePlan.wallEnergyToTargetKwh, fixedTariffPricing)
       : null;
   }, [chargePlan.wallEnergyToTargetKwh, fixedTariffPricing]);
-  const planningSummary = useMemo(() => {
-    return getPlanningSummary(
-      departureTime,
-      startChargingLabel,
-      chargePlan.targetSoC,
-      chargePlan.isReachableByDeparture,
-      chargePlan.socAtDeparturePercent,
-      chargePlan.socShortfallPercent
-    );
-  }, [
-    departureTime,
-    startChargingLabel,
-    chargePlan.targetSoC,
-    chargePlan.isReachableByDeparture,
-    chargePlan.socAtDeparturePercent,
-    chargePlan.socShortfallPercent,
-  ]);
-
   return {
     availableDurationHours,
     chargePlan,
+    hasDepartureTime,
     normalizedTargetSoC,
     nowMs: now,
     planningSummary,

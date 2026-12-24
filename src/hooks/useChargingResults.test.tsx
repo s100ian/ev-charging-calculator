@@ -20,17 +20,15 @@ describe("useChargingResults", () => {
 
     expect(results.totalRange).toBeCloseTo(400, 6);
     expect(results.currentRange).toBeCloseTo(200, 6);
-    expect(results.chargingPower).toBe(7.2);
     expect(results.chargingSpeedPercent).toBeCloseTo(10, 6);
     expect(results.chargingSpeedKm).toBeCloseTo(40, 6);
     expect(results.costPer100Km).toBeCloseTo(4.5, 6);
     expect(results.displayCurrencySymbol).toBe("$");
   });
 
-  it("uses the trickle power for speed at 99%, but still reports the set power", () => {
+  it("uses the trickle power for speed at 99%", () => {
     const results = renderResults({ currentSoC: 99 });
 
-    expect(results.chargingPower).toBe(7.2);
     expect(results.chargingSpeedPercent).toBeCloseTo((1.15 / 72) * 100, 6);
     expect(results.chargingSpeedKm).toBeCloseTo((1.15 / 18) * 100, 6);
   });

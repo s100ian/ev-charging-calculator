@@ -19,6 +19,7 @@ describe("App", () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
@@ -30,7 +31,7 @@ describe("App", () => {
     expect(screen.getByTestId("target-soc-slider")).toHaveValue("80");
     expect(screen.getByTestId("charging-power-slider")).toHaveValue("2.3");
     expect(screen.getByTestId("results")).toHaveTextContent("200 km");
-    expect(screen.getByTestId("planning-results")).toHaveTextContent("9h 23m");
+    expect(screen.getByTestId("results")).toHaveTextContent("9h 23m");
     expect(screen.getByText(/^v\d+\.\d+\.\d+/)).toBeInTheDocument();
   });
 
@@ -79,7 +80,7 @@ describe("App", () => {
     setSlider("current-soc-slider", "70");
 
     expect(screen.getByTestId("results")).toHaveTextContent("280 km");
-    expect(screen.getByTestId("planning-results")).toHaveTextContent("7.2 kWh");
+    expect(screen.getByTestId("results")).toHaveTextContent("7.2 kWh");
     expect(screen.getByTestId("cost-results")).toHaveTextContent("€1.80");
     expect(localStorage.getItem("currentSoC")).toBe("70");
   });
@@ -95,19 +96,23 @@ describe("App", () => {
     expect(screen.getByTestId("target-soc-slider")).toHaveValue("80");
   });
 
-  it("shows the departure results only while a departure time is set", () => {
+  it("always shows the plan, starting now unless a departure time is set", () => {
+    vi.useFakeTimers({ now: new Date("2026-03-08T12:00:00"), toFake: ["Date"] });
     render(<App />);
-    const planning = within(screen.getByTestId("planning-results"));
-    expect(planning.queryByText("Ready by departure")).not.toBeInTheDocument();
+    const results = within(screen.getByTestId("results"));
+    expect(results.getByText("Charging starts now and reaches 80% at 21:23.")).toBeInTheDocument();
+    expect(results.getByText("Ready 21:23 · 80%")).toBeInTheDocument();
 
     const hour = screen.getByLabelText("Departure hour");
     fireEvent.change(hour, { target: { value: "07" } });
-    expect(planning.getByText("Ready by departure")).toBeInTheDocument();
-    expect(screen.getByTestId("soc-timeline")).toBeInTheDocument();
+    expect(
+      results.getByText("Charging starts at 21:36 and reaches 80% at 07:00.")
+    ).toBeInTheDocument();
+    expect(results.getByText("Depart 07:00 · 80%")).toBeInTheDocument();
     expect(localStorage.getItem("departureTime")).toBe("07:00");
 
     fireEvent.change(hour, { target: { value: "" } });
-    expect(screen.queryByTestId("soc-timeline")).not.toBeInTheDocument();
+    expect(results.getByText("Ready 21:23 · 80%")).toBeInTheDocument();
     expect(localStorage.getItem("departureTime")).toBeNull();
   });
 

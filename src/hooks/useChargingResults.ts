@@ -23,7 +23,6 @@ export const useChargingResults = ({
   pricePerKwh,
   usableCapacity,
 }: UseChargingResultsOptions) => {
-  const chargingPower = chargingPowerKw;
   const powerAtCurrentSoC = calculateChargingPowerAtSoC(chargingPowerKw, currentSoC);
   const chargingSpeedPercent = (powerAtCurrentSoC / usableCapacity) * 100;
   const chargingSpeedKm = (powerAtCurrentSoC / consumption) * 100;
@@ -42,7 +41,6 @@ export const useChargingResults = ({
   }, [consumption, fixedTariffPricing]);
 
   return {
-    chargingPower,
     chargingSpeedKm,
     chargingSpeedPercent,
     costPer100Km,

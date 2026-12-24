@@ -381,6 +381,29 @@ describe('calculateSocTimeline', () => {
         expect(timeline.socAtDeparture).toBeCloseTo(70, 6);
     });
 
+    it.each([70, 100])('ends when %d%% is reached if there is no departure', (targetSoC) => {
+        const input = { usableCapacity: 72, currentSoC: 50, targetSoC, chargingPowerKw: 2.3 };
+        const timeline = calculateSocTimeline({ ...input, availableDurationHours: null });
+
+        expect(timeline.totalHours).toBeCloseTo(calculateChargePlan(input).timeToTargetHours, 6);
+        expect(timeline.isScheduled).toBe(false);
+        expect(timeline.isTargetReachedByDeparture).toBe(true);
+        expect(timeline.socAtDeparture).toBeCloseTo(targetSoC, 6);
+    });
+
+    it('is empty without a departure or charging power', () => {
+        const timeline = calculateSocTimeline({
+            usableCapacity: 72,
+            currentSoC: 50,
+            targetSoC: 80,
+            chargingPowerKw: 0,
+            availableDurationHours: null,
+        });
+
+        expect(timeline.totalHours).toBe(0);
+        expect(timeline.isTargetReachedByDeparture).toBe(false);
+    });
+
     it('stays flat when charging power is zero', () => {
         const timeline = calculateSocTimeline({
             usableCapacity: 72,

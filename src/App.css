@@ -175,6 +175,20 @@
   position: relative;
 }
 
+.car-info-total-range {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0;
+  color: var(--label-color);
+  font-weight: 500;
+}
+
+.car-info-total-range strong {
+  color: var(--text-color);
+  font-weight: 600;
+}
+
 .section-summary {
   display: flex;
   flex-wrap: wrap;
@@ -778,7 +792,7 @@
   }
 
   .results-grid--details {
-    grid-template-columns: repeat(auto-fit, minmax(8.125rem, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
@@ -813,6 +827,13 @@
 .results-grid--details .result-tile {
   padding-top: 1.4rem;
   padding-bottom: 2rem;
+}
+
+/* In two columns, an odd last tile fills its row instead of leaving a gap */
+@media (max-width: 699px) {
+  .results-grid .result-tile:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
 }
 
 .result-detail {
@@ -1075,14 +1096,6 @@
   font-size: 10px;
   fill: var(--text-color);
   opacity: 0.85;
-}
-
-.planning-status--success {
-  color: var(--accent-color);
-}
-
-.planning-status--warning {
-  color: #f97316;
 }
 
 

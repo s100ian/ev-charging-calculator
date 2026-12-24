@@ -362,14 +362,14 @@ export interface SocTimelineInput {
     currentSoC: number;
     targetSoC: number;
     chargingPowerKw: number;
-    availableDurationHours: number;
+    // Null without a departure: charging starts now and the timeline ends at the target.
+    availableDurationHours: number | null;
 }
 
 // Builds the expected SoC over time between now and departure. When there is
 // enough time to reach the target, charging is delayed so it finishes exactly
 // at departure; otherwise charging starts immediately and runs until departure.
 export function calculateSocTimeline(input: SocTimelineInput): SocTimeline {
-    const totalHours = Math.max(0, input.availableDurationHours);
     const startSoC = clampPercentage(input.currentSoC);
     const targetSoC = Math.max(startSoC, clampPercentage(input.targetSoC));
     const safeUsableCapacity = Math.max(0, input.usableCapacity);
@@ -389,6 +389,9 @@ export function calculateSocTimeline(input: SocTimelineInput): SocTimeline {
         tricklePowerKw
     );
     const chargingHours = normalHours + trickleHours;
+    const totalHours = input.availableDurationHours === null
+        ? (Number.isFinite(chargingHours) ? chargingHours : 0)
+        : Math.max(0, input.availableDurationHours);
     const isTargetReachedByDeparture = Number.isFinite(chargingHours) && chargingHours <= totalHours;
     const startDelayHours = isTargetReachedByDeparture ? totalHours - chargingHours : 0;
 

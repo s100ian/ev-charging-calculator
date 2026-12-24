@@ -4,10 +4,10 @@ A simple web application to calculate electric vehicle charging metrics based on
 
 ## Features
 
-- **Car Information Input:** Set usable battery capacity (kWh) and energy consumption (kWh/100km).
+- **Car Information Input:** Set usable battery capacity (kWh) and energy consumption (kWh/100km) to see the total range (km).
 - **Charging Details Input:** Configure charging power (kW or Amps) and an optional electricity price.
-- **Charge Planning:** Set the current and target SoC and an optional departure time to see charging time, energy, cost, and range added (km).
-- **Calculated Results:** Displays current and total range (km), charging power (kW), and charging speed (%/h and km/h).
+- **Charge Planning:** Set the current and target SoC and an optional departure time. Without a departure time, charging starts right away.
+- **Calculated Results:** Shows when to start charging and when the car is ready, with a chart of the SoC over time, plus charging time, speed, range, energy, and cost.
 - **Responsive Design:** Primarily designed for mobile use.
 - **Persistent State:** Input values are saved in the browser's local storage.
 
