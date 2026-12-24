@@ -355,9 +355,16 @@ test.describe("EV Charging Calculator", () => {
     await expect(speedDetail).toHaveText("0.0 km/h");
   });
 
-  for (const width of [320, 390, 768, 1200]) {
-    test(`result tiles line up in every row at ${width}px`, async ({ page }) => {
+  // Values have to fit with wide system fonts too, whatever fonts this machine has
+  for (const [width, font] of [320, 375, 390, 430, 768, 1200].flatMap((size) => [
+    [size, "default"] as const,
+    [size, "DejaVu Sans"] as const,
+  ])) {
+    test(`result tiles line up in every row at ${width}px (${font} font)`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
+      if (font !== "default") {
+        await page.addStyleTag({ content: `:root { font-family: "${font}", Verdana !important; }` });
+      }
       await page.locator("#departure-hour-select").selectOption("08");
 
       const tiles = await page.locator(".result-tile").evaluateAll((elements) =>

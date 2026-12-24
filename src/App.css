@@ -877,7 +877,8 @@
   }
 }
 
-@media (max-width: 389px) {
+/* Leaves room for values like "21.6 kWh" on one line in wide system fonts too */
+@media (max-width: 429px) {
   .result-value {
     font-size: 1.4rem;
   }
