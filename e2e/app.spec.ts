@@ -17,7 +17,7 @@ test.describe("EV Charging Calculator", () => {
   test("default state renders correctly", async ({ page }) => {
     await expect(page.locator("h1")).toHaveText("EV Charging Calculator");
 
-    await expect(page.locator(".results-section h2")).toHaveText(["Results", "Cost"]);
+    await expect(page.locator(".results-section h2")).toHaveText(["Results"]);
     await expect(page.getByTestId("results").locator(".result-tile > span")).toHaveText([
       "Start charging",
       "Ready at",
@@ -26,9 +26,8 @@ test.describe("EV Charging Calculator", () => {
       "Current range",
       "Range at target",
       "Energy needed",
+      "Cost to target",
     ]);
-    const costResultValues = page.locator('[data-testid="cost-results"] .result-value');
-
     await expect(resultValue(page, "Start charging")).toHaveText("Now");
     await expect(resultValue(page, "Ready at")).toHaveText(/^\d{2}:\d{2}$/);
     await expect(resultValue(page, "Time to target")).toHaveText("9h 23m");
@@ -43,8 +42,9 @@ test.describe("EV Charging Calculator", () => {
     await expect(page.locator(".planning-summary")).toHaveText(
       /^Charging starts now and reaches 80% (tomorrow )?at \d{2}:\d{2}\.$/
     );
-    await expect(costResultValues.nth(0)).toHaveText("—");
-    await expect(costResultValues.nth(1)).toHaveText("—");
+    await expect(resultValue(page, "Cost to target")).toHaveText("—");
+    await expect(resultTile(page, "Cost to target")).toContainText("No tariff set");
+    await expect(page.getByTestId("cost-per-100-km")).toContainText("No tariff set");
   });
 
   test("input sections appear in order, starting with the car", async ({ page }) => {
@@ -122,24 +122,20 @@ test.describe("EV Charging Calculator", () => {
     await page.locator("#price-per-kwh-input").fill("0.25");
     await page.getByRole("button", { name: "€" }).click();
 
-    const costResultValues = page.locator('[data-testid="cost-results"] .result-value');
-
-    await expect(costResultValues.nth(0)).toHaveText("€5.40");
-    await expect(costResultValues.nth(1)).toHaveText("€4.50 / 100 km");
+    await expect(resultValue(page, "Cost to target")).toHaveText("€5.40");
+    await expect(page.getByTestId("cost-per-100-km")).toContainText("€4.50");
   });
 
   test("currency buttons update displayed charging costs", async ({ page }) => {
     await page.locator("#price-per-kwh-input").fill("0.25");
     await page.getByRole("button", { name: "$" }).click();
 
-    const costResultValues = page.locator('[data-testid="cost-results"] .result-value');
-
     await expect(page.getByRole("button", { name: "$" })).toHaveAttribute(
       "aria-pressed",
       "true"
     );
-    await expect(costResultValues.nth(0)).toHaveText("$5.40");
-    await expect(costResultValues.nth(1)).toHaveText("$4.50 / 100 km");
+    await expect(resultValue(page, "Cost to target")).toHaveText("$5.40");
+    await expect(page.getByTestId("cost-per-100-km")).toContainText("$4.50");
   });
 
   test("cost to target updates from the current SoC", async ({ page }) => {
@@ -147,9 +143,7 @@ test.describe("EV Charging Calculator", () => {
     await page.getByRole("button", { name: "€" }).click();
     await page.locator('[data-testid="current-soc-slider"]').fill("60");
 
-    const costResultValues = page.locator('[data-testid="cost-results"] .result-value');
-
-    await expect(costResultValues.nth(0)).toHaveText("€3.60");
+    await expect(resultValue(page, "Cost to target")).toHaveText("€3.60");
   });
 
   test("charging cost settings persist after reload", async ({ page }) => {
@@ -158,14 +152,12 @@ test.describe("EV Charging Calculator", () => {
 
     await page.reload();
 
-    const costResultValues = page.locator('[data-testid="cost-results"] .result-value');
-
     await expect(page.locator("#price-per-kwh-input")).toHaveValue("0.25");
     await expect(page.getByRole("button", { name: "£" })).toHaveAttribute(
       "aria-pressed",
       "true"
     );
-    await expect(costResultValues.nth(0)).toHaveText("£5.40");
+    await expect(resultValue(page, "Cost to target")).toHaveText("£5.40");
   });
 
   test("planner inputs update planning results", async ({ page }) => {
@@ -182,9 +174,7 @@ test.describe("EV Charging Calculator", () => {
     await page.getByRole("button", { name: "€" }).click();
     await page.locator('[data-testid="target-soc-slider"]').fill("90");
 
-    const costResultValues = page.locator('[data-testid="cost-results"] .result-value');
-
-    await expect(costResultValues.nth(0)).toHaveText("€7.20");
+    await expect(resultValue(page, "Cost to target")).toHaveText("€7.20");
   });
 
   test("departure time shows readiness and planner settings persist after reload", async ({ page }) => {
@@ -365,9 +355,16 @@ test.describe("EV Charging Calculator", () => {
     await expect(speedDetail).toHaveText("0.0 km/h");
   });
 
-  for (const width of [320, 390, 768, 1200]) {
-    test(`result tiles line up in every row at ${width}px`, async ({ page }) => {
+  // Values have to fit with wide system fonts too, whatever fonts this machine has
+  for (const [width, font] of [320, 375, 390, 430, 768, 1200].flatMap((size) => [
+    [size, "default"] as const,
+    [size, "DejaVu Sans"] as const,
+  ])) {
+    test(`result tiles line up in every row at ${width}px (${font} font)`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
+      if (font !== "default") {
+        await page.addStyleTag({ content: `:root { font-family: "${font}", Verdana !important; }` });
+      }
       await page.locator("#departure-hour-select").selectOption("08");
 
       const tiles = await page.locator(".result-tile").evaluateAll((elements) =>
@@ -399,8 +396,8 @@ test.describe("EV Charging Calculator", () => {
       }
 
       const results = tiles.filter((tile) => tile.section === "Results");
-      expect(results.map((tile) => tile.labelLines)).toEqual([1, 1, 1, 1, 1, 1, 1]);
-      expect(results.map((tile) => tile.valueLines)).toEqual([1, 1, 1, 1, 1, 1, 1]);
+      expect(results.map((tile) => tile.labelLines)).toEqual(Array(8).fill(1));
+      expect(results.map((tile) => tile.valueLines)).toEqual(Array(8).fill(1));
       expect(new Set(results.map((tile) => tile.top)).size).toBe(width < 700 ? 4 : 2);
     });
   }

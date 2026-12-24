@@ -1,4 +1,5 @@
 import React from "react";
+import { formatCurrency } from "../utils/currency";
 import CollapsibleSection from "./CollapsibleSection";
 import SliderField from "./SliderField";
 
@@ -8,6 +9,9 @@ interface CarInfoProps {
   consumption: number;
   setConsumption: (value: number) => void;
   totalRange: number;
+  /** Null when no tariff is set. */
+  costPer100Km: number | null;
+  currencySymbol: string;
   isExpanded: boolean;
   setIsExpanded: (value: boolean) => void;
 }
@@ -18,6 +22,8 @@ const CarInfo: React.FC<CarInfoProps> = ({
   consumption,
   setConsumption,
   totalRange,
+  costPer100Km,
+  currencySymbol,
   isExpanded,
   setIsExpanded,
 }) => {
@@ -72,9 +78,17 @@ const CarInfo: React.FC<CarInfoProps> = ({
         onDecrement={() => handleDecrement(setConsumption, consumption, 5)}
         onIncrement={() => handleIncrement(setConsumption, consumption, 50)}
       />
-      <p className="car-info-total-range" data-testid="total-range">
+      <p className="car-info-result" data-testid="total-range">
         <span>Total range</span>
         <strong>{totalRange.toFixed(0)} km</strong>
+      </p>
+      <p className="car-info-result" data-testid="cost-per-100-km">
+        <span>Cost per 100 km</span>
+        {costPer100Km === null ? (
+          <span>No tariff set</span>
+        ) : (
+          <strong>{formatCurrency(costPer100Km, currencySymbol)}</strong>
+        )}
       </p>
     </CollapsibleSection>
   );
