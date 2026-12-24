@@ -332,7 +332,7 @@ test.describe("EV Charging Calculator", () => {
     await expect(totalRange).toHaveText("360 km");
   });
 
-  for (const width of [320, 390]) {
+  for (const width of [320, 360, 390]) {
     test(`quick-set chips do not overlap at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 });
       // The lowest current SoC puts the target chips closest together
