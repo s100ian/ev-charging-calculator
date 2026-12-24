@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
+import AppTitle from "./components/AppTitle";
 import ChargePlanning from "./components/ChargePlanning";
 import "./App.css";
 import CarInfo from "./components/CarInfo";
 import ChargingDetails from "./components/ChargingDetails";
 import ResultsDisplay from "./components/ResultsDisplay";
 import LanguageSwitcher from "./components/LanguageSwitcher";
-import { LanguageProvider, useLanguage } from "./context/LanguageContext";
+import { LanguageProvider } from "./context/LanguageContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { useChargePlan } from "./hooks/useChargePlan";
 import { useChargingResults } from "./hooks/useChargingResults";
@@ -26,7 +27,6 @@ import {
 } from "./utils/storage";
 
 function AppContent() {
-  const { t } = useLanguage();
   // Car Info State - Initialize from localStorage or use defaults
   const [usableCapacity, setUsableCapacity] = useState(() =>
     getInitialState("usableCapacity", 72)
@@ -150,9 +150,7 @@ function AppContent() {
       {" "}
       {/* Wrap components in container */}
       <div className="header-container">
-        <h1 style={{ marginBottom: 0 }}>
-          {t.appTitle}
-        </h1>
+        <AppTitle />
         <LanguageSwitcher />
       </div>
       <CarInfo
@@ -219,7 +217,6 @@ function AppContent() {
         consumption={consumption}
       />
       <PwaBanner />
-      <footer className="app-version">v{__APP_VERSION__}</footer>
     </div>
   );
 }

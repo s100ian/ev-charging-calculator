@@ -40,6 +40,7 @@ export const en = {
 
   // Page
   appTitle: "EV Charging Calculator",
+  version: (version: string) => `Version ${version}`,
 
   // Car information
   carInformation: "Car Information",

@@ -25,7 +25,7 @@ describe("App", () => {
     vi.unstubAllGlobals();
   });
 
-  it("starts from the defaults and shows the version", () => {
+  it("starts from the defaults, without a version", () => {
     render(<App />);
 
     expect(screen.getByTestId("current-soc-slider")).toHaveValue("50");
@@ -36,7 +36,7 @@ describe("App", () => {
     expect(screen.getByLabelText(dayPriceLabel)).toHaveValue(t.decimal("0.15458"));
     expect(screen.getByLabelText(nightPriceLabel)).toHaveValue(t.decimal("0.09226"));
     expect(screen.getByTestId("cost-per-100-km")).toHaveTextContent(`${t.dayPrice(t.money("2.78", "€"))} ${t.nightPrice(t.money("1.66", "€"))}`);
-    expect(screen.getByText(/^v\d+\.\d+\.\d+/)).toBeInTheDocument();
+    expect(screen.queryByText(/\d+\.\d+\.\d+/)).not.toBeInTheDocument();
   });
 
   it("restores stored inputs", () => {
