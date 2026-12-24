@@ -5,6 +5,7 @@ interface TileProps {
   value: string;
   placeholder?: boolean;
   valueClassName?: string;
+  /** One short detail under the value: a single line of text or a bar. */
   children?: React.ReactNode;
 }
 
@@ -23,7 +24,7 @@ const Tile: React.FC<TileProps> = ({
     <div className="result-tile">
       <span>{label}</span>
       <strong className={classes.join(" ")}>{value}</strong>
-      {children}
+      {children && <div className="result-detail">{children}</div>}
     </div>
   );
 };

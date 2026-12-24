@@ -766,43 +766,77 @@
 .results-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
+  column-gap: 1rem;
   margin-top: 1rem;
+  /* Tiles carry the row gap as a margin (see .result-tile); cancel the last one */
+  margin-bottom: -1rem;
 }
 
 @media (min-width: 700px) {
   .results-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+
+  .results-grid--details {
+    grid-template-columns: repeat(auto-fit, minmax(8.125rem, 1fr));
+  }
 }
 
 @media (min-width: 1100px) {
-  .results-grid {
+  .results-grid:not(.results-grid--details) {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
 
+/* Each tile spans a label row and a value row shared with its neighbours, so
+   values stay aligned when a label wraps. A real row gap would also separate
+   the label from the value, so the space between tiles is a margin. */
 .result-tile {
+  position: relative;
+  display: grid;
+  grid-row: span 2;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: subgrid;
+  justify-items: center;
+  align-items: start;
+  margin-bottom: 1rem;
+  padding: 1.7rem 1rem;
+  min-width: 0;
   background-color: var(--result-tile-bg);
-  padding: 1rem;
   border-radius: var(--radius-tile);
   text-align: center;
   border: none;
   box-shadow: var(--shadow-tile);
+}
+
+/* Same tile height, with the text moved up to leave room for .result-detail */
+.results-grid--details .result-tile {
+  padding-top: 1.4rem;
+  padding-bottom: 2rem;
+}
+
+.result-detail {
+  position: absolute;
+  right: 0;
+  bottom: 0.8rem;
+  left: 0;
   display: flex;
-  flex-direction: column;
-  justify-content: center;
   align-items: center;
-  min-height: 80px;
-  min-width: 0;
+  justify-content: center;
+  height: 1rem;
+  color: var(--label-color);
+  font-size: 0.8rem;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
 }
 
 .battery-container {
-  width: 80%;
+  width: 70%;
+  max-width: 120px;
   height: 4px;
   background-color: var(--battery-bg);
   border-radius: 100px;
-  margin-top: 8px;
   overflow: hidden;
   border: none;
 }
@@ -816,7 +850,9 @@
 .result-tile span {
   color: var(--result-label);
   font-size: 0.9em;
-  margin-bottom: 0.4rem;
+  line-height: 1.25;
+  margin-bottom: 3px;
+  align-self: end;
 }
 
 .result-tile strong {
@@ -827,8 +863,40 @@
 .result-value {
   font-size: 1.6rem;
   font-weight: 700;
+  line-height: 1.15;
   max-width: 100%;
   overflow-wrap: anywhere;
+}
+
+@media (max-width: 1099px) {
+  .result-tile {
+    padding-inline: 0.4rem;
+  }
+}
+
+@media (max-width: 389px) {
+  .result-value {
+    font-size: 1.4rem;
+  }
+}
+
+/* Leaves room for one-line titles in wide system fonts too */
+@media (max-width: 359px) {
+  .results-grid {
+    column-gap: 0.5rem;
+  }
+
+  .result-tile {
+    padding-inline: 0.25rem;
+  }
+
+  .result-tile span {
+    font-size: 0.8em;
+  }
+
+  .result-value {
+    font-size: 1.2rem;
+  }
 }
 
 .result-value--placeholder {
