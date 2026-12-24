@@ -592,6 +592,63 @@ test.describe("EV Charging Calculator", () => {
         expect(night!.x).toBeGreaterThanOrEqual(day!.x + day!.width);
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
       });
+
+      test(`night hours line up with the prices at ${width}px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 844 });
+        // Devices without Inter fall back to other fonts, some of them wider
+        await page.addStyleTag({ content: ":root { font-family: Verdana, 'DejaVu Sans' }" });
+        const priceInset = await page
+          .getByLabel("Night price per kWh")
+          .evaluate((input) => parseFloat(getComputedStyle(input).paddingLeft));
+
+        for (const name of ["From 22:00", "To 06:00"]) {
+          const insets = await page.getByRole("button", { name }).evaluate((button) => {
+            const text = document.createRange();
+            text.selectNodeContents(button);
+            const outer = button.getBoundingClientRect();
+            const inner = text.getBoundingClientRect();
+            return {
+              left: inner.left - outer.left,
+              right: outer.right - inner.right,
+            };
+          });
+
+          expect(insets.left).toBeCloseTo(priceInset, 0);
+          expect(insets.right).toBeCloseTo(priceInset, 0);
+        }
+      });
     }
+
+    test("prices use the font of the page, which centers them like the hours", async ({ page }) => {
+      const fontOf = (selector: string) =>
+        page.locator(selector).evaluate((element) => getComputedStyle(element).fontFamily);
+
+      const pageFont = await fontOf("body");
+      expect(await fontOf("#price-per-kwh-input")).toBe(pageFont);
+      expect(await fontOf("#night-price-per-kwh-input")).toBe(pageFont);
+    });
+
+    test("tariff controls have the same height in both modes", async ({ page }) => {
+      const heights = (testIds: string[]) =>
+        page.evaluate(
+          (ids) =>
+            ids.flatMap((id) =>
+              [
+                ...document.querySelectorAll(
+                  `[data-testid="${id}"] :is(.text-input-wrapper, .unit-toggle, .departure-button)`
+                ),
+              ].map((element) => element.getBoundingClientRect().height)
+            ),
+          testIds
+        );
+
+      // The currency group, two prices and two night hours
+      expect(await heights(["day-night-prices-group", "night-hours-group"])).toEqual([44, 44, 44, 44, 44]);
+
+      const mode = page.getByRole("button", { name: "Single price" });
+      expect((await mode.boundingBox())!.height).toBe(44);
+      await mode.click();
+      expect(await heights(["price-per-kwh-group"])).toEqual([44]);
+    });
   });
 });
