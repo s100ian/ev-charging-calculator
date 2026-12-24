@@ -25,6 +25,7 @@ describe("ChargePlanning", () => {
     );
 
     expect(screen.getByTestId("target-soc-slider")).toHaveValue("80");
+    expect(screen.getByRole("group", { name: "Departure time" })).toBeInTheDocument();
     expect(screen.getByLabelText("Departure hour")).toHaveValue("18");
     expect(screen.getByLabelText("Departure minute")).toHaveValue("30");
     expect(screen.getByRole("button", { name: "80" })).toHaveAttribute(

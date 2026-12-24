@@ -215,6 +215,7 @@ test.describe("EV Charging Calculator", () => {
 
     const timeline = page.locator('[data-testid="soc-timeline"]');
     await expect(timeline.getByText(/^Ready \d{2}:\d{2} · 80%$/)).toBeVisible();
+    await expect(page.getByText("Departure time", { exact: true })).toBeVisible();
 
     await page.locator("#departure-hour-select").selectOption(departureHour);
     await page.locator("#departure-minute-select").selectOption(departureMinute);
