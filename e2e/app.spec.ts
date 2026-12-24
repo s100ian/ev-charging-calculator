@@ -618,5 +618,28 @@ test.describe("EV Charging Calculator", () => {
         }
       });
     }
+
+    test("tariff controls have the same height in both modes", async ({ page }) => {
+      const heights = (testIds: string[]) =>
+        page.evaluate(
+          (ids) =>
+            ids.flatMap((id) =>
+              [
+                ...document.querySelectorAll(
+                  `[data-testid="${id}"] :is(.text-input-wrapper, .unit-toggle, .departure-button)`
+                ),
+              ].map((element) => element.getBoundingClientRect().height)
+            ),
+          testIds
+        );
+
+      // The currency group, two prices and two night hours
+      expect(await heights(["day-night-prices-group", "night-hours-group"])).toEqual([44, 44, 44, 44, 44]);
+
+      const mode = page.getByRole("button", { name: "Single price" });
+      expect((await mode.boundingBox())!.height).toBe(44);
+      await mode.click();
+      expect(await heights(["price-per-kwh-group"])).toEqual([44]);
+    });
   });
 });

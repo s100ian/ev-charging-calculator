@@ -303,13 +303,26 @@
   margin: 0;
 }
 
+.price-header .unit-toggle {
+  box-sizing: border-box;
+  height: 44px;
+  border-radius: 11px;
+}
+
 .price-header .currency-button {
+  position: relative;
   min-width: 44px;
-  min-height: 44px;
-  padding: 0.4rem 0.7rem;
+  padding: 0 0.7rem;
   border-radius: 9px;
   background: transparent;
   color: var(--label-color);
+}
+
+/* Taps on the edge of the group count too, so each button stays 44px high to the finger */
+.price-header .currency-button::after {
+  content: "";
+  position: absolute;
+  inset: -0.2rem 0;
 }
 
 .price-header .currency-button--active {
@@ -376,7 +389,8 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: stretch;
-  border-radius: 14px;
+  height: 44px;
+  border-radius: 11px;
   background: var(--input-bg);
   overflow: hidden;
 }
@@ -588,6 +602,7 @@ html:has(.time-dialog[open]) {
 
 .text-input--joined {
   min-width: 0;
+  padding-block: 0;
   border-radius: 0;
   background: transparent;
 }
