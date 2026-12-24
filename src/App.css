@@ -22,6 +22,8 @@
   --result-label: #71717a;
   --battery-bg: #3f3f46;
   --slider-thumb-bg: #27272a;
+  --toast-bg: #f4f4f5;
+  --toast-text: #18181b;
   --night-color: #a5b4fc;
   --night-band: rgba(129, 140, 248, 0.2);
   --radius-card: 20px;
@@ -55,6 +57,8 @@
   --result-label: #9ca3af;
   --battery-bg: #e5e7eb;
   --slider-thumb-bg: #ffffff;
+  --toast-bg: #1f2937;
+  --toast-text: #ffffff;
   --night-color: #4338ca;
   --night-band: rgba(79, 70, 229, 0.13);
   --shadow-card: 0 4px 6px -1px rgba(0, 0, 0, 0.07), 0 2px 4px -1px rgba(0, 0, 0, 0.04);
@@ -102,8 +106,62 @@
 
 .header-container h1 {
   min-width: 0;
+  margin-bottom: 0;
   font-size: clamp(1.25rem, 6.5vw, 1.75rem);
   text-align: center;
+}
+
+/* Quick taps on the title neither select it nor zoom the page */
+.app-title {
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Hangs from the header, so it clears the first section's label under a title of any height */
+.version-toast {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  pointer-events: none;
+}
+
+.version-toast__label {
+  display: block;
+  padding: 0.5rem 1.1rem;
+  border-radius: 999px;
+  background: var(--toast-bg);
+  color: var(--toast-text);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  /* As long as TOAST_MS in AppTitle.tsx */
+  animation: version-toast 3s both;
+}
+
+@keyframes version-toast {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+
+  7%,
+  93% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .version-toast__label {
+    animation: none;
+  }
 }
 
 /* The title makes room for the language button on phones, and stays centered on wider screens */
@@ -1540,15 +1598,6 @@ body {
     grid-column: 1 / -1;
   }
 }
-
-.app-version {
-  grid-column: 1 / -1;
-  /* Offset most of the container's 2rem gap so the label sits close to the last section */
-  margin-top: -1.25rem;
-  text-align: center;
-  font-size: 0.75rem;
-  color: var(--result-label);
- }
 
  .pwa-banner {
   position: fixed;

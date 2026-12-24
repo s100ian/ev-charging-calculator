@@ -44,6 +44,7 @@ export const bg: Messages = {
   },
 
   appTitle: "Калкулатор за зареждане",
+  version: (version) => `Версия ${version}`,
 
   carInformation: "Данни за автомобила",
   battery: "Батерия",

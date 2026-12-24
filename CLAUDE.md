@@ -65,7 +65,7 @@ docs/ideas/           # Feature proposals, one file per idea
 ## Versioning & Deployment
 
 - Every push to `main` runs CI (`.github/workflows/ci.yml`), deploys to GitHub Pages, and tags the commit `vX.Y.Z`. There is no manual deploy or release command. Runs on `main` queue up; if several commits are waiting, only the newest is deployed and tagged, so version tags can skip numbers.
-- The version is computed at build time by `scripts/app-version.ts` and exposed as `__APP_VERSION__` (shown in the footer):
+- The version is computed at build time by `scripts/app-version.ts` and exposed as `__APP_VERSION__` (shown for 3 seconds after five quick taps on the page title, see `AppTitle.tsx`):
   - `MAJOR.MINOR` come from `package.json`
   - `PATCH` = number of first-parent commits since the commit that last changed `"version"` in `package.json`
 - To bump major/minor, edit `package.json` (e.g. `1.6.0`); never bump the patch by hand

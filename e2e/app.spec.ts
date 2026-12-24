@@ -37,6 +37,27 @@ test.describe("EV Charging Calculator", () => {
     await page.reload();
   });
 
+  test("five quick taps on the title show the version for a moment", async ({ page, t }) => {
+    const title = page.getByRole("heading", { name: t.appTitle });
+    const version = page.getByTestId("version-toast").getByText(/\d+\.\d+\.\d+/);
+    const firstLabel = page.getByRole("heading", { level: 2 }).first();
+    await expect(version).toBeHidden();
+
+    // The title takes two lines on a phone and one on a wide screen
+    for (const width of [390, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      await title.click({ clickCount: 5 });
+      await expect(version).toBeVisible();
+      await expect(version).toHaveCSS("opacity", "1");
+      expect(await page.evaluate(() => getSelection()!.toString())).toBe("");
+
+      const toastBox = (await version.boundingBox())!;
+      expect(toastBox.y + toastBox.height).toBeLessThanOrEqual((await firstLabel.boundingBox())!.y);
+
+      await expect(version).toBeHidden();
+    }
+  });
+
   test("default state renders correctly", async ({ page, t }) => {
     await expect(page.locator("h1")).toHaveText(t.appTitle);
 

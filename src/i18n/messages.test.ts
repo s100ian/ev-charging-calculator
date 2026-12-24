@@ -77,6 +77,7 @@ describe("messages", () => {
       "Нощна 22:00–06:00",
     ],
     [(t) => t.timelineRange("320"), "320 km range", "320 km обхват"],
+    [(t) => t.version("1.6.12"), "Version 1.6.12", "Версия 1.6.12"],
     [(t) => t.date(DAY_27), "27 Dec", "27 дек"],
     [(t) => t.number(21.6, 1), "21.6", "21,6"],
   ])("writes %# in both languages", (getText, english, bulgarian) => {
