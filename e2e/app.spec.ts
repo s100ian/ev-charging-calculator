@@ -58,6 +58,20 @@ test.describe("EV Charging Calculator", () => {
     }
   });
 
+  test("the install banner keeps a margin on both sides", async ({ page, t }) => {
+    await page.evaluate(() => window.dispatchEvent(new Event("beforeinstallprompt", { cancelable: true })));
+    const banner = page.locator(".pwa-banner");
+    await expect(banner).toContainText(t.installTitle);
+
+    // 1rem on each side, until the banner reaches its full width
+    for (const [width, bannerWidth] of [[320, 288], [390, 358], [1280, 720]]) {
+      await page.setViewportSize({ width, height: 800 });
+      const box = (await banner.boundingBox())!;
+      expect(box.width).toBe(bannerWidth);
+      expect(box.x).toBe((width - bannerWidth) / 2);
+    }
+  });
+
   test("default state renders correctly", async ({ page, t }) => {
     await expect(page.locator("h1")).toHaveText(t.appTitle);
 
