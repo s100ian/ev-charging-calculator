@@ -19,13 +19,11 @@ interface CarCarouselProps {
 
 const getCenter = (element: HTMLElement) => element.offsetLeft + element.offsetWidth / 2;
 
-const findNearestIndex = (scroller: HTMLElement): number => {
+/** How far each card is from the middle of the scroller. */
+const getDistances = (scroller: HTMLElement): number[] => {
   const center = scroller.scrollLeft + getCenter(scroller);
-  const distances = [...scroller.children].map((card) =>
-    Math.abs(getCenter(card as HTMLElement) - center)
-  );
 
-  return distances.indexOf(Math.min(...distances));
+  return [...scroller.children].map((card) => Math.abs(getCenter(card as HTMLElement) - center));
 };
 
 const prefersReducedMotion = () =>
@@ -45,38 +43,68 @@ const CarCarousel: React.FC<CarCarouselProps> = ({
   const scrollerRef = useRef<HTMLDivElement>(null);
   const scrollRestTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const isSmoothScroll = useRef(false);
+  /** Until the scrolling that this component started has come to rest. */
+  const isOwnScroll = useRef(false);
   const shouldFocusCard = useRef(false);
+  /** For the timer, which can outlast the render that started it. */
+  const shownIndexRef = useRef(shownIndex);
   const [editedCarId, setEditedCarId] = useState<number | null>(null);
   const editedCar = cars.find((car) => car.id === editedCarId);
   const addCardIndex = cars.length;
   const isFull = cars.length >= MAX_CARS;
   const addCardLabel = isFull ? t.carLimitReached : t.addCar;
 
+  const scrollToCard = (index: number, behavior: ScrollBehavior) => {
+    const scroller = scrollerRef.current!;
+
+    isOwnScroll.current = true;
+    scroller.scrollTo({
+      left: getCenter(scroller.children[index] as HTMLElement) - getCenter(scroller),
+      behavior,
+    });
+  };
+
   // Also after adding and deleting, when the same index can stand for another card
   useLayoutEffect(() => {
-    const scroller = scrollerRef.current!;
-    const card = scroller.children[shownIndex] as HTMLElement;
-
-    scroller.scrollTo({
-      left: getCenter(card) - getCenter(scroller),
-      behavior: isSmoothScroll.current && !prefersReducedMotion() ? "smooth" : "instant",
-    });
+    shownIndexRef.current = shownIndex;
+    scrollToCard(
+      shownIndex,
+      isSmoothScroll.current && !prefersReducedMotion() ? "smooth" : "instant"
+    );
     isSmoothScroll.current = false;
 
     if (shouldFocusCard.current) {
-      card.querySelector<HTMLElement>(".edit-car-button")!.focus({ preventScroll: true });
+      scrollerRef
+        .current!.children[shownIndex].querySelector<HTMLElement>(".edit-car-button")!
+        .focus({ preventScroll: true });
       shouldFocusCard.current = false;
     }
   }, [cars.length, shownIndex]);
 
   useEffect(() => () => clearTimeout(scrollRestTimer.current), []);
 
+  const handleScrollRest = () => {
+    const distances = getDistances(scrollerRef.current!);
+
+    if (!isOwnScroll.current) {
+      onShow(distances.indexOf(Math.min(...distances)));
+    } else if (distances[shownIndexRef.current] <= 1) {
+      isOwnScroll.current = false;
+    } else {
+      // Adding or deleting a card can make the browser follow another one, or
+      // end a smooth scroll in the wrong place
+      scrollToCard(shownIndexRef.current, "instant");
+    }
+  };
+
   // The card is chosen once the swipe rests, so that the results do not change halfway
   const handleScroll = () => {
     clearTimeout(scrollRestTimer.current);
-    scrollRestTimer.current = setTimeout(() => {
-      onShow(findNearestIndex(scrollerRef.current!));
-    }, SCROLL_REST_MS);
+    scrollRestTimer.current = setTimeout(handleScrollRest, SCROLL_REST_MS);
+  };
+
+  const handleUserScroll = () => {
+    isOwnScroll.current = false;
   };
 
   const move = (step: number) => {
@@ -105,6 +133,8 @@ const CarCarousel: React.FC<CarCarouselProps> = ({
         className="car-scroller"
         data-testid="car-scroller"
         onScroll={handleScroll}
+        onTouchStart={handleUserScroll}
+        onWheel={handleUserScroll}
       >
         {cars.map((car, index) => (
           <div key={car.id} className="car-slide" inert={index !== shownIndex}>

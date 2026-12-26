@@ -183,6 +183,27 @@ test.describe("several cars", () => {
     await expect(addCard(page)).toHaveCount(0);
   });
 
+  test("quick taps on a slow phone end at the right card", async ({ page, t }) => {
+    await openWithCars(page, Array.from({ length: 8 }, (_, index) => makeCar(index + 1)));
+    const session = await page.context().newCDPSession(page);
+    await session.send("Emulation.setCPUThrottlingRate", { rate: 6 });
+    const next = page.locator(".car-nav-button").last();
+    const tapNext = () => next.evaluate((button: HTMLElement) => button.click());
+
+    for (let step = 1; step <= 8; step += 1) await tapNext();
+    for (const count of [9, 10]) {
+      await addCard(page).evaluate((button: HTMLElement) => button.click());
+      await page.waitForTimeout(500);
+      await expect(position(page)).toHaveText(t.carPosition(t.defaultCarName(count), count, count));
+      await expectCentered(page, count - 1);
+      await tapNext();
+      // Long enough for the previous scroll to come to rest
+      await page.waitForTimeout(500);
+      await expectCentered(page, count);
+      await expect(position(page)).toHaveText(count < 10 ? t.addCar : t.carLimitReached);
+    }
+  });
+
   test("a collapsed card keeps its name and edit button", async ({ page, t }) => {
     await openWithCars(page, [makeCar(1, "Van"), makeCar(2, "Taxi")]);
     await page.getByRole("button", { name: t.carInformation }).first().click();

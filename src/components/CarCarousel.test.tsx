@@ -78,27 +78,52 @@ describe("CarCarousel", () => {
     expect(defaultProps.onShow).not.toHaveBeenCalled();
   });
 
-  it("shows the nearest card once the swipe rests", () => {
-    vi.useFakeTimers();
-    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(300);
-    vi.spyOn(HTMLElement.prototype, "offsetLeft", "get").mockImplementation(function (
-      this: HTMLElement
-    ) {
-      return Math.max(0, slides().indexOf(this)) * 300;
+  describe("when the scrolling rests", () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(300);
+      vi.spyOn(HTMLElement.prototype, "offsetLeft", "get").mockImplementation(function (
+        this: HTMLElement
+      ) {
+        return Math.max(0, slides().indexOf(this)) * 300;
+      });
     });
-    render(<CarCarousel {...defaultProps} />);
-    const scroller = screen.getByTestId("car-scroller");
 
-    scroller.scrollLeft = 400;
-    fireEvent.scroll(scroller);
-    act(() => vi.advanceTimersByTime(SCROLL_REST_MS - 1));
-    scroller.scrollLeft = 590;
-    fireEvent.scroll(scroller);
-    act(() => vi.advanceTimersByTime(SCROLL_REST_MS - 1));
-    expect(defaultProps.onShow).not.toHaveBeenCalled();
+    const scroll = (left: number, restMs = SCROLL_REST_MS) => {
+      const scroller = screen.getByTestId("car-scroller");
+      scroller.scrollLeft = left;
+      fireEvent.scroll(scroller);
+      act(() => vi.advanceTimersByTime(restMs));
+    };
 
-    act(() => vi.advanceTimersByTime(1));
-    expect(defaultProps.onShow).toHaveBeenCalledExactlyOnceWith(2);
+    it.each([
+      ["a swipe", fireEvent.touchStart],
+      ["a wheel", fireEvent.wheel],
+    ])("shows the card nearest to where %s ended", (_, startScrolling) => {
+      render(<CarCarousel {...defaultProps} />);
+      startScrolling(screen.getByTestId("car-scroller"));
+      scroll(400, SCROLL_REST_MS - 1);
+      scroll(590, SCROLL_REST_MS - 1);
+      expect(defaultProps.onShow).not.toHaveBeenCalled();
+
+      act(() => vi.advanceTimersByTime(1));
+      expect(defaultProps.onShow).toHaveBeenCalledExactlyOnceWith(2);
+    });
+
+    it("returns to the shown card when its own scrolling ended elsewhere", () => {
+      render(<CarCarousel {...defaultProps} />);
+      scrollTo.mockClear();
+      scroll(307);
+      scroll(600);
+      expect(scrollTo).toHaveBeenCalledTimes(2);
+      expect(scrollTo).toHaveBeenLastCalledWith({ left: 300, behavior: "instant" });
+
+      // Once there, any other scrolling counts, such as that of a screen reader
+      scroll(300);
+      scroll(600);
+      expect(scrollTo).toHaveBeenCalledTimes(2);
+      expect(defaultProps.onShow).toHaveBeenCalledExactlyOnceWith(2);
+    });
   });
 
   it("explains the limit instead of adding an eleventh car", () => {
