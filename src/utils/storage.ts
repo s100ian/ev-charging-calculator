@@ -1,4 +1,11 @@
 import { parseFixedTariffPricing } from "./calculations";
+import {
+  type Car,
+  DEFAULT_CAR,
+  MAX_CAR_NAME_LENGTH,
+  MAX_CARS,
+  normalizeCarName,
+} from "./cars";
 import { getInitialCurrencySymbol } from "./currency";
 import {
   type DayNightTariff,
@@ -69,6 +76,59 @@ export const getInitialBooleanState = (key: string, defaultValue: boolean): bool
   }
 };
 
+const clampSoC = (soc: number): number => Math.min(100, Math.max(0, soc));
+
+/** The single car saved before there could be several. */
+const getInitialSingleCar = (): Car => ({
+  ...DEFAULT_CAR,
+  usableCapacity: getInitialState("usableCapacity", DEFAULT_CAR.usableCapacity),
+  consumption: getInitialState("consumption", DEFAULT_CAR.consumption),
+  currentSoC: getInitialState("currentSoC", DEFAULT_CAR.currentSoC),
+  targetSoC: clampSoC(getInitialState("targetSoC", DEFAULT_CAR.targetSoC)),
+});
+
+const parseCar = (storedCar: unknown): Car | null => {
+  const car = (storedCar ?? {}) as Record<string, unknown>;
+  const getNumber = (key: "usableCapacity" | "consumption" | "currentSoC" | "targetSoC") =>
+    Number.isFinite(car[key]) ? (car[key] as number) : DEFAULT_CAR[key];
+
+  if (!Number.isInteger(car.id)) return null;
+
+  return {
+    id: car.id as number,
+    name:
+      typeof car.name === "string"
+        ? normalizeCarName(car.name).slice(0, MAX_CAR_NAME_LENGTH)
+        : "",
+    usableCapacity: getNumber("usableCapacity"),
+    consumption: getNumber("consumption"),
+    currentSoC: getNumber("currentSoC"),
+    targetSoC: clampSoC(getNumber("targetSoC")),
+  };
+};
+
+/** The stored cars; invalid ones are skipped. Never empty. */
+export const getInitialCars = (): Car[] => {
+  try {
+    const storedCars: unknown = JSON.parse(localStorage.getItem("cars") ?? "[]");
+    const cars = (Array.isArray(storedCars) ? storedCars : [])
+      .map(parseCar)
+      .filter((car) => car !== null)
+      .filter((car, index, all) => all.findIndex(({ id }) => id === car.id) === index)
+      .slice(0, MAX_CARS);
+
+    return cars.length > 0 ? cars : [getInitialSingleCar()];
+  } catch {
+    return [getInitialSingleCar()];
+  }
+};
+
+export const getInitialSelectedCarId = (cars: Car[]): number => {
+  const storedId = getStoredNumber("selectedCarId");
+
+  return cars.find((car) => car.id === storedId)?.id ?? cars[0].id;
+};
+
 /** The stored times, topped up with the defaults; invalid entries are skipped. */
 export const getInitialRecentDepartureTimes = (): string[] => {
   try {
@@ -112,46 +172,45 @@ export const getInitialDayNightTariff = (): DayNightTariff => ({
 });
 
 interface PersistCalculatorStateOptions {
+  cars: Car[];
   chargingPowerKw: number;
-  consumption: number;
   currencySymbol: string;
-  currentSoC: number;
   dayNight: DayNightTariff;
   departureTime: string;
   isCarInfoExpanded: boolean;
   isChargingDetailsExpanded: boolean;
   pricePerKwh: string;
   recentDepartureTimes: string[];
-  targetSoC: number;
-  usableCapacity: number;
+  selectedCarId: number;
 }
 
 export const persistCalculatorState = ({
+  cars,
   chargingPowerKw,
-  consumption,
   currencySymbol,
-  currentSoC,
   dayNight,
   departureTime,
   isCarInfoExpanded,
   isChargingDetailsExpanded,
   pricePerKwh,
   recentDepartureTimes,
-  targetSoC,
-  usableCapacity,
+  selectedCarId,
 }: PersistCalculatorStateOptions): void => {
   try {
-    localStorage.setItem("usableCapacity", usableCapacity.toString());
-    localStorage.setItem("consumption", consumption.toString());
+    localStorage.setItem("cars", JSON.stringify(cars));
+    localStorage.setItem("selectedCarId", selectedCarId.toString());
     localStorage.setItem("chargingPowerKw", chargingPowerKw.toString());
-    localStorage.setItem("currentSoC", currentSoC.toString());
-    localStorage.setItem("targetSoC", targetSoC.toString());
     localStorage.setItem("carInfoExpanded", isCarInfoExpanded.toString());
     localStorage.setItem("chargingDetailsExpanded", isChargingDetailsExpanded.toString());
     localStorage.setItem("recentDepartureTimes", JSON.stringify(recentDepartureTimes));
     localStorage.setItem("dayNightTariff", dayNight.isEnabled.toString());
     localStorage.setItem("nightStart", dayNight.nightStart);
     localStorage.setItem("nightEnd", dayNight.nightEnd);
+    // Now part of "cars"
+    localStorage.removeItem("usableCapacity");
+    localStorage.removeItem("consumption");
+    localStorage.removeItem("currentSoC");
+    localStorage.removeItem("targetSoC");
     localStorage.removeItem("volts");
     localStorage.removeItem("amps");
     localStorage.removeItem("duration");

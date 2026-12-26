@@ -10,6 +10,8 @@ import Tile from "./Tile";
 import TileGrid from "./TileGrid";
 
 interface ResultsDisplayProps {
+  /** Only with several cars. */
+  carName?: string;
   currentSoC: number;
   currentRange: number;
   chargingSpeedPercent: number;
@@ -49,6 +51,7 @@ const getBatteryColor = (soc: number): string => {
 };
 
 const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
+  carName,
   currentSoC,
   currentRange,
   chargingSpeedPercent,
@@ -106,7 +109,7 @@ const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
 
   return (
     <TileGrid
-      title={t.results}
+      title={carName ? `${t.results} · ${carName}` : t.results}
       testId="results"
       header={header}
       footer={

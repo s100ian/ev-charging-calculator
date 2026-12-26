@@ -1,11 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dayAndNight } from "../test/tariff";
+import { DEFAULT_CAR } from "./cars";
 import {
   getInitialBooleanState,
+  getInitialCars,
   getInitialChargingPowerKw,
   getInitialDayNightTariff,
   getInitialPricePerKwh,
   getInitialRecentDepartureTimes,
+  getInitialSelectedCarId,
   getInitialState,
   getInitialTextState,
   persistCalculatorState,
@@ -149,29 +152,77 @@ describe("getInitialDayNightTariff", () => {
   });
 });
 
+describe("getInitialCars", () => {
+  it("starts with the default car", () => {
+    expect(getInitialCars()).toEqual([DEFAULT_CAR]);
+  });
+
+  it("turns the values of an earlier version into the first car", () => {
+    localStorage.setItem("usableCapacity", "60");
+    localStorage.setItem("consumption", "20");
+    localStorage.setItem("currentSoC", "85");
+    localStorage.setItem("targetSoC", "70");
+    expect(getInitialCars()).toEqual([
+      { id: 1, name: "", usableCapacity: 60, consumption: 20, currentSoC: 85, targetSoC: 70 },
+    ]);
+  });
+
+  it.each(["not json", "{}", "[]", "null", '[null, 5, {"name": "No id"}]'])(
+    "falls back to the values of an earlier version when the cars are %s",
+    (stored) => {
+      localStorage.setItem("cars", stored);
+      localStorage.setItem("usableCapacity", "60");
+      expect(getInitialCars()).toEqual([{ ...DEFAULT_CAR, usableCapacity: 60 }]);
+    }
+  );
+
+  it("repairs invalid values and skips repeated and extra cars", () => {
+    const cars = Array.from({ length: 12 }, (_, index) => ({ ...DEFAULT_CAR, id: index + 1 }));
+    localStorage.setItem(
+      "cars",
+      JSON.stringify([
+        { id: 1, name: 7, usableCapacity: "60", consumption: null, targetSoC: 150 },
+        { ...DEFAULT_CAR, name: "Repeated" },
+        { ...DEFAULT_CAR, id: 2, name: `  ${"x".repeat(40)}` },
+        ...cars.slice(2),
+      ])
+    );
+    const stored = getInitialCars();
+    expect(stored).toHaveLength(10);
+    expect(stored[0]).toEqual({ ...DEFAULT_CAR, targetSoC: 100 });
+    expect(stored[1].name).toBe("x".repeat(24));
+  });
+});
+
+describe("getInitialSelectedCarId", () => {
+  it.each([null, "9", "abc"])("selects the first car when %s is stored", (stored) => {
+    if (stored !== null) localStorage.setItem("selectedCarId", stored);
+    expect(getInitialSelectedCarId([{ ...DEFAULT_CAR, id: 3 }, DEFAULT_CAR])).toBe(3);
+  });
+});
+
 describe("persistCalculatorState", () => {
   const state = {
+    cars: [
+      { ...DEFAULT_CAR, name: "Van", usableCapacity: 64, consumption: 17.5 },
+      { ...DEFAULT_CAR, id: 4, currentSoC: 35, targetSoC: 90 },
+    ],
     chargingPowerKw: 7.4,
-    consumption: 17.5,
     currencySymbol: "£",
-    currentSoC: 35,
     dayNight: { ...dayAndNight, nightStart: "23:00", nightEnd: "07:00" },
     departureTime: "07:30",
     isCarInfoExpanded: false,
     isChargingDetailsExpanded: false,
     pricePerKwh: "0.25",
     recentDepartureTimes: ["07:30", "06:00", "09:05"],
-    targetSoC: 90,
-    usableCapacity: 64,
+    selectedCarId: 4,
   };
 
   it("stores values that the getters read back", () => {
     persistCalculatorState(state);
 
-    expect(getInitialState("usableCapacity", 0)).toBe(64);
-    expect(getInitialState("consumption", 0)).toBe(17.5);
-    expect(getInitialState("currentSoC", 0)).toBe(35);
-    expect(getInitialState("targetSoC", 0)).toBe(90);
+    expect(getInitialCars()).toEqual(state.cars);
+    expect(getInitialSelectedCarId(state.cars)).toBe(4);
     expect(getInitialChargingPowerKw(0)).toBe(7.4);
     expect(getInitialBooleanState("carInfoExpanded", true)).toBe(false);
     expect(getInitialBooleanState("chargingDetailsExpanded", true)).toBe(false);
@@ -199,9 +250,25 @@ describe("persistCalculatorState", () => {
   });
 
   it("removes legacy values", () => {
-    ["volts", "amps", "duration"].forEach((key) => localStorage.setItem(key, "10"));
+    const keys = [
+      "volts",
+      "amps",
+      "duration",
+      "usableCapacity",
+      "consumption",
+      "currentSoC",
+      "targetSoC",
+    ];
+    keys.forEach((key) => localStorage.setItem(key, "10"));
     persistCalculatorState(state);
-    ["volts", "amps", "duration"].forEach((key) => expect(localStorage.getItem(key)).toBeNull());
+    keys.forEach((key) => expect(localStorage.getItem(key)).toBeNull());
+  });
+
+  it("keeps the single car of an earlier version when the cars cannot be stored", () => {
+    localStorage.setItem("usableCapacity", "60");
+    makeStorageThrow("setItem");
+    persistCalculatorState(state);
+    expect(localStorage.getItem("usableCapacity")).toBe("60");
   });
 
   it("does not throw when storage is full or unavailable", () => {

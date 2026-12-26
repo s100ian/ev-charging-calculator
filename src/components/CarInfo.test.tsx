@@ -5,6 +5,9 @@ import { t } from "../test/language";
 import { render } from "../test/render";
 
 const defaultProps = {
+  carId: 1,
+  name: "Van",
+  onEdit: vi.fn(),
   usableCapacity: 72,
   setUsableCapacity: vi.fn(),
   consumption: 18,
@@ -26,6 +29,13 @@ describe("CarInfo", () => {
   it("renders the Car Information heading", () => {
     render(<CarInfo {...defaultProps} />);
     expect(screen.getByText(t.carInformation)).toBeInTheDocument();
+  });
+
+  it.each([true, false])("shows the name and the edit button when expanded=%s", (isExpanded) => {
+    render(<CarInfo {...defaultProps} isExpanded={isExpanded} />);
+    expect(screen.getByRole("heading", { name: "Van" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: t.editCarNamed("Van") }));
+    expect(defaultProps.onEdit).toHaveBeenCalledOnce();
   });
 
   it("displays current usable capacity value", () => {

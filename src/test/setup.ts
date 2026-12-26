@@ -9,6 +9,9 @@ HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
   this.dispatchEvent(new Event("close"));
 };
 
+// nor scrolling
+Element.prototype.scrollTo ??= () => {};
+
 // The browser's language is the one under test
 Object.defineProperty(navigator, "languages", {
   configurable: true,
