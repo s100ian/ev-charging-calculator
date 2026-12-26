@@ -4,6 +4,8 @@ import DepartureTimeField from "./DepartureTimeField";
 import SliderField from "./SliderField";
 
 interface ChargePlanningProps {
+  /** Only with several cars. */
+  carName?: string;
   currentSoC: number;
   setCurrentSoC: (value: number) => void;
   targetSoC: number;
@@ -18,6 +20,7 @@ interface ChargePlanningProps {
 const presetTargets = [60, 80, 100];
 
 const ChargePlanning: React.FC<ChargePlanningProps> = ({
+  carName,
   currentSoC,
   setCurrentSoC,
   targetSoC,
@@ -57,7 +60,10 @@ const ChargePlanning: React.FC<ChargePlanningProps> = ({
 
   return (
     <div className="input-section charge-planning-container">
-      <h2>{t.chargePlanning}</h2>
+      <h2>
+        {t.chargePlanning}
+        {carName && ` · ${carName}`}
+      </h2>
       <SliderField
         groupTestId="current-soc-group"
         label={t.currentSoC}

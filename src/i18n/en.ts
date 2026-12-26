@@ -42,6 +42,27 @@ export const en = {
   appTitle: "EV Charging Calculator",
   version: (version: string) => `Version ${version}`,
 
+  // Cars
+  cars: "Cars",
+  defaultCarName: (number: number) => `Car ${number}`,
+  carPosition: (name: string, position: number, count: number) =>
+    `${name}, ${position} of ${count}`,
+  previousCar: "Previous car",
+  nextCar: "Next car",
+  addCar: "Add a car",
+  carLimit: (count: number) =>
+    `You've reached the limit of ${count} cars. Delete one to add another.`,
+  carLimitReached: "Car limit reached",
+  editCar: "Edit car",
+  editCarNamed: (name: string) => `Edit ${name}`,
+  carName: "Name",
+  carNameTaken: (name: string) => `“${name}” is already in use.`,
+  deleteCar: "Delete car",
+  deleteCarQuestion: (name: string) => `Delete “${name}”?`,
+  deleteCarWarning:
+    "Its name, battery capacity, consumption, and current and target SoC will be deleted from this device. This cannot be undone.",
+  delete: "Delete",
+
   // Car information
   carInformation: "Car Information",
   battery: "Battery",

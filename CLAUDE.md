@@ -35,9 +35,9 @@ EV Charging Calculator — a React SPA that models electric vehicle charging ses
 src/
 ├── components/       # React functional components
 ├── context/          # ThemeContext (light/dark following the device), LanguageContext
-├── hooks/            # useChargePlan, useChargingResults — derived values
+├── hooks/            # useCars (saved cars), useChargePlan, useChargingResults (derived values)
 ├── i18n/             # en.ts and bg.ts (all texts and formats), language.ts (detection)
-├── utils/            # calculations.ts (charging model), storage.ts, currency.ts, time.ts
+├── utils/            # calculations.ts (charging model), cars.ts, storage.ts, currency.ts, time.ts
 ├── test/setup.ts     # Vitest setup
 ├── App.tsx           # Root component — owns all calculator input state
 ├── App.css           # All application styles (CSS variables for theming)
@@ -73,9 +73,11 @@ docs/ideas/           # Feature proposals, one file per idea
 
 ## Key Architecture Decisions
 
-- Calculator input state lives in `App.tsx` and is passed down as props; derived values are computed in `src/hooks/`, so add new ones there rather than in `App.tsx`
+- Up to 10 cars are saved (`cars` and `selectedCarId` in localStorage). A car holds its name, capacity, consumption, current and target SoC; charging power, tariff and departure time are shared. `useCars` decides which card is shown; `CarCarousel` scrolls to it, and reports a swipe only once it rests
+- Two cars cannot have the same name (`isCarNameTaken`: ignores letter case, and includes the default names in every language). A default name comes from the car's `id`, so it does not change when another car is deleted
+- Other calculator input state lives in `App.tsx` and is passed down as props; derived values are computed in `src/hooks/`, so add new ones there rather than in `App.tsx`
 - The charging model lives in `src/utils/calculations.ts` as pure functions; test new math there directly
-- Inputs persist to localStorage on change and restore on mount via `src/utils/storage.ts`. Guard localStorage access with try/catch, since it can throw. Legacy `volts`/`amps` values are still read as a fallback for `chargingPowerKw`.
+- Inputs persist to localStorage on change and restore on mount via `src/utils/storage.ts`. Guard localStorage access with try/catch, since it can throw. The single car of earlier versions (`usableCapacity`, `consumption`, `currentSoC`, `targetSoC`) becomes the first car. Legacy `volts`/`amps` values are still read as a fallback for `chargingPowerKw`.
 - Theme follows the device (`prefers-color-scheme`, live) via React Context, setting `data-theme` on `<html>` for CSS variable switching; there is no manual toggle
 - The language follows the browser (`navigator.languages`, first of Bulgarian or English, otherwise English) until the user switches it, which is stored as `language`. The globe button switches directly and names the other language; a menu was dropped because there are only two. Components read texts through `useLanguage()`; pure functions take the messages as a parameter. Put every text and number format in `src/i18n/en.ts` and `bg.ts`, never in a component, and never use a displayed text as a key
 - Charging calculation models two phases: normal charging up to 99% SoC, then trickle charging at `min(normal power, 1.15 kW)`

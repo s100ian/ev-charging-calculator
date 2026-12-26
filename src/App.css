@@ -24,6 +24,9 @@
   --slider-thumb-bg: #27272a;
   --toast-bg: #f4f4f5;
   --toast-text: #18181b;
+  --dot-color: #84848d;
+  --danger-bg: #f87171;
+  --danger-text: #2a0a0a;
   --night-color: #a5b4fc;
   --night-band: rgba(129, 140, 248, 0.2);
   --radius-card: 20px;
@@ -59,6 +62,9 @@
   --slider-thumb-bg: #ffffff;
   --toast-bg: #1f2937;
   --toast-text: #ffffff;
+  --dot-color: #717a88;
+  --danger-bg: #b91c1c;
+  --danger-text: #ffffff;
   --night-color: #4338ca;
   --night-band: rgba(79, 70, 229, 0.13);
   --shadow-card: 0 4px 6px -1px rgba(0, 0, 0, 0.07), 0 2px 4px -1px rgba(0, 0, 0, 0.04);
@@ -71,6 +77,8 @@
   padding: 1rem;
   text-align: center;
   width: 100%;
+  /* Stays as wide as the screen, however many cards .car-scroller holds */
+  min-width: 0;
 }
 
 .calculator-container {
@@ -238,6 +246,196 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 1px;
+  /* A long car name in it */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Swiped sideways, over the page's padding, so that the next card peeks in */
+.car-carousel {
+  min-width: 0;
+}
+
+.car-scroller {
+  display: flex;
+  gap: 8px;
+  /* Room for the shadow and the focus rings, which scrolling would cut off */
+  margin: -4px -1rem;
+  padding: 4px 1.5rem 12px;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.car-scroller::-webkit-scrollbar {
+  display: none;
+}
+
+.car-slide {
+  display: grid;
+  flex: 0 0 100%;
+  min-width: 0;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
+
+/* Dragging a slider sideways must not swipe the card */
+.car-slide .slider-input {
+  touch-action: pan-y;
+}
+
+.car-name-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: -14px -12px 8px 0;
+  text-align: left;
+}
+
+.car-name-row h3 {
+  display: -webkit-box;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.edit-car-button,
+.car-nav-button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-color);
+}
+
+/* Above the tap area of .section-toggle, which covers a collapsed card */
+.edit-car-button {
+  position: relative;
+  z-index: 1;
+  color: var(--label-color);
+}
+
+.edit-car-button svg,
+.car-nav-button svg,
+.car-dots svg,
+.add-car-card svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.edit-car-button:focus,
+.car-nav-button:focus,
+.add-car-card:focus,
+.delete-car-button:focus {
+  outline: none;
+}
+
+.edit-car-button:focus-visible,
+.car-nav-button:focus-visible,
+.add-car-card:focus-visible,
+.delete-car-button:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.car-nav-button[aria-disabled="true"] {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.car-nav {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  /* Sits closer to the cards than to the next section */
+  margin-bottom: -0.75rem;
+}
+
+.car-dots {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--dot-color);
+}
+
+.car-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.car-dot--active {
+  width: 20px;
+  background: var(--accent-color);
+}
+
+.car-dots svg {
+  width: 14px;
+  height: 14px;
+}
+
+.car-dots .car-dots-add--active {
+  color: var(--accent-color);
+}
+
+.add-car-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 1rem 1.5rem;
+  border: 2px dashed var(--dot-color);
+  border-radius: var(--radius-card);
+  background: none;
+  color: var(--text-color);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+p.add-car-card {
+  color: var(--label-color);
+  font-weight: 500;
+}
+
+.add-car-card svg {
+  box-sizing: border-box;
+  width: 56px;
+  height: 56px;
+  padding: 14px;
+  border-radius: 50%;
+  background: var(--selected-bg);
+  color: var(--selected-text);
+}
+
+/* The other sections are about a car, and the card that adds one is not */
+.calculator-container--adding-car > :is(.input-section, .results-section) {
+  visibility: hidden;
 }
 
 .section-toggle {
@@ -561,6 +759,11 @@
   color: var(--selected-text);
 }
 
+.departure-button--danger {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+}
+
 .departure-button:disabled {
   opacity: 0.55;
   cursor: not-allowed;
@@ -586,7 +789,7 @@
   font-weight: 600;
 }
 
-.time-dialog {
+.app-dialog {
   width: 100%;
   max-width: 420px;
   max-height: 100%;
@@ -599,25 +802,67 @@
 }
 
 @media (min-width: 640px) {
-  .time-dialog {
+  .app-dialog {
     margin: auto;
     border-radius: 20px;
   }
 }
 
-.time-dialog::backdrop {
+.app-dialog::backdrop {
   background: rgba(0, 0, 0, 0.5);
 }
 
-html:has(.time-dialog[open]) {
+/* At the top, where the keyboard of a phone does not cover it */
+.car-dialog {
+  width: calc(100% - 2rem);
+  margin: calc(1rem + env(safe-area-inset-top)) auto auto;
+  border-radius: 20px;
+  text-align: left;
+}
+
+@media (min-width: 640px) {
+  .car-dialog {
+    margin: auto;
+  }
+}
+
+.car-dialog-text {
+  margin: 0.5rem 0;
+  color: var(--label-color);
+}
+
+.car-dialog .field-label {
+  margin: 0.75rem 0 0.5rem;
+}
+
+/* Room for one line, so the buttons stay put when a name is taken */
+.car-dialog .departure-hint {
+  min-height: 1.5em;
+  margin-top: 0.5rem;
+}
+
+.delete-car-button {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 0.5rem;
+  padding: 0.25rem;
+  border: none;
+  border-radius: 11px;
+  background: none;
+  color: var(--danger-bg);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+html:has(.app-dialog[open]) {
   overflow: hidden;
 }
 
-.time-dialog-content {
+.app-dialog-content {
   padding: 1rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom));
 }
 
-.time-dialog h3 {
+.app-dialog h3 {
   margin: 0;
   font-size: 1rem;
   font-weight: 600;
@@ -705,7 +950,7 @@ html:has(.time-dialog[open]) {
   cursor: pointer;
 }
 
-.time-dialog-actions {
+.dialog-actions {
   position: sticky;
   bottom: 0;
   display: grid;

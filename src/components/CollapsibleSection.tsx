@@ -7,10 +7,14 @@ export interface SectionSummaryItem {
 
 interface CollapsibleSectionProps {
   title: string;
-  /** Prefix for the class name, element ids and test ids. */
+  /** Prefix for the class name and test ids, and for element ids without an id. */
   name: string;
   /** Values shown in place of the fields while collapsed. */
   summary: SectionSummaryItem[];
+  /** Tells apart sections with the same name. */
+  id?: string;
+  /** Shown under the title, also while collapsed. */
+  subheader?: React.ReactNode;
   isExpanded: boolean;
   setIsExpanded: (value: boolean) => void;
   children: React.ReactNode;
@@ -20,6 +24,8 @@ const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
   title,
   name,
   summary,
+  id = name,
+  subheader,
   isExpanded,
   setIsExpanded,
   children,
@@ -30,7 +36,7 @@ const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
         type="button"
         className="section-toggle"
         aria-expanded={isExpanded}
-        aria-controls={`${name}-fields`}
+        aria-controls={`${id}-fields`}
         onClick={() => setIsExpanded(!isExpanded)}
       >
         {title}
@@ -43,6 +49,7 @@ const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
         </svg>
       </button>
     </h2>
+    {subheader}
     {!isExpanded && (
       <div className="section-summary" data-testid={`${name}-summary`}>
         {summary.map(({ label, value }, index) => (
@@ -57,7 +64,7 @@ const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
         ))}
       </div>
     )}
-    <div id={`${name}-fields`} hidden={!isExpanded}>
+    <div id={`${id}-fields`} hidden={!isExpanded}>
       {children}
     </div>
   </div>

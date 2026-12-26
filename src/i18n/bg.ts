@@ -46,6 +46,25 @@ export const bg: Messages = {
   appTitle: "Калкулатор за зареждане",
   version: (version) => `Версия ${version}`,
 
+  cars: "Автомобили",
+  defaultCarName: (number) => `Автомобил ${number}`,
+  carPosition: (name, position, count) => `${name}, ${position} от ${count}`,
+  previousCar: "Предишен автомобил",
+  nextCar: "Следващ автомобил",
+  addCar: "Добави автомобил",
+  carLimit: (count) =>
+    `Достигнахте максимума от ${count} автомобила. Изтрийте един, за да добавите друг.`,
+  carLimitReached: "Достигнат е максимумът автомобили",
+  editCar: "Редактиране на автомобила",
+  editCarNamed: (name) => `Редактирай ${name}`,
+  carName: "Име",
+  carNameTaken: (name) => `Името „${name}“ вече се използва.`,
+  deleteCar: "Изтрий автомобила",
+  deleteCarQuestion: (name) => `Изтриване на „${name}“?`,
+  deleteCarWarning:
+    "Името, капацитетът на батерията, разходът, текущият и целевият заряд на автомобила ще бъдат изтрити от това устройство. Действието не може да бъде отменено.",
+  delete: "Изтрий",
+
   carInformation: "Данни за автомобила",
   battery: "Батерия",
   consumption: "Разход",

@@ -5,6 +5,9 @@ import CollapsibleSection from "./CollapsibleSection";
 import SliderField from "./SliderField";
 
 interface CarInfoProps {
+  carId: number;
+  name: string;
+  onEdit: () => void;
   usableCapacity: number;
   setUsableCapacity: (value: number) => void;
   consumption: number;
@@ -22,6 +25,9 @@ interface CarInfoProps {
 }
 
 const CarInfo: React.FC<CarInfoProps> = ({
+  carId,
+  name,
+  onEdit,
   usableCapacity,
   setUsableCapacity,
   consumption,
@@ -57,6 +63,22 @@ const CarInfo: React.FC<CarInfoProps> = ({
     <CollapsibleSection
       title={t.carInformation}
       name="car-info"
+      id={`car-info-${carId}`}
+      subheader={
+        <div className="car-name-row">
+          <h3>{name}</h3>
+          <button
+            type="button"
+            className="edit-car-button"
+            aria-label={t.editCarNamed(name)}
+            onClick={onEdit}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4" />
+            </svg>
+          </button>
+        </div>
+      }
       summary={[
         { label: t.battery, value: `${usableCapacity} kWh` },
         { label: t.consumption, value: t.consumptionValue(consumption) },
@@ -68,7 +90,7 @@ const CarInfo: React.FC<CarInfoProps> = ({
         groupTestId="usable-capacity-group"
         label={t.usableCapacityLabel}
         value={usableCapacity}
-        sliderId="usable-capacity-slider"
+        sliderId={`usable-capacity-slider-${carId}`}
         sliderTestId="usable-capacity-slider"
         min={5}
         max={200}
@@ -80,7 +102,7 @@ const CarInfo: React.FC<CarInfoProps> = ({
         groupTestId="consumption-group"
         label={t.consumptionLabel}
         value={consumption}
-        sliderId="consumption-slider"
+        sliderId={`consumption-slider-${carId}`}
         sliderTestId="consumption-slider"
         min={5}
         max={50}

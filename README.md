@@ -5,6 +5,7 @@ A simple web application to calculate electric vehicle charging metrics based on
 ## Features
 
 - **Car Information Input:** Set usable battery capacity (kWh) and energy consumption (kWh/100km) to see the total range (km) and cost per 100 km.
+- **Several Cars:** Save up to 10 cars and swipe between them. Each keeps its own name, battery, consumption, and current and target SoC; the charging details and the departure time are shared.
 - **Charging Details Input:** Configure charging power (kW or Amps) and the electricity price.
 - **Charge Planning:** Set the current and target SoC and an optional departure time, picked from your last three or on scroll wheels. Without a departure time, charging starts right away.
 - **Day and Night Tariff:** Enter one price per kWh, or separate day and night prices with your own night hours, to see how much of the charge falls under each. Until you set prices, it uses €0.15458 by day and €0.09226 by night.

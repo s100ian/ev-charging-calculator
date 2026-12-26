@@ -2,15 +2,18 @@ import { useEffect, useState } from "react";
 import AppTitle from "./components/AppTitle";
 import ChargePlanning from "./components/ChargePlanning";
 import "./App.css";
-import CarInfo from "./components/CarInfo";
+import CarCard from "./components/CarCard";
+import CarCarousel from "./components/CarCarousel";
 import ChargingDetails from "./components/ChargingDetails";
 import ResultsDisplay from "./components/ResultsDisplay";
 import LanguageSwitcher from "./components/LanguageSwitcher";
-import { LanguageProvider } from "./context/LanguageContext";
+import { LanguageProvider, useLanguage } from "./context/LanguageContext";
 import { ThemeProvider } from "./context/ThemeContext";
+import { useCars } from "./hooks/useCars";
 import { useChargePlan } from "./hooks/useChargePlan";
 import { useChargingResults } from "./hooks/useChargingResults";
 import PwaBanner from "./components/PwaBanner";
+import { getCarName } from "./utils/cars";
 import {
   getInitialCurrencySymbol,
 } from "./utils/currency";
@@ -21,25 +24,19 @@ import {
   getInitialDayNightTariff,
   getInitialPricePerKwh,
   getInitialRecentDepartureTimes,
-  getInitialState,
   getInitialTextState,
   persistCalculatorState,
 } from "./utils/storage";
 
 function AppContent() {
-  // Car Info State - Initialize from localStorage or use defaults
-  const [usableCapacity, setUsableCapacity] = useState(() =>
-    getInitialState("usableCapacity", 72)
-  ); // kWh
-  const [consumption, setConsumption] = useState(() =>
-    getInitialState("consumption", 18)
-  ); // kWh/100km
+  const { t } = useLanguage();
+  const { addCar, cars, deleteCar, isAddCardShown, selectedCar, shownIndex, showCard, updateCar } =
+    useCars();
+  const { consumption, currentSoC, targetSoC, usableCapacity } = selectedCar;
+  const carName = cars.length > 1 ? getCarName(selectedCar, t) : undefined;
   const [isCarInfoExpanded, setIsCarInfoExpanded] = useState(() =>
     getInitialBooleanState("carInfoExpanded", true)
   );
-  const [currentSoC, setCurrentSoC] = useState(() =>
-    getInitialState("currentSoC", 50)
-  ); // %
 
   // Charging Details State - Initialize from localStorage or use defaults
   const [chargingPowerKw, setChargingPowerKw] = useState(() =>
@@ -47,9 +44,6 @@ function AppContent() {
   );
   const [isChargingDetailsExpanded, setIsChargingDetailsExpanded] = useState(() =>
     getInitialBooleanState("chargingDetailsExpanded", true)
-  );
-  const [targetSoC, setTargetSoC] = useState(() =>
-    Math.min(100, Math.max(0, getInitialState("targetSoC", 80)))
   );
   const [departureTime, setDepartureTime] = useState(() =>
     normalizeDepartureTime(getInitialTextState("departureTime", ""))
@@ -98,12 +92,9 @@ function AppContent() {
   const {
     chargingSpeedKm,
     chargingSpeedPercent,
-    costPer100Km,
     currentRange,
     displayCurrencySymbol,
-    nightCostPer100Km,
     tariffProblem,
-    totalRange,
   } = useChargingResults({
     chargingPowerKw,
     consumption,
@@ -117,28 +108,24 @@ function AppContent() {
   // Persist inputs to localStorage
   useEffect(() => {
     persistCalculatorState({
+      cars,
       chargingPowerKw,
-      consumption,
       currencySymbol,
-      currentSoC,
       dayNight,
       departureTime,
       isCarInfoExpanded,
       isChargingDetailsExpanded,
       pricePerKwh,
       recentDepartureTimes,
-      targetSoC,
-      usableCapacity,
+      selectedCarId: selectedCar.id,
     });
   }, [
-    usableCapacity,
-    consumption,
+    cars,
+    selectedCar.id,
     chargingPowerKw,
-    currentSoC,
     pricePerKwh,
     dayNight,
     currencySymbol,
-    targetSoC,
     departureTime,
     recentDepartureTimes,
     isCarInfoExpanded,
@@ -146,25 +133,35 @@ function AppContent() {
   ]);
 
   return (
-    <div className="calculator-container">
+    <div
+      className={`calculator-container${isAddCardShown ? " calculator-container--adding-car" : ""}`}
+    >
       {" "}
       {/* Wrap components in container */}
       <div className="header-container">
         <AppTitle />
         <LanguageSwitcher />
       </div>
-      <CarInfo
-        usableCapacity={usableCapacity}
-        setUsableCapacity={setUsableCapacity}
-        consumption={consumption}
-        setConsumption={setConsumption}
-        totalRange={totalRange}
-        costPer100Km={costPer100Km}
-        nightCostPer100Km={nightCostPer100Km}
-        tariffProblem={tariffProblem}
-        currencySymbol={displayCurrencySymbol}
-        isExpanded={isCarInfoExpanded}
-        setIsExpanded={setIsCarInfoExpanded}
+      <CarCarousel
+        cars={cars}
+        shownIndex={shownIndex}
+        onShow={showCard}
+        onAdd={addCar}
+        onRename={(id, name) => updateCar(id, { name })}
+        onDelete={deleteCar}
+        renderCar={(car, onEdit) => (
+          <CarCard
+            car={car}
+            updateCar={updateCar}
+            onEdit={onEdit}
+            chargingPowerKw={chargingPowerKw}
+            currencySymbol={currencySymbol}
+            dayNight={dayNight}
+            pricePerKwh={pricePerKwh}
+            isExpanded={isCarInfoExpanded}
+            setIsExpanded={setIsCarInfoExpanded}
+          />
+        )}
       />
       <ChargingDetails
         chargingPowerKw={chargingPowerKw}
@@ -180,10 +177,11 @@ function AppContent() {
         setIsExpanded={setIsChargingDetailsExpanded}
       />
       <ChargePlanning
+        carName={carName}
         currentSoC={currentSoC}
-        setCurrentSoC={setCurrentSoC}
+        setCurrentSoC={(value) => updateCar(selectedCar.id, { currentSoC: value })}
         targetSoC={chargePlan.targetSoC}
-        setTargetSoC={setTargetSoC}
+        setTargetSoC={(value) => updateCar(selectedCar.id, { targetSoC: value })}
         departureTime={departureTime}
         setDepartureTime={handleDepartureTimeChange}
         recentDepartureTimes={recentDepartureTimes}
@@ -191,6 +189,7 @@ function AppContent() {
         timeToTargetHours={chargePlan.timeToTargetHours}
       />
       <ResultsDisplay
+        carName={carName}
         currentSoC={currentSoC}
         currentRange={currentRange}
         chargingSpeedPercent={chargingSpeedPercent}

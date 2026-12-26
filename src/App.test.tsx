@@ -6,6 +6,8 @@ import { dayPriceLabel, nightPriceLabel, t } from "./test/language";
 const setSlider = (testId: string, value: string) =>
   fireEvent.change(screen.getByTestId(testId), { target: { value } });
 
+const storedCars = () => JSON.parse(localStorage.getItem("cars")!);
+
 describe("App", () => {
   beforeEach(() => {
     localStorage.clear();
@@ -61,7 +63,7 @@ describe("App", () => {
   ])("limits a stored target of %s%% to %s%%", (stored, limited) => {
     localStorage.setItem("targetSoC", stored);
     render(<App />);
-    expect(localStorage.getItem("targetSoC")).toBe(limited);
+    expect(storedCars()[0].targetSoC).toBe(Number(limited));
   });
 
   it("replaces corrupt stored numbers with the defaults", () => {
@@ -72,8 +74,7 @@ describe("App", () => {
 
     expect(container).not.toHaveTextContent("NaN");
     expect(screen.getByTestId("results")).toHaveTextContent("200 km");
-    expect(localStorage.getItem("usableCapacity")).toBe("72");
-    expect(localStorage.getItem("targetSoC")).toBe("80");
+    expect(storedCars()[0]).toMatchObject({ usableCapacity: 72, targetSoC: 80 });
   });
 
   it("updates every result section and saves when an input changes", () => {
@@ -86,7 +87,7 @@ describe("App", () => {
     expect(screen.getByTestId("results")).toHaveTextContent("280 km");
     expect(screen.getByTestId("results")).toHaveTextContent(`${t.decimal("7.2")} kWh`);
     expect(screen.getByTestId("results")).toHaveTextContent(t.money("1.80", "€"));
-    expect(localStorage.getItem("currentSoC")).toBe("70");
+    expect(storedCars()[0].currentSoC).toBe(70);
   });
 
   it("raises the shown target with the current SoC but keeps the chosen one", () => {
@@ -94,7 +95,7 @@ describe("App", () => {
 
     setSlider("current-soc-slider", "90");
     expect(screen.getByTestId("target-soc-slider")).toHaveValue("90");
-    expect(localStorage.getItem("targetSoC")).toBe("80");
+    expect(storedCars()[0].targetSoC).toBe(80);
 
     setSlider("current-soc-slider", "50");
     expect(screen.getByTestId("target-soc-slider")).toHaveValue("80");
@@ -182,5 +183,113 @@ describe("App", () => {
     expect(screen.getByTestId("results")).toHaveTextContent(t.money("2.15", "€"));
     fireEvent.click(screen.getByRole("button", { name: t.singlePrice }));
     expect(screen.getByTestId("results")).toHaveTextContent(t.money("3.24", "€"));
+  });
+
+  describe("with several cars", () => {
+    const button = (name: string) => screen.getByRole("button", { name });
+    const addCar = () => fireEvent.click(document.querySelector("button.add-car-card")!);
+    const position = () => document.querySelector(".car-nav [role=status]")!.textContent;
+
+    it("keeps the values of each car, and shares the charging details", () => {
+      const { unmount } = render(<App />);
+      setSlider("current-soc-slider", "20");
+      expect(screen.getByRole("heading", { name: t.chargePlanning })).toBeInTheDocument();
+
+      addCar();
+      expect(position()).toBe(t.carPosition(t.defaultCarName(2), 2, 2));
+      expect(button(t.editCarNamed(t.defaultCarName(2)))).toHaveFocus();
+      expect(screen.getByTestId("current-soc-slider")).toHaveValue("50");
+      setSlider("current-soc-slider", "70");
+      setSlider("target-soc-slider", "90");
+      setSlider("charging-power-slider", "4.6");
+      fireEvent.change(screen.getAllByTestId("usable-capacity-slider")[1], {
+        target: { value: "36" },
+      });
+      fireEvent.change(screen.getAllByTestId("consumption-slider")[1], {
+        target: { value: "12" },
+      });
+      expect(screen.getAllByTestId("total-range").map((range) => range.textContent)).toEqual([
+        `${t.totalRange}400 km`,
+        `${t.totalRange}300 km`,
+      ]);
+      // 70% of 300 km
+      expect(screen.getByTestId("results")).toHaveTextContent("210 km");
+
+      fireEvent.click(button(t.previousCar));
+      expect(screen.getByTestId("current-soc-slider")).toHaveValue("20");
+      expect(screen.getByTestId("target-soc-slider")).toHaveValue("80");
+      expect(screen.getByTestId("charging-power-slider")).toHaveValue("4.6");
+      expect(
+        screen.getByRole("heading", { name: `${t.chargePlanning} · ${t.defaultCarName(1)}` })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("heading", { name: `${t.results} · ${t.defaultCarName(1)}` })
+      ).toBeInTheDocument();
+
+      fireEvent.click(button(t.nextCar));
+      unmount();
+      render(<App />);
+      expect(position()).toBe(t.carPosition(t.defaultCarName(2), 2, 2));
+      expect(screen.getByTestId("current-soc-slider")).toHaveValue("70");
+    });
+
+    it("hides the sections of a car while the add card is in view, also for ten cars", () => {
+      const { container } = render(<App />);
+      const isAdding = () => container.querySelector(".calculator-container--adding-car") !== null;
+      const next = () =>
+        fireEvent.click(container.querySelector(".car-nav-button:last-of-type")!);
+
+      next();
+      expect(isAdding()).toBe(true);
+      for (let count = 2; count <= 10; count += 1) addCar();
+      expect(isAdding()).toBe(false);
+      expect(storedCars()).toHaveLength(10);
+      expect(container.querySelector("button.add-car-card")).toBeNull();
+      next();
+      expect(isAdding()).toBe(true);
+    });
+
+    it("renames a car everywhere, but not to the name of another car", () => {
+      render(<App />);
+      addCar();
+      const rename = (from: string, to: string) => {
+        fireEvent.click(button(t.editCarNamed(from)));
+        fireEvent.change(screen.getByLabelText(t.carName), { target: { value: to } });
+      };
+
+      rename(t.defaultCarName(2), "Van");
+      fireEvent.click(button(t.done));
+      expect(position()).toBe(t.carPosition("Van", 2, 2));
+      expect(screen.getByRole("heading", { name: `${t.results} · Van` })).toBeInTheDocument();
+      expect(storedCars()[1].name).toBe("Van");
+
+      fireEvent.click(button(t.previousCar));
+      rename(t.defaultCarName(1), "VAN");
+      expect(button(t.done)).toBeDisabled();
+    });
+
+    it("deletes a car and shows the one that takes its place", () => {
+      render(<App />);
+      addCar();
+      addCar();
+      fireEvent.click(button(t.previousCar));
+      const deleteShownCar = (number: number) => {
+        fireEvent.click(button(t.editCarNamed(t.defaultCarName(number))));
+        fireEvent.click(button(t.deleteCar));
+        fireEvent.click(button(t.delete));
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      };
+
+      // The middle one; the names of the others stay
+      deleteShownCar(2);
+      expect(position()).toBe(t.carPosition(t.defaultCarName(3), 2, 2));
+      expect(button(t.editCarNamed(t.defaultCarName(3)))).toHaveFocus();
+
+      // The last one
+      deleteShownCar(3);
+      expect(position()).toBe(t.carPosition(t.defaultCarName(1), 1, 1));
+      fireEvent.click(button(t.editCarNamed(t.defaultCarName(1))));
+      expect(screen.queryByRole("button", { name: t.deleteCar })).not.toBeInTheDocument();
+    });
   });
 });
